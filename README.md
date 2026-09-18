@@ -64,6 +64,33 @@ Friends: Users can view friend suggestions based on interests and add other user
 
 Schedule: Users can view events they have RSVPed for in chronological order.
 
+User Stories
+
+>As a user, I want to have the ability to sign up/log in into the website
+
+>As a user, I want to be able to see my location on the application in order to see events near me.
+
+>As a user, I can interact with a map on the home page to find events in San Marcos.
+
+>As a developer, I want user data to be stored in a database.
+
+>As a user, I would like to view and interact with the website home page to discover local events
+>and activities, so that I can find events I am interested in and connect with other people who want to attend them.
+
+>As a developer, I want the parser to process fetched event data into a consistent format so the application can use it correctly.
+
+>As a developer, I would like to retrieve event and RSVP information through the website backend, so that the home page can display
+>current events and opportunities to connect with other users.
+
+>As a user, I want to customize my profile so that I can personalize how I appear to others in the application.
+
+>As a user, I would like to create and join group RSVPs for local events so that I can find other people who are attending the same event and go with them.
+
+>As a user, I would like to customize my profile with my personal information and interests so that other users can learn about me and find people with
+>similar interests.
+
+>As a developer, I want a web scraper that is scalable that fetches event information from various websites for a parser to parse for a database.
+
 
 ## Screenshots
 No screenshots yet…
