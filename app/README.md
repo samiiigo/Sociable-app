@@ -1,6 +1,6 @@
 # Sociable web
 
-Minimal Vite + React frontend for event discovery.
+Vite + React frontend for event discovery (Figma home design).
 
 ```bash
 cd app

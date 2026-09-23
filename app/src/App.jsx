@@ -1,80 +1,84 @@
 import { useState } from 'react'
 import { Sidebar } from './components/Sidebar'
-import { ProfileMenu } from './components/ProfileMenu'
+import { Header } from './components/Header'
 import { EventList } from './components/events/EventList'
 import { EventDetail } from './components/events/EventDetail'
+import { MapView } from './components/map/MapView'
 import { GroupList } from './components/groups/GroupList'
 import { GroupDetail } from './components/groups/GroupDetail'
-import { MapView } from './components/map/MapView'
-import { useAppearance } from './hooks/useAppearance'
 
-/** Root shell: tab navigation, search state, and selected event/group. */
 export default function App() {
-  const { appearance, setAppearance } = useAppearance()
   const [tab, setTab] = useState('events')
-  const events = []
-  const groups = []
-  const [eventQuery, setEventQuery] = useState('')
-  const [groupQuery, setGroupQuery] = useState('')
+  const [listQuery, setListQuery] = useState('')
+  const [activeFilter, setActiveFilter] = useState(null)
   const [mapQuery, setMapQuery] = useState('')
-  const [selectedEventId, setSelectedEventId] = useState(null)
+  const [groupQuery, setGroupQuery] = useState('')
+  const [groupFilter, setGroupFilter] = useState(null)
   const [selectedGroupId, setSelectedGroupId] = useState(null)
 
-  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null
+  const events = []
+  const groups = []
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null
 
+  function clearEventFilters() {
+    setListQuery('')
+    setActiveFilter(null)
+  }
+
+  function clearGroupFilters() {
+    setGroupQuery('')
+    setGroupFilter(null)
+  }
+
   return (
-    <div className="flex h-full overflow-hidden bg-[var(--color-bg)]">
+    <div className="relative flex min-h-screen w-full bg-[var(--color-bg)]">
       <Sidebar active={tab} onSelect={setTab} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4">
-          <h1 className="text-lg font-semibold tracking-tight text-[var(--color-text)]">
-            Sociable
-          </h1>
-          <ProfileMenu appearance={appearance} setAppearance={setAppearance} />
-        </header>
+      <Header />
 
-        <main className="flex min-h-0 flex-1 items-stretch">
-          {tab === 'events' ? (
-            <>
-              <EventList
-                events={events}
-                query={eventQuery}
-                onQuery={setEventQuery}
-                selectedId={selectedEventId}
-                onSelect={setSelectedEventId}
-                onExploreMap={() => setTab('map')}
-              />
-              <EventDetail event={selectedEvent} />
-            </>
-          ) : null}
-
-          {tab === 'groups' ? (
-            <>
-              <GroupList
-                groups={groups}
-                query={groupQuery}
-                onQuery={setGroupQuery}
-                selectedId={selectedGroupId}
-                onSelect={setSelectedGroupId}
-              />
-              <GroupDetail group={selectedGroup} />
-            </>
-          ) : null}
-
-          {tab === 'map' ? (
-            <MapView
-              events={events}
-              query={mapQuery}
-              onQuery={setMapQuery}
-              onViewEvent={(id) => {
-                setSelectedEventId(id)
-                setTab('events')
-              }}
+      <div className="flex min-h-screen flex-1 bg-[var(--color-bg)] pl-20 pt-16">
+        {tab === 'events' ? (
+          <>
+            <EventList
+              query={listQuery}
+              onQuery={setListQuery}
+              activeFilter={activeFilter}
+              onFilter={setActiveFilter}
+              onClearFilters={clearEventFilters}
+              onExploreMap={() => setTab('map')}
+              count={0}
             />
-          ) : null}
-        </main>
+            <EventDetail onExploreMap={() => setTab('map')} />
+          </>
+        ) : null}
+
+        {tab === 'map' ? (
+          <MapView
+            events={events}
+            query={mapQuery}
+            onQuery={setMapQuery}
+            onViewEvent={() => setTab('events')}
+          />
+        ) : null}
+
+        {tab === 'groups' ? (
+          <>
+            <GroupList
+              groups={groups}
+              query={groupQuery}
+              onQuery={setGroupQuery}
+              selectedId={selectedGroupId}
+              onSelect={setSelectedGroupId}
+              activeFilter={groupFilter}
+              onFilter={setGroupFilter}
+              onClearFilters={clearGroupFilters}
+            />
+            <GroupDetail
+              group={selectedGroup}
+              onExploreMap={() => setTab('map')}
+            />
+          </>
+        ) : null}
       </div>
     </div>
   )

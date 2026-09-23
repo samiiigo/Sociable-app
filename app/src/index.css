@@ -1,26 +1,22 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Segoe UI', 'Helvetica Neue', ui-sans-serif, system-ui, sans-serif;
-  --color-bg: #f7f7f5;
-  --color-surface: #ffffff;
-  --color-surface-2: #f0efec;
-  --color-border: #e4e2dc;
-  --color-text: #1a1a1a;
-  --color-muted: #6b6b6b;
-  --color-accent: #2f6fed;
-  --color-accent-soft: #e8effc;
-}
+  --font-sans: 'Poppins', 'Roboto', Helvetica, Arial, sans-serif;
+  --font-serif: 'Poppins', 'Roboto', Helvetica, Arial, sans-serif;
+  --font-mono: 'Roboto Mono', Courier, monospace;
 
-html.dark {
-  --color-bg: #121212;
-  --color-surface: #1a1a1a;
-  --color-surface-2: #242424;
-  --color-border: #2e2e2e;
-  --color-text: #f2f2f2;
-  --color-muted: #9a9a9a;
-  --color-accent: #6b9cff;
-  --color-accent-soft: #1c2740;
+  --color-bg: #0f1011;
+  --color-bg-deep: #090a0b;
+  --color-surface: #1c1d1f;
+  --color-surface-2: #1f2021;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-text: #f5f5f7;
+  --color-muted: #9f9fa0;
+  --color-faint: #6a6b6b;
+  --color-accent: #847dff;
+  --color-accent-soft: rgba(132, 125, 255, 0.2);
+  --color-accent-text: #c4c0ff;
+  --color-cyan: #00b3dd;
 }
 
 * {
@@ -30,7 +26,7 @@ html.dark {
 html,
 body,
 #root {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
 }
 
@@ -46,6 +42,11 @@ input {
   font: inherit;
 }
 
-.scroll-thin {
-  scrollbar-width: thin;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
