@@ -104,6 +104,27 @@ export const mockEvents = [
     })),
   },
   {
+    id: 'evt-basketball-pickup',
+    title: 'Sunday Basketball Pickup Games',
+    description:
+      'Casual 3-on-3 basketball at the riverside courts. All skill levels welcome — we rotate teams every game and keep it friendly. Basketballs provided; bring water.',
+    venue: 'Riverside Courts',
+    city: 'Austin',
+    category: 'Sports',
+    tags: ['Sports', 'Weekend'],
+    host: 'ATX Hoops Club',
+    starts_at: at(1 * day, 10, 0),
+    ends_at: at(1 * day, 13, 0),
+    latitude: 30.2648,
+    longitude: -97.7465,
+    image_url: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800&q=80',
+    attendee_count: 14,
+    attendees: [
+      { id: 'u40', display_name: 'Marcus Bell', avatar_url: null },
+      { id: 'u41', display_name: 'Tina Ramos', avatar_url: null },
+    ],
+  },
+  {
     id: 'evt-maker-brunch',
     title: 'Weekend Maker Brunch',
     description: 'Coffee, demos, and show-and-tell for hardware and creative-code tinkers.',

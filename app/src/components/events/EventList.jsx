@@ -1,25 +1,19 @@
 import { CalendarX2, SlidersHorizontal } from 'lucide-react'
 import { EmptyState } from '../EmptyState'
-import { SearchField } from '../SearchField'
-import { matchesQuery } from '@/lib/format'
+import { matchesEventFilter } from '@/lib/eventSearch'
 import { EventCard } from './EventCard'
 
 const FILTERS = ['Tonight', 'Weekend', 'Art & Tech', 'Atmospheric', 'Mixers']
 
-function matchesFilter(event, filter) {
-  if (!filter) return true
-  const hay = [event.category, ...(event.tags || [])]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
-  return hay.includes(filter.toLowerCase())
-}
-
-/** Searchable sidebar list of events; selects one for the details pane. */
+/**
+ * List view of the shared filtered events dataset.
+ * Search lives in the header (App state); `events` arrives already filtered.
+ * The chips are a presentation filter, applied here on top of the shared results.
+ */
 export function EventList({
   events = [],
-  query,
-  onQuery,
+  totalCount = 0,
+  searchQuery = '',
   selectedId,
   onSelect,
   activeFilter,
@@ -27,20 +21,8 @@ export function EventList({
   onClearFilters,
   onExploreMap,
 }) {
-  const filtered = events.filter((e) => {
-    const matches = matchesQuery(query, [
-      e.title,
-      e.description,
-      e.host,
-      e.venue,
-      e.city,
-      e.location,
-      e.category,
-      ...(e.tags || []),
-    ])
-    if (!matches) return false
-    return matchesFilter(e, activeFilter)
-  })
+  const filtered = events.filter((e) => matchesEventFilter(e, activeFilter))
+  const hasQueryOrFilter = Boolean(activeFilter || searchQuery.trim())
 
   return (
     <aside className="flex h-[calc(100vh-64px)] w-[380px] shrink-0 flex-col overflow-hidden bg-[var(--color-bg)]">
@@ -48,14 +30,6 @@ export function EventList({
         <h1 className="font-serif text-[32px] leading-10 tracking-[-0.8px] text-[var(--color-text)]">
           Events
         </h1>
-
-        <SearchField
-          className="mt-1"
-          value={query}
-          onChange={onQuery}
-          placeholder="Search title, sound, host, venue..."
-          shortcut="/"
-        />
 
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
           <button
@@ -109,11 +83,13 @@ export function EventList({
         {filtered.length === 0 ? (
           <EmptyState
             icon={CalendarX2}
-            title={events.length === 0 ? 'No events yet' : 'No events found'}
+            title={totalCount === 0 ? 'No events yet' : 'No events found'}
             message={
-              events.length === 0
+              totalCount === 0
                 ? 'Events will show up here once they are available. Explore the live map in the meantime.'
-                : 'Try clearing your filters or explore gatherings happening on the live map.'
+                : hasQueryOrFilter
+                  ? 'Try clearing your filters or explore gatherings happening on the live map.'
+                  : 'Nothing matches your search. Clear it in the header or explore the live map.'
             }
             primaryLabel="Clear Filters"
             onPrimary={onClearFilters}

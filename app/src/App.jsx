@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { Header } from './components/Header'
 import { EventList } from './components/events/EventList'
@@ -7,12 +7,13 @@ import { MapView } from './components/map/MapView'
 import { GroupList } from './components/groups/GroupList'
 import { GroupDetail } from './components/groups/GroupDetail'
 import { getEvents } from './services/eventService'
+import { filterEvents } from '@/lib/eventSearch'
 
 export default function App() {
   const [tab, setTab] = useState('events')
-  const [listQuery, setListQuery] = useState('')
+  // Shared universal search query — lives across the Events and Map tabs.
+  const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState(null)
-  const [mapQuery, setMapQuery] = useState('')
   const [groupQuery, setGroupQuery] = useState('')
   const [groupFilter, setGroupFilter] = useState(null)
   const [selectedGroupId, setSelectedGroupId] = useState(null)
@@ -33,8 +34,15 @@ export default function App() {
     }
   }, [])
 
+  // One shared filtered dataset: the Events list and the Map are two views
+  // of the same results, so filtering happens here, not in either tab.
+  const filteredEvents = useMemo(
+    () => filterEvents(events, { query: searchQuery, filter: activeFilter }),
+    [events, searchQuery, activeFilter],
+  )
+
   function clearEventFilters() {
-    setListQuery('')
+    setSearchQuery('')
     setActiveFilter(null)
   }
 
@@ -43,19 +51,38 @@ export default function App() {
     setGroupFilter(null)
   }
 
+  /** Enter / history click: filter the events list (and switch to Events). */
+  function handleSearchSubmit(query) {
+    setSearchQuery(query)
+    setTab('events')
+    if (!query) setSelectedEventId(null)
+  }
+
+  /** Dropdown event click: apply the query, open that event on the Events tab. */
+  function handleSearchSelectEvent(event, query) {
+    setSearchQuery(query ?? '')
+    setSelectedEventId(event.id)
+    setTab('events')
+  }
+
   return (
     <div className="relative flex min-h-screen w-full bg-[var(--color-bg)]">
       <Sidebar active={tab} onSelect={setTab} />
 
-      <Header />
+      <Header
+        searchQuery={searchQuery}
+        events={events}
+        onSearchSubmit={handleSearchSubmit}
+        onSearchSelectEvent={handleSearchSelectEvent}
+      />
 
       <div className="flex min-h-screen flex-1 bg-[var(--color-bg)] pl-20 pt-16">
         {tab === 'events' ? (
           <>
             <EventList
-              events={events}
-              query={listQuery}
-              onQuery={setListQuery}
+              events={filteredEvents}
+              totalCount={events.length}
+              searchQuery={searchQuery}
               selectedId={selectedEventId}
               onSelect={setSelectedEventId}
               activeFilter={activeFilter}
@@ -70,14 +97,7 @@ export default function App() {
           </>
         ) : null}
 
-        {tab === 'map' ? (
-          <MapView
-            events={[]}
-            query={mapQuery}
-            onQuery={setMapQuery}
-            onViewEvent={() => setTab('events')}
-          />
-        ) : null}
+        {tab === 'map' ? <MapView /> : null}
 
         {tab === 'groups' ? (
           <>
