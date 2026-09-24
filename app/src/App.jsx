@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
+import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
 import { EventList } from './components/events/EventList'
 import { EventDetails } from './components/events/EventDetails'
@@ -66,7 +67,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full bg-[var(--color-bg)]">
+    <div className="relative flex h-dvh w-full min-w-[320px] overflow-hidden bg-[var(--color-bg)]">
       <Sidebar active={tab} onSelect={setTab} />
 
       <Header
@@ -76,48 +77,72 @@ export default function App() {
         onSearchSelectEvent={handleSearchSelectEvent}
       />
 
-      <div className="flex min-h-screen flex-1 bg-[var(--color-bg)] pl-20 pt-16">
-        {tab === 'events' ? (
-          <>
-            <EventList
-              events={filteredEvents}
-              totalCount={events.length}
-              searchQuery={searchQuery}
-              selectedId={selectedEventId}
-              onSelect={setSelectedEventId}
-              activeFilter={activeFilter}
-              onFilter={setActiveFilter}
-              onClearFilters={clearEventFilters}
-              onExploreMap={() => setTab('map')}
-            />
-            <EventDetails
-              event={selectedEvent}
-              onExploreMap={() => setTab('map')}
-            />
-          </>
-        ) : null}
+      {/*
+        Content shell:
+        - <850: full width, bottom nav, master–detail
+        - 850–1199 (shell): sidebar + list/details side by side (compact)
+        - 1200+ (desktop): full multi-panel layout
+        Fixed h-dvh + min-h-0 lets list and details scroll independently.
+      */}
+      <div
+        className={[
+          'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg)]',
+          'pt-[calc(4rem+env(safe-area-inset-top,0px))]',
+          'shell:pl-20',
+          'pb-[calc(4rem+env(safe-area-inset-bottom,0px))] shell:pb-0',
+        ].join(' ')}
+      >
+        <div className="flex min-h-0 w-full min-w-0 flex-1 overflow-hidden">
+          {tab === 'events' ? (
+            <>
+              <EventList
+                events={filteredEvents}
+                totalCount={events.length}
+                searchQuery={searchQuery}
+                selectedId={selectedEventId}
+                onSelect={setSelectedEventId}
+                activeFilter={activeFilter}
+                onFilter={setActiveFilter}
+                onClearFilters={clearEventFilters}
+                onExploreMap={() => setTab('map')}
+                className={selectedEventId ? 'max-shell:hidden' : undefined}
+              />
+              <EventDetails
+                event={selectedEvent}
+                onExploreMap={() => setTab('map')}
+                onBack={() => setSelectedEventId(null)}
+                className={selectedEventId ? undefined : 'max-shell:hidden'}
+              />
+            </>
+          ) : null}
 
-        {tab === 'map' ? <MapView /> : null}
+          {tab === 'map' ? <MapView /> : null}
 
-        {tab === 'groups' ? (
-          <>
-            <GroupList
-              groups={groups}
-              query={groupQuery}
-              onQuery={setGroupQuery}
-              selectedId={selectedGroupId}
-              onSelect={setSelectedGroupId}
-              activeFilter={groupFilter}
-              onFilter={setGroupFilter}
-              onClearFilters={clearGroupFilters}
-            />
-            <GroupDetail
-              group={selectedGroup}
-              onExploreMap={() => setTab('map')}
-            />
-          </>
-        ) : null}
+          {tab === 'groups' ? (
+            <>
+              <GroupList
+                groups={groups}
+                query={groupQuery}
+                onQuery={setGroupQuery}
+                selectedId={selectedGroupId}
+                onSelect={setSelectedGroupId}
+                activeFilter={groupFilter}
+                onFilter={setGroupFilter}
+                onClearFilters={clearGroupFilters}
+                className={selectedGroupId ? 'max-shell:hidden' : undefined}
+              />
+              <GroupDetail
+                group={selectedGroup}
+                onExploreMap={() => setTab('map')}
+                onBack={() => setSelectedGroupId(null)}
+                className={selectedGroupId ? undefined : 'max-shell:hidden'}
+              />
+            </>
+          ) : null}
+        </div>
       </div>
+
+      <BottomNav active={tab} onSelect={setTab} />
     </div>
   )
 }

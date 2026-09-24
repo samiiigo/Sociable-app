@@ -13,7 +13,7 @@ export function EventCard({ event, selected = false, onSelect }) {
       type="button"
       onClick={() => onSelect?.(event.id)}
       className={[
-        'flex w-full items-center gap-3 rounded-[14px] border p-3 text-left transition-colors duration-200',
+        'flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border p-3 text-left transition-colors duration-200',
         selected
           ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
           : 'border-[var(--color-border)] bg-[rgba(28,29,31,0.55)] hover:bg-[var(--color-surface)]',
@@ -34,7 +34,7 @@ export function EventCard({ event, selected = false, onSelect }) {
           {when || 'Time TBD'}
           {location ? ` · ${location}` : ''}
         </p>
-        <p className="mt-2 text-[11px] text-[var(--color-faint)]">
+        <p className="mt-2 truncate text-[11px] text-[var(--color-faint)]">
           {event.attendee_count ?? 0} going
           {event.category ? ` · ${event.category}` : ''}
         </p>

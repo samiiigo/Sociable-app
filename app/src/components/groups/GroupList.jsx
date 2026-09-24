@@ -15,6 +15,7 @@ export function GroupList({
   activeFilter,
   onFilter,
   onClearFilters,
+  className = '',
 }) {
   const filtered = groups.filter((g) => {
     const matches =
@@ -26,9 +27,17 @@ export function GroupList({
   })
 
   return (
-    <aside className="flex h-[calc(100vh-64px)] w-[380px] shrink-0 flex-col overflow-hidden bg-[var(--color-bg)]">
-      <div className="flex flex-col gap-3 px-6 pb-2 pt-6">
-        <h1 className="font-serif text-[32px] leading-10 tracking-[-0.8px] text-[var(--color-text)]">
+    <aside
+      className={[
+        'flex h-full w-full min-w-0 flex-col overflow-hidden bg-[var(--color-bg)]',
+        'shell:w-[380px] shell:shrink-0',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div className="flex min-w-0 flex-col gap-2.5 px-4 pb-2 pt-4 sm:gap-3 sm:px-6 sm:pt-6">
+        <h1 className="font-serif text-[26px] leading-8 tracking-[-0.7px] text-[var(--color-text)] sm:text-[32px] sm:leading-10 sm:tracking-[-0.8px]">
           Groups
         </h1>
 
@@ -40,55 +49,57 @@ export function GroupList({
           shortcut="/"
         />
 
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
-          <button
-            type="button"
-            aria-label="Filters"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-black"
-          >
-            <SlidersHorizontal className="size-3.5" strokeWidth={2} />
-          </button>
-          {FILTERS.map((label) => {
-            const selected = activeFilter === label
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => onFilter?.(selected ? null : label)}
-                className={[
-                  'shrink-0 rounded-full px-3 py-1',
-                  selected ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-surface)]',
-                ].join(' ')}
-              >
-                <span
+        <div className="no-scrollbar min-w-0 overflow-x-auto">
+          <div className="flex w-max items-center gap-2">
+            <button
+              type="button"
+              aria-label="Filters"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-black"
+            >
+              <SlidersHorizontal className="size-3.5" strokeWidth={2} />
+            </button>
+            {FILTERS.map((label) => {
+              const selected = activeFilter === label
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => onFilter?.(selected ? null : label)}
                   className={[
-                    'whitespace-nowrap text-[12px] font-medium leading-4 tracking-[0.48px]',
-                    selected ? 'text-white' : 'text-[var(--color-muted)]',
+                    'shrink-0 rounded-full px-3 py-1',
+                    selected ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-surface)]',
                   ].join(' ')}
                 >
-                  {label}
-                </span>
-              </button>
-            )
-          })}
+                  <span
+                    className={[
+                      'whitespace-nowrap text-[12px] font-medium leading-4 tracking-[0.48px]',
+                      selected ? 'text-white' : 'text-[var(--color-muted)]',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-[11px] font-medium uppercase leading-[16.5px] tracking-[0.55px] text-[var(--color-faint)]">
+        <div className="flex min-w-0 items-center justify-between gap-2 pt-1">
+          <span className="truncate text-[11px] font-medium uppercase leading-[16.5px] tracking-[0.55px] text-[var(--color-faint)]">
             {filtered.length} GROUPS FOUND
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
-            <span className="pl-1 pr-5 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)]">
+            <span className="pl-1 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)]">
               Active
             </span>
           </div>
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto px-6 pb-8">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto px-4 pb-6 sm:px-6 sm:pb-8">
         {filtered.length === 0 ? (
           <EmptyState
             icon={Users}
@@ -111,7 +122,7 @@ export function GroupList({
                     type="button"
                     onClick={() => onSelect(group.id)}
                     className={[
-                      'flex w-full items-center gap-3 rounded-[14px] border p-3 text-left transition-colors duration-200',
+                      'flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border p-3 text-left transition-colors duration-200',
                       selected
                         ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
                         : 'border-[var(--color-border)] bg-[rgba(28,29,31,0.55)] hover:bg-[var(--color-surface)]',
@@ -131,7 +142,7 @@ export function GroupList({
                       <p className="mt-1 line-clamp-2 text-[12px] leading-4 text-[var(--color-muted)]">
                         {group.description || 'No description'}
                       </p>
-                      <p className="mt-2 text-[11px] text-[var(--color-faint)]">
+                      <p className="mt-2 truncate text-[11px] text-[var(--color-faint)]">
                         {group.member_count} member{group.member_count === 1 ? '' : 's'}
                         {group.category ? ` · ${group.category}` : ''}
                       </p>
