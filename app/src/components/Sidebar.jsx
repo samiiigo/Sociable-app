@@ -1,4 +1,4 @@
-import { HelpCircle, Settings2 } from 'lucide-react'
+import { Settings2 } from 'lucide-react'
 import { NAV_ITEMS } from '@/lib/nav'
 
 export function Sidebar({ active, onSelect }) {
@@ -41,13 +41,6 @@ export function Sidebar({ active, onSelect }) {
           className="flex size-10 items-center justify-center rounded-[12px] text-[var(--color-muted)] hover:bg-[var(--color-surface)]/60 hover:text-[var(--color-text)]"
         >
           <Settings2 className="size-[15px]" strokeWidth={1.75} />
-        </button>
-        <button
-          type="button"
-          aria-label="Help"
-          className="flex size-10 items-center justify-center rounded-[12px] text-[var(--color-muted)] hover:bg-[var(--color-surface)]/60 hover:text-[var(--color-text)]"
-        >
-          <HelpCircle className="size-[17px]" strokeWidth={1.75} />
         </button>
       </div>
     </aside>

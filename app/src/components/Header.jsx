@@ -1,4 +1,3 @@
-import { Bell } from 'lucide-react'
 import { SearchSuggest } from './SearchSuggest'
 
 /**
@@ -28,14 +27,6 @@ export function Header({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative flex size-8 items-center justify-center rounded-[8px] bg-[var(--color-surface)] text-[var(--color-muted)] sm:size-9"
-        >
-          <Bell className="size-4" strokeWidth={1.75} />
-          <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-[var(--color-accent)] sm:right-2 sm:top-2" />
-        </button>
         <button
           type="button"
           aria-label="Profile menu"
