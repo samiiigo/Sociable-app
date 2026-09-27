@@ -156,7 +156,7 @@ export function SearchSuggest({
     <div ref={rootRef} className={`relative ${className}`.trim()}>
       <label
         className={[
-          'flex items-center rounded-[12px] bg-[rgba(28,29,31,0.8)] py-[11px] pl-9',
+          'flex items-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-input)] py-[11px] pl-9',
           hasDraft ? 'pr-9' : 'pr-4',
           open ? 'ring-1 ring-[var(--color-border)]' : '',
         ].join(' ')}
@@ -203,7 +203,7 @@ export function SearchSuggest({
         <div
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-[14px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.98)] shadow-[0px_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-[12px]"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-[14px] border border-[var(--color-border)] bg-[var(--color-dropdown)] shadow-[0px_16px_40px_rgba(0,0,0,0.18)] backdrop-blur-[12px]"
         >
           {items.length === 0 ? (
             <p className="px-4 py-3 text-[12px] text-[var(--color-faint)]">

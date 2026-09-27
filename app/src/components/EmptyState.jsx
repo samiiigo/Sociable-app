@@ -14,7 +14,7 @@ export function EmptyState({
     <div className="flex min-h-full w-full flex-1 flex-col items-center justify-center px-4 text-center">
       {Icon ? (
         <div className="mb-4">
-          <div className="relative flex size-14 items-center justify-center rounded-[16px] bg-[rgba(28,29,31,0.8)] text-[var(--color-accent-text)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_20px_25px_-5px_rgba(0,0,0,0.1),0px_8px_10px_-6px_rgba(0,0,0,0.1)]">
+          <div className="relative flex size-14 items-center justify-center rounded-[16px] bg-[var(--color-input)] text-[var(--color-accent-text)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_20px_25px_-5px_rgba(0,0,0,0.1),0px_8px_10px_-6px_rgba(0,0,0,0.1)]">
             <Icon className="size-5" strokeWidth={1.75} />
           </div>
         </div>

@@ -8,10 +8,10 @@ export function MapView() {
       <div className="pointer-events-none absolute bottom-0 left-1/4 right-[15%] h-[360px] rounded-full bg-[rgba(0,179,221,0.05)] blur-[40px]" />
 
       <div className="relative flex flex-1 items-center justify-center overflow-hidden p-3 sm:p-6">
-        <div className="absolute inset-3 rounded-[16px] border border-dashed border-[var(--color-border)] bg-[rgba(28,29,31,0.35)] sm:inset-6 sm:rounded-[24px]" />
+        <div className="absolute inset-3 rounded-[16px] border border-dashed border-[var(--color-border)] bg-[var(--color-wash)] sm:inset-6 sm:rounded-[24px]" />
 
         <div className="relative z-10 flex max-w-[320px] flex-col items-center px-4 text-center sm:px-6">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-[16px] bg-[rgba(28,29,31,0.8)] text-[var(--color-accent-text)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_20px_25px_-5px_rgba(0,0,0,0.1)]">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-[16px] bg-[var(--color-input)] text-[var(--color-accent-text)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_20px_25px_-5px_rgba(0,0,0,0.1)]">
             <MapPin className="size-5" strokeWidth={1.75} />
           </div>
           <h2 className="mb-1.5 font-serif text-[20px] leading-7 tracking-[-0.5px] text-[var(--color-text)] sm:text-[22px]">

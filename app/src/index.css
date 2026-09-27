@@ -13,6 +13,12 @@
   --color-bg-deep: var(--sociable-bg-deep);
   --color-surface: var(--sociable-surface);
   --color-surface-2: var(--sociable-surface-2);
+  --color-card: var(--sociable-card);
+  --color-input: var(--sociable-input);
+  --color-panel: var(--sociable-panel);
+  --color-dropdown: var(--sociable-dropdown);
+  --color-inset: var(--sociable-inset);
+  --color-wash: var(--sociable-wash);
   --color-border: var(--sociable-border);
   --color-text: var(--sociable-text);
   --color-muted: var(--sociable-muted);
@@ -30,6 +36,12 @@ html[data-theme='dark'] {
   --sociable-bg-deep: #090a0b;
   --sociable-surface: #1c1d1f;
   --sociable-surface-2: #1f2021;
+  --sociable-card: rgba(28, 29, 31, 0.55);
+  --sociable-input: rgba(28, 29, 31, 0.8);
+  --sociable-panel: rgba(28, 29, 31, 0.7);
+  --sociable-dropdown: rgba(28, 29, 31, 0.98);
+  --sociable-inset: rgba(9, 10, 11, 0.8);
+  --sociable-wash: rgba(28, 29, 31, 0.35);
   --sociable-border: rgba(255, 255, 255, 0.08);
   --sociable-text: #f5f5f7;
   --sociable-muted: #9f9fa0;
@@ -46,6 +58,12 @@ html[data-theme='light'] {
   --sociable-bg-deep: #ececee;
   --sociable-surface: #ffffff;
   --sociable-surface-2: #e8e8ea;
+  --sociable-card: #ffffff;
+  --sociable-input: #ffffff;
+  --sociable-panel: #ffffff;
+  --sociable-dropdown: #ffffff;
+  --sociable-inset: #ececee;
+  --sociable-wash: rgba(255, 255, 255, 0.55);
   --sociable-border: rgba(15, 16, 17, 0.1);
   --sociable-text: #0f1011;
   --sociable-muted: #5c5d5f;

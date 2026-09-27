@@ -15,7 +15,7 @@ export function SearchField({ value, onChange, placeholder, shortcut, className 
     <div className={`relative ${className}`.trim()}>
       <label
         className={[
-          'flex items-center rounded-[12px] bg-[rgba(28,29,31,0.8)] py-[11px] pl-9',
+          'flex items-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-input)] py-[11px] pl-9',
           hasQuery ? 'pr-9' : shortcut ? 'pr-4 shell:pr-14' : 'pr-4',
         ].join(' ')}
       >
@@ -47,7 +47,7 @@ export function SearchField({ value, onChange, placeholder, shortcut, className 
           <X className="size-3.5" strokeWidth={2} />
         </button>
       ) : shortcut ? (
-        <kbd className="absolute right-[10px] top-1/2 hidden -translate-y-1/2 rounded-[4px] bg-[rgba(9,10,11,0.8)] px-1.5 py-0.5 font-mono text-[10px] leading-[15px] text-[var(--color-muted)] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shell:inline">
+        <kbd className="absolute right-[10px] top-1/2 hidden -translate-y-1/2 rounded-[4px] bg-[var(--color-inset)] px-1.5 py-0.5 font-mono text-[10px] leading-[15px] text-[var(--color-muted)] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shell:inline">
           {shortcut}
         </kbd>
       ) : null}
