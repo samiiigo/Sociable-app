@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
-import { DEFAULT_SETTINGS, getSettings, saveSettings } from '@/lib/settings'
+import {
+  DEFAULT_SETTINGS,
+  DISTANCE_MARKS,
+  THEME_OPTIONS,
+  getSettings,
+  saveSettings,
+} from '@/lib/settings'
 import { clearSearchHistory } from '@/lib/searchHistory'
 
 function Toggle({ checked, onChange, label }) {
@@ -18,39 +24,53 @@ function Toggle({ checked, onChange, label }) {
     >
       <span
         className={[
-          'absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200',
-          checked ? 'translate-x-[22px]' : 'translate-x-0.5',
+          'pointer-events-none absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200',
+          checked ? 'translate-x-5' : 'translate-x-0',
         ].join(' ')}
       />
     </button>
   )
 }
 
-function Section({ title, description, children }) {
+function Section({ title, children }) {
   return (
-    <section className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-6 last:border-b-0 last:pb-0">
-      <div>
-        <h2 className="text-[14px] font-semibold leading-5 tracking-[-0.2px] text-[var(--color-text)]">
-          {title}
-        </h2>
-        {description ? (
-          <p className="mt-1 text-[13px] leading-5 text-[var(--color-faint)]">{description}</p>
-        ) : null}
-      </div>
-      {children}
+    <section className="flex flex-col gap-5 border-b border-[var(--color-border)] pb-6 last:border-b-0 last:pb-0">
+      <h2 className="text-[14px] font-semibold leading-5 tracking-[-0.2px] text-[var(--color-text)]">
+        {title}
+      </h2>
+      <div className="flex flex-col gap-5">{children}</div>
     </section>
   )
 }
 
-function Field({ label, children }) {
+function Preference({ title, description, children }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium uppercase leading-[16.5px] tracking-[0.55px] text-[var(--color-faint)]">
-        {label}
-      </span>
+    <div className="flex flex-col gap-2.5">
+      <div>
+        <p className="text-[14px] font-medium leading-5 text-[var(--color-text)]">{title}</p>
+        {description ? (
+          <p className="mt-0.5 text-[13px] leading-5 text-[var(--color-faint)]">{description}</p>
+        ) : null}
+      </div>
       {children}
-    </label>
+    </div>
   )
+}
+
+function ToggleRow({ title, description, checked, onChange }) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-[12px] bg-[var(--color-surface)] px-3.5 py-3">
+      <div className="min-w-0">
+        <p className="text-[14px] font-medium text-[var(--color-text)]">{title}</p>
+        <p className="text-[12px] leading-4 text-[var(--color-faint)]">{description}</p>
+      </div>
+      <Toggle checked={checked} onChange={onChange} label={title} />
+    </div>
+  )
+}
+
+function themeLabel(theme) {
+  return theme.charAt(0).toUpperCase() + theme.slice(1)
 }
 
 /** App preference settings — persisted in localStorage. */
@@ -58,6 +78,7 @@ export function SettingsPage() {
   const [draft, setDraft] = useState(() => getSettings())
   const [savedFlash, setSavedFlash] = useState(false)
   const [historyCleared, setHistoryCleared] = useState(false)
+  const [prefsReset, setPrefsReset] = useState(false)
 
   useEffect(() => {
     if (!savedFlash) return undefined
@@ -71,6 +92,12 @@ export function SettingsPage() {
     return () => window.clearTimeout(id)
   }, [historyCleared])
 
+  useEffect(() => {
+    if (!prefsReset) return undefined
+    const id = window.setTimeout(() => setPrefsReset(false), 1600)
+    return () => window.clearTimeout(id)
+  }, [prefsReset])
+
   function update(partial) {
     setDraft((prev) => ({ ...prev, ...partial }))
   }
@@ -81,10 +108,10 @@ export function SettingsPage() {
     setSavedFlash(true)
   }
 
-  function handleReset() {
+  function handleResetPreferences() {
     const next = saveSettings(DEFAULT_SETTINGS)
     setDraft(next)
-    setSavedFlash(true)
+    setPrefsReset(true)
   }
 
   function handleClearHistory() {
@@ -102,16 +129,19 @@ export function SettingsPage() {
             Settings
           </h1>
           <p className="text-[13px] leading-5 text-[var(--color-muted)] sm:text-[14px]">
-            Control discovery preferences and data stored on this device.
+            Manage your discovery preferences, appearance, and locally stored data.
           </p>
         </header>
 
         <div className="flex flex-col gap-6 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-deep)] p-4 sm:gap-8 sm:p-6">
-          <Section
-            title="Discovery"
-            description="Control how far Sociable looks for events near you."
-          >
-            <Field label={`Distance · ${draft.distanceMiles} miles`}>
+          <Section title="Discovery">
+            <Preference
+              title="Distance"
+              description="Control how far Sociable looks for events near you."
+            >
+              <p className="text-[13px] font-medium tabular-nums text-[var(--color-text)]">
+                {draft.distanceMiles} {draft.distanceMiles === 1 ? 'mile' : 'miles'}
+              </p>
               <input
                 type="range"
                 min={1}
@@ -121,75 +151,152 @@ export function SettingsPage() {
                 onChange={(e) => update({ distanceMiles: Number(e.target.value) })}
                 className="w-full accent-[var(--color-accent)]"
                 aria-label="Search distance in miles"
+                list="distance-marks"
               />
-              <div className="flex justify-between text-[11px] text-[var(--color-faint)]">
-                <span>1 mi</span>
-                <span>50 mi</span>
+              <datalist id="distance-marks">
+                {DISTANCE_MARKS.map((mark) => (
+                  <option key={mark} value={mark} />
+                ))}
+              </datalist>
+              <div className="relative mt-0.5 h-4">
+                {DISTANCE_MARKS.map((mark) => {
+                  const pct = ((mark - 1) / 49) * 100
+                  return (
+                    <span
+                      key={mark}
+                      className="absolute top-0 text-[11px] tabular-nums text-[var(--color-faint)]"
+                      style={
+                        mark === 1
+                          ? { left: 0 }
+                          : mark === 50
+                            ? { right: 0 }
+                            : { left: `${pct}%`, transform: 'translateX(-50%)' }
+                      }
+                    >
+                      {mark === 1 || mark === 50 ? `${mark} mi` : mark}
+                    </span>
+                  )
+                })}
               </div>
-            </Field>
+            </Preference>
 
-            <div className="flex items-center justify-between gap-4 rounded-[12px] bg-[var(--color-surface)] px-3.5 py-3">
-              <div className="min-w-0">
-                <p className="text-[14px] font-medium text-[var(--color-text)]">
-                  Highlight my RSVPs
-                </p>
-                <p className="text-[12px] leading-4 text-[var(--color-faint)]">
-                  Mark events you plan to attend in the list and on the map
-                </p>
-              </div>
-              <Toggle
-                checked={draft.showRsvpsOnEvents}
-                onChange={(showRsvpsOnEvents) => update({ showRsvpsOnEvents })}
-                label="Highlight my RSVPs"
-              />
-            </div>
+            <ToggleRow
+              title="Highlight my RSVPs"
+              description="Highlight events you plan to attend in the event list and map."
+              checked={draft.showRsvpsOnEvents}
+              onChange={(showRsvpsOnEvents) => update({ showRsvpsOnEvents })}
+            />
+
+            <ToggleRow
+              title="Show past events"
+              description="Include recently ended events in discovery results."
+              checked={draft.showPastEvents}
+              onChange={(showPastEvents) => update({ showPastEvents })}
+            />
           </Section>
 
-          <Section title="Data" description="Local preferences stored on this device.">
-            <button
-              type="button"
-              onClick={handleClearHistory}
-              className="flex w-full items-center justify-between gap-3 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--color-surface-2)]"
-            >
-              <div>
-                <p className="text-[14px] font-medium text-[var(--color-text)]">
-                  Clear search history
-                </p>
-                <p className="text-[12px] leading-4 text-[var(--color-faint)]">
-                  Removes recent queries from the search bar
-                </p>
+          <Section title="Appearance">
+            <Preference title="Theme" description="Choose how Sociable appears.">
+              <div
+                className="flex flex-wrap gap-2"
+                role="radiogroup"
+                aria-label="Theme"
+              >
+                {THEME_OPTIONS.map((theme) => {
+                  const selected = draft.theme === theme
+                  return (
+                    <button
+                      key={theme}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => update({ theme })}
+                      className={[
+                        'rounded-[10px] px-3.5 py-2 text-[12px] font-medium tracking-[0.3px] transition-colors',
+                        selected
+                          ? 'bg-[var(--color-accent)] text-white'
+                          : 'bg-[var(--color-surface)] text-[var(--color-muted)] hover:text-[var(--color-text)]',
+                      ].join(' ')}
+                    >
+                      {themeLabel(theme)}
+                    </button>
+                  )
+                })}
               </div>
-              {historyCleared ? (
-                <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--color-accent-text)]">
-                  <Check className="size-3.5" strokeWidth={2} />
-                  Cleared
-                </span>
-              ) : (
-                <span className="text-[12px] font-medium text-[var(--color-muted)]">Clear</span>
-              )}
-            </button>
+            </Preference>
+          </Section>
+
+          <Section title="Data">
+            <div className="flex flex-col gap-3">
+              <p className="text-[13px] leading-5 text-[var(--color-faint)]">
+                Manage information and preferences stored locally on this device.
+              </p>
+
+              <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-[var(--color-text)]">
+                    Search history
+                  </p>
+                  <p className="text-[12px] leading-4 text-[var(--color-faint)]">
+                    Recent searches are stored locally on this device.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleClearHistory}
+                  className="shrink-0 rounded-[10px] px-3 py-1.5 text-[12px] font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]"
+                >
+                  {historyCleared ? (
+                    <span className="flex items-center gap-1 text-[var(--color-accent-text)]">
+                      <Check className="size-3.5" strokeWidth={2} />
+                      Cleared
+                    </span>
+                  ) : (
+                    'Clear'
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-[var(--color-text)]">
+                    Reset preferences
+                  </p>
+                  <p className="text-[12px] leading-4 text-[var(--color-faint)]">
+                    Reset discovery and appearance settings to their defaults.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetPreferences}
+                  className="shrink-0 rounded-[10px] px-3 py-1.5 text-[12px] font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]"
+                >
+                  {prefsReset ? (
+                    <span className="flex items-center gap-1 text-[var(--color-accent-text)]">
+                      <Check className="size-3.5" strokeWidth={2} />
+                      Reset
+                    </span>
+                  ) : (
+                    'Reset'
+                  )}
+                </button>
+              </div>
+            </div>
           </Section>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pb-4 sm:gap-3">
+        <div className="pb-4">
           <button
             type="button"
             onClick={handleSave}
-            className="flex items-center justify-center gap-1.5 rounded-[12px] bg-white px-5 py-2.5 shadow-[0px_8px_16px_-6px_rgba(0,0,0,0.25)]"
+            className="flex items-center justify-center gap-1.5 rounded-[12px] bg-[var(--color-text)] px-5 py-2.5 shadow-[0px_8px_16px_-6px_rgba(0,0,0,0.25)]"
           >
             {savedFlash ? (
-              <Check className="size-3.5 text-black" strokeWidth={2} />
+              <Check className="size-3.5 text-[var(--color-bg)]" strokeWidth={2} />
             ) : null}
-            <span className="text-[12px] font-semibold leading-4 tracking-[0.3px] text-black">
+            <span className="text-[12px] font-semibold leading-4 tracking-[0.3px] text-[var(--color-bg)]">
               {savedFlash ? 'Saved' : 'Save changes'}
             </span>
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="rounded-[12px] px-4 py-2.5 text-[12px] font-medium tracking-[0.3px] text-[var(--color-muted)] hover:text-[var(--color-text)]"
-          >
-            Reset to defaults
           </button>
         </div>
       </div>
