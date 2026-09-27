@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   DISTANCE_MARKS,
   THEME_OPTIONS,
+  applyTheme,
   getSettings,
   saveSettings,
 } from '@/lib/settings'
@@ -97,6 +98,17 @@ export function SettingsPage() {
     const id = window.setTimeout(() => setPrefsReset(false), 1600)
     return () => window.clearTimeout(id)
   }, [prefsReset])
+
+  // Preview theme while editing; restore saved theme if the page unmounts unsaved.
+  useEffect(() => {
+    applyTheme(draft.theme)
+  }, [draft.theme])
+
+  useEffect(() => {
+    return () => {
+      applyTheme(getSettings().theme)
+    }
+  }, [])
 
   function update(partial) {
     setDraft((prev) => ({ ...prev, ...partial }))

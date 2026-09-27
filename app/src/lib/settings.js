@@ -48,7 +48,7 @@ export function getSettings() {
   }
 }
 
-/** Persist settings to localStorage. */
+/** Persist settings to localStorage and apply the chosen theme. */
 export function saveSettings(settings) {
   const next = {
     ...DEFAULT_SETTINGS,
@@ -61,5 +61,36 @@ export function saveSettings(settings) {
   } catch {
     // Ignore quota / private-mode failures.
   }
+  applyTheme(next.theme)
   return next
+}
+
+/** Resolve system/light/dark to a concrete theme. */
+export function resolveTheme(theme) {
+  const normalized = normalizeTheme(theme)
+  if (normalized === 'light' || normalized === 'dark') return normalized
+  if (typeof window === 'undefined' || !window.matchMedia) return 'dark'
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+}
+
+/** Apply theme preference to the document. */
+export function applyTheme(theme) {
+  if (typeof document === 'undefined') return
+  const resolved = resolveTheme(theme)
+  document.documentElement.dataset.theme = resolved
+  document.documentElement.style.colorScheme = resolved
+}
+
+/** Apply the saved theme on startup and keep system preference in sync. */
+export function initTheme() {
+  applyTheme(getSettings().theme)
+
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
+
+  const media = window.matchMedia('(prefers-color-scheme: light)')
+  const onChange = () => {
+    if (getSettings().theme === 'system') applyTheme('system')
+  }
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
 }
