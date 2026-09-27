@@ -17,8 +17,8 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
 
         <div className="relative flex w-full max-w-[512px] flex-col items-center p-6 sm:p-8">
           <div className="relative mb-6 sm:mb-8">
-            <div className="relative flex size-20 items-center justify-center rounded-[24px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.7)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_8px_24px_0px_rgba(0,0,0,0.18)] backdrop-blur-[12px] sm:size-24">
-              <div className="flex size-10 items-center justify-center rounded-[16px] bg-[rgba(9,10,11,0.8)] text-[var(--color-accent-text)] sm:size-12">
+            <div className="relative flex size-20 items-center justify-center rounded-[24px] border border-[var(--color-border)] bg-[var(--color-panel)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_8px_24px_0px_rgba(0,0,0,0.18)] backdrop-blur-[12px] sm:size-24">
+              <div className="flex size-10 items-center justify-center rounded-[16px] bg-[var(--color-inset)] text-[var(--color-accent-text)] sm:size-12">
                 <Users className="size-5 sm:size-6" strokeWidth={1.75} />
               </div>
             </div>
@@ -113,7 +113,7 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
           </button>
         </div>
 
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.7)] p-4 backdrop-blur-[8px] sm:p-5">
+        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
           <h3 className="mb-2 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
             About
           </h3>
@@ -134,7 +134,7 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
           ) : null}
         </div>
 
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.7)] p-4 backdrop-blur-[8px] sm:p-5">
+        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
           <h3 className="mb-3 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
             Members
           </h3>

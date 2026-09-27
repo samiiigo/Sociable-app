@@ -125,7 +125,7 @@ export function GroupList({
                       'flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border p-3 text-left transition-colors duration-200',
                       selected
                         ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
-                        : 'border-[var(--color-border)] bg-[rgba(28,29,31,0.55)] hover:bg-[var(--color-surface)]',
+                        : 'border-[var(--color-border)] bg-[var(--color-card)] hover:bg-[var(--color-surface)]',
                     ].join(' ')}
                   >
                     <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-[var(--color-surface-2)] text-sm font-semibold text-[var(--color-accent-text)]">

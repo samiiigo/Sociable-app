@@ -26,8 +26,8 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
 
         <div className="relative flex w-full max-w-[512px] flex-col items-center p-6 sm:p-8">
           <div className="relative mb-6 sm:mb-8">
-            <div className="relative flex size-20 items-center justify-center rounded-[24px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.7)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_8px_24px_0px_rgba(0,0,0,0.18)] backdrop-blur-[12px] sm:size-24">
-              <div className="flex size-10 items-center justify-center rounded-[16px] bg-[rgba(9,10,11,0.8)] text-[var(--color-accent-text)] sm:size-12">
+            <div className="relative flex size-20 items-center justify-center rounded-[24px] border border-[var(--color-border)] bg-[var(--color-panel)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_8px_24px_0px_rgba(0,0,0,0.18)] backdrop-blur-[12px] sm:size-24">
+              <div className="flex size-10 items-center justify-center rounded-[16px] bg-[var(--color-inset)] text-[var(--color-accent-text)] sm:size-12">
                 <Ticket className="size-5 sm:size-6" strokeWidth={1.75} />
               </div>
             </div>
@@ -93,7 +93,7 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg-deep)] via-transparent to-transparent" />
         {!event.image_url ? (
-          <div className="relative z-10 flex size-14 items-center justify-center rounded-[16px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.75)] text-[var(--color-accent-text)] backdrop-blur-[8px] sm:size-16">
+          <div className="relative z-10 flex size-14 items-center justify-center rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] text-[var(--color-accent-text)] backdrop-blur-[8px] sm:size-16">
             <Calendar className="size-6 sm:size-7" strokeWidth={1.75} />
           </div>
         ) : null}
@@ -138,7 +138,7 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
 
         {/* About above Going below 1200; side-by-side at desktop+. */}
         <div className="grid grid-cols-1 gap-4 sm:gap-5 desktop:grid-cols-2 desktop:items-start">
-          <div className="rounded-[16px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.7)] p-4 backdrop-blur-[8px] sm:p-5">
+          <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
             <h3 className="mb-2 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
               About
             </h3>
@@ -159,7 +159,7 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
             ) : null}
           </div>
 
-          <div className="rounded-[16px] border border-[var(--color-border)] bg-[rgba(28,29,31,0.7)] p-4 backdrop-blur-[8px] sm:p-5">
+          <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
                 <Users className="size-4 text-[var(--color-accent-text)]" strokeWidth={1.75} />
