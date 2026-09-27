@@ -38,7 +38,14 @@ export function Sidebar({ active, onSelect }) {
         <button
           type="button"
           aria-label="Settings"
-          className="flex size-10 items-center justify-center rounded-[12px] text-[var(--color-muted)] hover:bg-[var(--color-surface)]/60 hover:text-[var(--color-text)]"
+          aria-current={active === 'settings' ? 'page' : undefined}
+          onClick={() => onSelect('settings')}
+          className={[
+            'flex size-10 items-center justify-center rounded-[12px] transition-colors duration-200',
+            active === 'settings'
+              ? 'bg-[var(--color-surface-2)] text-[var(--color-accent-text)] drop-shadow-[0px_1px_4px_rgba(0,0,0,0.18)]'
+              : 'text-[var(--color-muted)] hover:bg-[var(--color-surface)]/60 hover:text-[var(--color-text)]',
+          ].join(' ')}
         >
           <Settings2 className="size-[15px]" strokeWidth={1.75} />
         </button>

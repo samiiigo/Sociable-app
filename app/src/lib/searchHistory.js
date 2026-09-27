@@ -47,3 +47,13 @@ export function removeSearchHistory(query) {
   }
   return next
 }
+
+/** Clear all search history. */
+export function clearSearchHistory() {
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Ignore storage failures.
+  }
+  return []
+}
