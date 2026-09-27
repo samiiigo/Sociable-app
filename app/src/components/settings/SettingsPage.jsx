@@ -4,7 +4,6 @@ import {
   DEFAULT_SETTINGS,
   DISTANCE_MARKS,
   THEME_OPTIONS,
-  applyTheme,
   getSettings,
   saveSettings,
 } from '@/lib/settings'
@@ -74,18 +73,11 @@ function themeLabel(theme) {
   return theme.charAt(0).toUpperCase() + theme.slice(1)
 }
 
-/** App preference settings — persisted in localStorage. */
+/** App preference settings — persisted in localStorage as you change them. */
 export function SettingsPage() {
-  const [draft, setDraft] = useState(() => getSettings())
-  const [savedFlash, setSavedFlash] = useState(false)
+  const [settings, setSettings] = useState(() => getSettings())
   const [historyCleared, setHistoryCleared] = useState(false)
   const [prefsReset, setPrefsReset] = useState(false)
-
-  useEffect(() => {
-    if (!savedFlash) return undefined
-    const id = window.setTimeout(() => setSavedFlash(false), 1600)
-    return () => window.clearTimeout(id)
-  }, [savedFlash])
 
   useEffect(() => {
     if (!historyCleared) return undefined
@@ -99,30 +91,12 @@ export function SettingsPage() {
     return () => window.clearTimeout(id)
   }, [prefsReset])
 
-  // Preview theme while editing; restore saved theme if the page unmounts unsaved.
-  useEffect(() => {
-    applyTheme(draft.theme)
-  }, [draft.theme])
-
-  useEffect(() => {
-    return () => {
-      applyTheme(getSettings().theme)
-    }
-  }, [])
-
   function update(partial) {
-    setDraft((prev) => ({ ...prev, ...partial }))
-  }
-
-  function handleSave() {
-    const next = saveSettings(draft)
-    setDraft(next)
-    setSavedFlash(true)
+    setSettings((prev) => saveSettings({ ...prev, ...partial }))
   }
 
   function handleResetPreferences() {
-    const next = saveSettings(DEFAULT_SETTINGS)
-    setDraft(next)
+    setSettings(saveSettings(DEFAULT_SETTINGS))
     setPrefsReset(true)
   }
 
@@ -135,7 +109,7 @@ export function SettingsPage() {
     <section className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-[var(--color-bg)]">
       <div className="pointer-events-none absolute left-[12%] right-1/3 top-[-80px] h-[420px] rounded-full bg-[rgba(132,125,255,0.05)] blur-[40px]" />
 
-      <div className="relative mx-auto flex w-full max-w-[640px] flex-col gap-6 px-4 py-4 sm:gap-8 sm:px-6 sm:py-6">
+      <div className="relative mx-auto flex w-full max-w-[640px] flex-col gap-6 px-4 py-4 pb-8 sm:gap-8 sm:px-6 sm:py-6 sm:pb-10">
         <header className="flex flex-col gap-1">
           <h1 className="font-serif text-[26px] leading-8 tracking-[-0.7px] text-[var(--color-text)] sm:text-[32px] sm:leading-10 sm:tracking-[-0.8px]">
             Settings
@@ -152,14 +126,15 @@ export function SettingsPage() {
               description="Control how far Sociable looks for events near you."
             >
               <p className="text-[13px] font-medium tabular-nums text-[var(--color-text)]">
-                {draft.distanceMiles} {draft.distanceMiles === 1 ? 'mile' : 'miles'}
+                {settings.distanceMiles}{' '}
+                {settings.distanceMiles === 1 ? 'mile' : 'miles'}
               </p>
               <input
                 type="range"
                 min={1}
                 max={50}
                 step={1}
-                value={draft.distanceMiles}
+                value={settings.distanceMiles}
                 onChange={(e) => update({ distanceMiles: Number(e.target.value) })}
                 className="w-full accent-[var(--color-accent)]"
                 aria-label="Search distance in miles"
@@ -195,14 +170,14 @@ export function SettingsPage() {
             <ToggleRow
               title="Highlight my RSVPs"
               description="Highlight events you plan to attend in the event list and map."
-              checked={draft.showRsvpsOnEvents}
+              checked={settings.showRsvpsOnEvents}
               onChange={(showRsvpsOnEvents) => update({ showRsvpsOnEvents })}
             />
 
             <ToggleRow
               title="Show past events"
               description="Include recently ended events in discovery results."
-              checked={draft.showPastEvents}
+              checked={settings.showPastEvents}
               onChange={(showPastEvents) => update({ showPastEvents })}
             />
           </Section>
@@ -215,7 +190,7 @@ export function SettingsPage() {
                 aria-label="Theme"
               >
                 {THEME_OPTIONS.map((theme) => {
-                  const selected = draft.theme === theme
+                  const selected = settings.theme === theme
                   return (
                     <button
                       key={theme}
@@ -295,21 +270,6 @@ export function SettingsPage() {
               </div>
             </div>
           </Section>
-        </div>
-
-        <div className="pb-4">
-          <button
-            type="button"
-            onClick={handleSave}
-            className="flex items-center justify-center gap-1.5 rounded-[12px] bg-[var(--color-text)] px-5 py-2.5 shadow-[0px_8px_16px_-6px_rgba(0,0,0,0.25)]"
-          >
-            {savedFlash ? (
-              <Check className="size-3.5 text-[var(--color-bg)]" strokeWidth={2} />
-            ) : null}
-            <span className="text-[12px] font-semibold leading-4 tracking-[0.3px] text-[var(--color-bg)]">
-              {savedFlash ? 'Saved' : 'Save changes'}
-            </span>
-          </button>
         </div>
       </div>
     </section>
