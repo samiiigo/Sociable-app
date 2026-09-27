@@ -44,12 +44,12 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
               <button
                 type="button"
                 onClick={onExploreMap}
-                className="relative flex items-center gap-2 rounded-[12px] bg-white px-6 py-3 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.1),0px_8px_10px_-6px_rgba(0,0,0,0.1)]"
+                className="relative flex items-center gap-2 rounded-[12px] bg-[var(--color-text)] px-6 py-3 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.1),0px_8px_10px_-6px_rgba(0,0,0,0.1)]"
               >
-                <span className="text-[12px] font-semibold leading-4 tracking-[0.3px] text-black">
+                <span className="text-[12px] font-semibold leading-4 tracking-[0.3px] text-[var(--color-bg)]">
                   Explore Live Map
                 </span>
-                <ArrowRight className="size-3 text-black" strokeWidth={2} />
+                <ArrowRight className="size-3 text-[var(--color-bg)]" strokeWidth={2} />
               </button>
             </div>
           ) : null}
@@ -107,7 +107,7 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
           </div>
           <button
             type="button"
-            className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-white px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-black shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+            className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
           >
             Join Group
           </button>

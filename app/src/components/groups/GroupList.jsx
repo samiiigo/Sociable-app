@@ -54,7 +54,7 @@ export function GroupList({
             <button
               type="button"
               aria-label="Filters"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-black"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-text)] text-[var(--color-bg)]"
             >
               <SlidersHorizontal className="size-3.5" strokeWidth={2} />
             </button>
