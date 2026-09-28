@@ -1,0 +1,42 @@
+# Profile Fields
+
+Proposed field definitions for Sociable profiles, aligned with the initial profiles schema. 
+
+## Field specification
+
+
+| Field        | Purpose                                      | Editable               | Required | Validation                                                                                                                  |
+| ------------ | -------------------------------------------- | ---------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | Linked to the authenticated user.            | No                     | Yes      | Not shown as an input.                                                                                                      |
+| `username`   | Public handle.                               | Yes                    | No       | Trim; **3–30** characters; lowercase letters, digits, and `_` only (`^[a-z0-9_]{3,30}$`). Uniqueness confirmed via backend. |
+| `full_name`  | Display name shown to others.                | Yes                    | No       | Trim; **1–50** characters after trim when provided.                                                                         |
+| `avatar_url` | Profile picture (set via upload or removal). | Via upload/remove only | No       | JPEG/PNG/WebP, max **5 MB**; when absent, show default avatar (initial from `full_name`).                                   |
+| `bio`        | Short introduction.                          | Yes                    | No       | Optional; max **300** characters after trim.                                                                                |
+| `interests`  | Interest tags for matching and discovery.    | Yes                    | No       | Optional; up to **10** unique values from the predefined list below; no free-text or duplicates.                            |
+| `joined_at`  | When the user joined.                        | No                     | Yes      | Read-only; defaults to the current time.                                                                                    |
+
+## Predefined interests
+
+Users may select only from this proposed list (values stored exactly as written):
+
+- Art & Design
+- Music
+- Film & Media
+- Photography
+- Tech
+- Gaming
+- Startups
+- Fitness
+- Outdoors
+- Wellness
+- Food & Drink
+- Coffee
+- Nightlife
+- Social Mixers
+- Volunteering
+- Campus Life
+- Study Groups
+- Books
+- Sports
+- Travel
+
