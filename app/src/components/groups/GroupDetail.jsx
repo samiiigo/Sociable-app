@@ -1,0 +1,166 @@
+import { ArrowRight, Compass, Users } from 'lucide-react'
+
+/** Full group view: banner, about, interests, and members — or select prompt. */
+export function GroupDetail({ group, members = [], onExploreMap, onBack, className = '' }) {
+  const shellClass = [
+    'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--color-bg-deep)]',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  if (!group) {
+    return (
+      <main className={['items-center justify-center', shellClass].join(' ')}>
+        <div className="pointer-events-none absolute left-[14%] right-1/4 top-[-80px] h-[500px] rounded-full bg-[rgba(132,125,255,0.05)] blur-[32px]" />
+        <div className="pointer-events-none absolute bottom-10 left-1/3 right-[20%] h-[384px] rounded-full bg-[rgba(0,179,221,0.05)] blur-[32px]" />
+
+        <div className="relative flex w-full max-w-[512px] flex-col items-center p-6 sm:p-8">
+          <div className="relative mb-6 sm:mb-8">
+            <div className="relative flex size-20 items-center justify-center rounded-[24px] border border-[var(--color-border)] bg-[var(--color-panel)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_8px_24px_0px_rgba(0,0,0,0.18)] backdrop-blur-[12px] sm:size-24">
+              <div className="flex size-10 items-center justify-center rounded-[16px] bg-[var(--color-inset)] text-[var(--color-accent-text)] sm:size-12">
+                <Users className="size-5 sm:size-6" strokeWidth={1.75} />
+              </div>
+            </div>
+            <div className="absolute -bottom-2 -right-2 flex size-9 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-cyan)] shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1),0px_4px_6px_-4px_rgba(0,0,0,0.1)]">
+              <Compass className="size-[15px]" strokeWidth={1.75} />
+            </div>
+          </div>
+
+          <span className="mb-3 text-center font-mono text-[11px] font-bold uppercase leading-[16.5px] tracking-[1.1px] text-[var(--color-accent)]">
+            Sociable Circles
+          </span>
+
+          <h2 className="mb-3 text-center font-serif text-[28px] leading-9 tracking-[-0.7px] text-[var(--color-text)] sm:mb-4 sm:text-[38px] sm:leading-[47.5px] sm:tracking-[-0.95px]">
+            Select a group
+          </h2>
+
+          <p className="mb-6 max-w-[448px] text-center text-[14px] leading-6 text-[var(--color-muted)] sm:mb-8 sm:text-[15px] sm:leading-[24.38px]">
+            Pick a group from the list, or explore gatherings on the live map.
+          </p>
+
+          {onExploreMap ? (
+            <div className="mb-10 flex flex-wrap items-center justify-center gap-[14px]">
+              <button
+                type="button"
+                onClick={onExploreMap}
+                className="relative flex items-center gap-2 rounded-[12px] bg-[var(--color-text)] px-6 py-3 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.1),0px_8px_10px_-6px_rgba(0,0,0,0.1)]"
+              >
+                <span className="text-[12px] font-semibold leading-4 tracking-[0.3px] text-[var(--color-bg)]">
+                  Explore Live Map
+                </span>
+                <ArrowRight className="size-3 text-[var(--color-bg)]" strokeWidth={2} />
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <section className={shellClass}>
+      {onBack ? (
+        <div className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-bg-deep)_92%,transparent)] px-4 py-3 backdrop-blur-[10px] shell:hidden">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-[13px] font-medium tracking-[0.2px] text-[var(--color-accent-text)]"
+          >
+            ← Groups
+          </button>
+        </div>
+      ) : null}
+
+      <div className="relative flex h-36 shrink-0 items-center justify-center bg-[var(--color-surface-2)] sm:h-44">
+        {group.banner_url || group.image_url ? (
+          <img
+            src={group.banner_url || group.image_url}
+            alt=""
+            className="size-full object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(132,125,255,0.25),transparent_55%),radial-gradient(ellipse_at_80%_80%,rgba(0,179,221,0.12),transparent_50%)]" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg-deep)] via-transparent to-transparent" />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-5xl space-y-4 px-4 pb-8 pt-2 sm:space-y-5 sm:px-6 sm:pb-10">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] text-lg font-semibold text-[var(--color-accent-text)] sm:size-16 sm:text-xl">
+              {group.image_url ? (
+                <img src={group.image_url} alt="" className="size-full object-cover" />
+              ) : (
+                group.name?.[0]?.toUpperCase()
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-serif text-[24px] leading-8 tracking-[-0.6px] text-[var(--color-text)] sm:text-[28px] sm:leading-9 sm:tracking-[-0.7px]">
+                {group.name}
+              </h2>
+              <p className="mt-1 text-[13px] text-[var(--color-muted)]">
+                {group.member_count} member{group.member_count === 1 ? '' : 's'}
+                {group.category ? ` · ${group.category}` : ''}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+          >
+            Join Group
+          </button>
+        </div>
+
+        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
+          <h3 className="mb-2 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
+            About
+          </h3>
+          <p className="text-[14px] leading-6 text-[var(--color-muted)]">
+            {group.description || 'No description yet.'}
+          </p>
+          {(group.interests || []).length > 0 ? (
+            <div className="mt-4 flex flex-wrap items-center gap-1.5">
+              {group.interests.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-[11px] text-[var(--color-muted)]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
+          <h3 className="mb-3 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
+            Members
+          </h3>
+          {members.length === 0 ? (
+            <p className="text-center text-[13px] text-[var(--color-faint)]">No members yet.</p>
+          ) : (
+            <ul className="flex flex-wrap items-center gap-3">
+              {members.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex items-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2"
+                >
+                  <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-[var(--color-surface-2)] text-[10px] font-semibold text-[var(--color-accent-text)]">
+                    {m.avatar_url ? (
+                      <img src={m.avatar_url} alt="" className="size-full object-cover" />
+                    ) : (
+                      (m.display_name || '?')[0]
+                    )}
+                  </span>
+                  <span className="text-[13px] text-[var(--color-text)]">{m.display_name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
