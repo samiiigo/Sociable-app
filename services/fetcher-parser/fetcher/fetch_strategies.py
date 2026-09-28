@@ -6,12 +6,12 @@ Two fetch strategies:
             network idle / a selector, then returns the final DOM.
 
 The worker picks a strategy per-job based on a `render` flag in the
-job payload (the caller decides, since it knows the site).
+job payload (the caller/parser decides, since it knows the site).
 """
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
@@ -32,7 +32,7 @@ class FetchResult:
     status_code: int
     html: str
     headers: dict
-    fetch_method: str  #"static" || "rendered"
+    fetch_method: str  #"static" | "rendered"
     fetch_time_ms: int
     error: str | None = None
 
@@ -136,7 +136,7 @@ class BrowserPool:
             await self._playwright.stop()
 
     async def acquire(self) -> BrowserContext:
-        #Simple pool
+        #Simple pool: in a real system back this with an asyncio.Queue
         #so callers block/wait instead of erroring when pool is empty.
         if not self._available:
             raise RuntimeError("browser pool exhausted")
