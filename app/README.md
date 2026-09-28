@@ -1,9 +1,357 @@
 # Sociable web
 
-Vite + React frontend for event discovery (Figma home design).
+**This package is UI only.** There is no backend linked, no live data, and no real app functions (RSVP, join group, map pins, auth, etc.). Screens, navigation, and local preferences (theme / search history) are present so the layout can be developed and reviewed — nothing here talks to a server or performs product actions yet.
+
+Vite + React frontend shell for event discovery (Figma-informed). Lives under `[app/](./)` in the [Sociable](../README.md) repo.
+
+Use this document to navigate the UI code and see what is still empty or unwired.
+
+---
+
+## Table of contents
+
+1. [Project overview](#1-project-overview)
+2. [Quick start](#2-quick-start)
+3. [Directory structure](#3-directory-structure)
+4. [File reference](#4-file-reference)
+5. [Feature implementation](#5-feature-implementation)
+6. [Architecture and data flow](#6-architecture-and-data-flow)
+7. [Where to make changes](#7-where-to-make-changes)
+8. [Future scalability](#8-future-scalability)
+
+---
+
+## 1. Project overview
+
+### What this package is
+
+The product vision (discover events, RSVPs, map pins, friends, schedule) is described in the [root README](../README.md). **This `app/` package does not implement that product yet** — it is the visual/UI shell only:
+
+- No API or database connection
+- No authentication
+- Event and group datasets are empty stubs
+- Action buttons (RSVP, Join Group, map, etc.) do not call real functions
+- Only local UI chrome and browser `localStorage` prefs (theme, search history) behave end-to-end
+
+### Main screens (UI surface — not live features)
+
+
+| Area         | What you see in the UI                                              | Backend / real function?                       |
+| ------------ | ------------------------------------------------------------------- | ---------------------------------------------- |
+| **Events**   | List + detail layout, category chips, shared header search          | No — `getEvents()` returns `[]`                |
+| **Map**      | Placeholder “live map” panel                                        | No                                             |
+| **Groups**   | List + detail layout with local search/filters                      | No — empty `groups` array                      |
+| **Settings** | Distance, RSVP highlight, past events, theme, history / prefs reset | Theme & history only; discovery toggles unused |
+| **Search**   | Header typeahead (history + event matches)                          | Local only; no server search                   |
+| **Profile**  | Header button (avatar “S”)                                          | Placeholder for further development            |
+
+
+### Technology stack
+
+
+| Layer                | Choice                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| Runtime / UI         | React 19 (`react`, `react-dom`)                                                                         |
+| Bundler / dev server | Vite 6                                                                                                  |
+| Styling              | Tailwind CSS v4 via `@tailwindcss/vite`                                                                 |
+| Icons                | `lucide-react`                                                                                          |
+| Path alias           | `@` → `src/` (`[vite.config.js](./vite.config.js)`, `[jsconfig.json](./jsconfig.json)`)                 |
+| Routing              | None — tab state in `[App.jsx](./src/App.jsx)`                                                          |
+| Backend client       | Stub only — `[eventService.js](./src/services/eventService.js)` returns `[]`; **not linked to any API** |
+
+
+There is no React Router, no global state library, no auth SDK, no map SDK, and **no connected backend** in this package.
+
+### Implementation status
+
+**Bottom line: UI shell only — no backend, no live product functions.**
+
+
+| Capability                                                 | Status                                                                |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| App chrome (header, sidebar, bottom nav, responsive shell) | UI works (layout / navigation only)                                   |
+| Theme (system / light / dark) + flash-prevention in HTML   | Local only (`localStorage`)                                           |
+| Event list / detail / search / filter plumbing             | UI wiring only; `getEvents()` returns `[]` — no backend               |
+| Search history                                             | Local only (`localStorage`)                                           |
+| Settings persistence                                       | Local only; discovery toggles not applied to any real data            |
+| Groups                                                     | UI only; empty `groups` array — no service                            |
+| Map                                                        | Placeholder panel (`[MapView.jsx](./src/components/map/MapView.jsx)`) |
+| RSVP / Join Group actions                                  | Buttons only — **no functions wired**                                 |
+| Profile button                                             | Present in the header for further development                         |
+| Auth, API, lint, tests                                     | **Not present**                                                       |
+
+
+---
+
+## 2. Quick start
 
 ```bash
 cd app
 npm install
 npm run dev
 ```
+
+This starts the **UI shell only**. Product context stays in the [repository README](../README.md); day-to-day frontend guidance stays here.
+
+---
+
+## 3. Directory structure
+
+Annotated tree of **project-owned** paths (excludes `node_modules/`, `dist/`, lockfile internals):
+
+```text
+app/
+├── index.html                 # HTML shell, theme boot script, font links, #root
+├── package.json               # name, scripts, dependencies
+├── vite.config.js             # React + Tailwind plugins, @ alias
+├── jsconfig.json              # editor path mapping for @/*
+├── .gitignore                 # node_modules, dist, env files
+├── README.md                  # this file
+└── src/
+    ├── main.jsx               # React root, initTheme(), CSS import
+    ├── App.jsx                # tab state, data load, layout composition
+    ├── index.css              # Tailwind import, design tokens, breakpoints
+    ├── components/            # presentational + feature UI
+    │   ├── Header.jsx         # brand + universal search + settings affordance
+    │   ├── Sidebar.jsx        # desktop (≥850px) primary nav
+    │   ├── BottomNav.jsx      # mobile (<850px) primary nav
+    │   ├── SearchField.jsx    # plain search input (groups list)
+    │   ├── SearchSuggest.jsx  # header combobox (events + history)
+    │   ├── EmptyState.jsx     # reusable empty list panel
+    │   ├── events/            # Events tab: list, card, details
+    │   ├── groups/            # Groups tab: list, detail
+    │   ├── map/               # Map tab placeholder
+    │   └── settings/          # Settings tab
+    ├── lib/                   # pure helpers (nav, search, format, persistence)
+    └── services/              # data access boundary (events stub — not linked)
+```
+
+### What controls each surface
+
+
+| Surface                 | Controlling files                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Which “page” is visible | `[App.jsx](./src/App.jsx)` `tab` state (`events)`                                                                            |
+| Nav destinations        | `[lib/nav.js](./src/lib/nav.js)` → `[Sidebar](./src/components/Sidebar.jsx)` + `[BottomNav](./src/components/BottomNav.jsx)` |
+| Events list / details   | `[events/*](./src/components/events/)` composed in `App`                                                                     |
+| Map tab                 | `[map/MapView.jsx](./src/components/map/MapView.jsx)`                                                                        |
+| Groups                  | `[groups/*](./src/components/groups/)` + empty `groups` in `App`                                                             |
+| Settings                | `[settings/SettingsPage.jsx](./src/components/settings/SettingsPage.jsx)`                                                    |
+| Shared chrome           | `[Header](./src/components/Header.jsx)`, sidebar/bottom nav                                                                  |
+| Tokens / responsive     | `[index.css](./src/index.css)` (`shell` 850px, `desktop` 1200px)                                                             |
+
+
+---
+
+## 4. File reference
+
+### Root / config
+
+
+| File                                 | Role                                                                                                                                               |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[index.html](./index.html)`         | Document title “Sociable”; synchronous localStorage theme boot (avoids flash); Google Fonts (Poppins, Roboto, Roboto Mono); mounts `/src/main.jsx` |
+| `[package.json](./package.json)`     | Package `sociable-web`; scripts and dependency versions                                                                                            |
+| `[vite.config.js](./vite.config.js)` | `@vitejs/plugin-react`, `@tailwindcss/vite`, resolve alias `@` → `./src`                                                                           |
+| `[jsconfig.json](./jsconfig.json)`   | Mirrors `@/*` paths for the IDE                                                                                                                    |
+| `[.gitignore](./.gitignore)`         | Ignores deps, build output, env/local files, logs, editor junk                                                                                     |
+
+
+### Entry and shell
+
+
+| File                               | Exports / controls                                                    | Connects to                                                |
+| ---------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `[src/main.jsx](./src/main.jsx)`   | Bootstraps React; calls `initTheme()`                                 | `App`, `settings`, `index.css`                             |
+| `[src/App.jsx](./src/App.jsx)`     | Default export: app state + tab layout                                | All feature components + stub `getEvents` / `filterEvents` |
+| `[src/index.css](./src/index.css)` | Tailwind `@theme` tokens, light/dark CSS variables, scrollbar helpers | Every component via utility classes                        |
+
+
+### Shared components
+
+
+| File                                                      | Purpose                                                                                            |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `[Header.jsx](./src/components/Header.jsx)`               | Fixed top bar; hosts `SearchSuggest`; settings shortcut (`onOpenSettings`)                         |
+| `[Sidebar.jsx](./src/components/Sidebar.jsx)`             | Fixed left rail at `shell`+; maps `NAV_ITEMS` + Settings                                           |
+| `[BottomNav.jsx](./src/components/BottomNav.jsx)`         | Fixed bottom bar below `shell`; same primary `NAV_ITEMS` (no Settings item — use header / sidebar) |
+| `[SearchField.jsx](./src/components/SearchField.jsx)`     | Controlled input with clear + optional shortcut kbd hint                                           |
+| `[SearchSuggest.jsx](./src/components/SearchSuggest.jsx)` | Combobox: draft query, deferred filtering, history, keyboard nav                                   |
+| `[EmptyState.jsx](./src/components/EmptyState.jsx)`       | Centered empty messaging with optional primary/secondary actions                                   |
+
+
+### Feature components
+
+
+| File                                                                      | Purpose                                                                      |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `[events/EventList.jsx](./src/components/events/EventList.jsx)`           | Events sidebar: filter chips, count, renders `EventCard`s or `EmptyState`    |
+| `[events/EventCard.jsx](./src/components/events/EventCard.jsx)`           | Selectable event row (title, time, location, attendee count)                 |
+| `[events/EventDetails.jsx](./src/components/events/EventDetails.jsx)`     | Detail pane or “Select an event” empty; RSVP button has no wired function    |
+| `[groups/GroupList.jsx](./src/components/groups/GroupList.jsx)`           | Groups sidebar: local filter of `groups` prop                                |
+| `[groups/GroupDetail.jsx](./src/components/groups/GroupDetail.jsx)`       | Group detail or “Select a group”; Join button has no function                |
+| `[map/MapView.jsx](./src/components/map/MapView.jsx)`                     | Placeholder map canvas / copy                                                |
+| `[settings/SettingsPage.jsx](./src/components/settings/SettingsPage.jsx)` | Preference UI; writes via `saveSettings` / `clearSearchHistory` (local only) |
+
+
+### Libraries and services
+
+
+| File                                                         | Exports                                                                     | Notes                                                    |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `[lib/nav.js](./src/lib/nav.js)`                             | `NAV_ITEMS`                                                                 | Single source for Events / Map / Groups                  |
+| `[lib/format.js](./src/lib/format.js)`                       | `formatEventDate`, `formatEventTime`, `formatShortLocation`, `matchesQuery` | Display + simple text match                              |
+| `[lib/eventSearch.js](./src/lib/eventSearch.js)`             | `filterEvents`, `matchesEventQuery`, `matchesEventFilter`, …                | Shared Events list + header suggestions                  |
+| `[lib/searchHistory.js](./src/lib/searchHistory.js)`         | get / push / remove / clear                                                 | Key `sociable:event-search-history`, max 8               |
+| `[lib/settings.js](./src/lib/settings.js)`                   | get / save / theme helpers                                                  | Key `sociable:settings`; theme drives `html[data-theme]` |
+| `[services/eventService.js](./src/services/eventService.js)` | `getEvents`, `getEventById`                                                 | Stub only — returns `[]`; **not linked to a backend**    |
+
+
+### Event object shape (expected by UI)
+
+Components assume event-like objects with fields such as:
+
+- Identity / copy: `id`, `title` (or `name` for search), `description`, `category`, `host`, `tags` / `interests`
+- When / where: `starts_at`, `ends_at`, `venue`, `city` / `location`, `latitude`, `longitude`
+- Media / social: `image_url`, `attendee_count`, `attendees[]` (`id`, `display_name`, `avatar_url`)
+
+Nothing in the UI hardcodes specific event IDs; empty data shows empty states. No events are loaded from a server today.
+
+### Groups object shape (expected by UI)
+
+`GroupList` / `GroupDetail` expect: `id`, `name`, `description`, `category`, `interests`, `member_count`, `image_url` / `banner_url`. Members are a separate `members` prop on `GroupDetail` (defaults to `[]`; `App` does not pass members today).
+
+---
+
+## 5. Feature implementation
+
+All of the below is **UI structure only** unless noted. Nothing persists to or loads from a backend.
+
+### Events discovery (list + details)
+
+**Flow**
+
+1. `App` mounts → `useEffect` calls `getEvents()` → `setEvents(data)`.
+2. `filteredEvents = filterEvents(events, { query: searchQuery, filter: activeFilter })`.
+3. `EventList` receives already-filtered `events` plus `totalCount` for empty messaging.
+4. Selecting a card sets `selectedEventId`; `EventDetails` renders that object.
+
+**UI present:** master–detail layout, chips, clear filters, empty states, formatting, map CTA that only switches the `tab` to `'map'`.
+
+**Not functional / not linked:** `getEvents()` returns `[]`. Sort label “Upcoming” is static text. The filters control button (sliders icon) has no handler. `onRsvp` is not passed from `App`, so RSVP does nothing.
+
+**Filter chips** (client-side substring match on `category` / `tags` — unused until events exist):
+
+```text
+Tonight | Weekend | Art & Tech | Atmospheric | Mixers
+```
+
+Defined in `[EventList.jsx](./src/components/events/EventList.jsx)`.
+
+### Universal search
+
+**Owned by:** `App` (`searchQuery`) + `[Header](./src/components/Header.jsx)` → `[SearchSuggest](./src/components/SearchSuggest.jsx)`.
+
+
+| User action           | Behavior                                                                        |
+| --------------------- | ------------------------------------------------------------------------------- |
+| Type                  | Local draft; dropdown of matching history + up to 6 events (`useDeferredValue`) |
+| Enter / history click | `onSearchSubmit` → set query, switch to Events, clear selection if query empty  |
+| Click event result    | `onSearchSelectEvent` → set query, select that event, Events tab                |
+| Clear                 | Clears draft; if committed query existed, submits `''`                          |
+
+
+History persists via `[searchHistory.js](./src/lib/searchHistory.js)` in the browser only. Can be cleared from Settings. There is **no server-side search**.
+
+### Map
+
+`[MapView](./src/components/map/MapView.jsx)` is a placeholder. It does **not** receive events or coordinates and has **no map library**. Switching to the Map tab only shows static empty-state UI.
+
+### Groups
+
+`App` uses `const groups = []`. List/detail UI exists, but there is **no group service**, no data, and Join Group has **no callback**.
+
+### Settings
+
+
+| Preference           | Persisted locally? | Real product effect?           |
+| -------------------- | ------------------ | ------------------------------ |
+| Theme                | Yes                | Changes appearance only        |
+| Distance (1–50 mi)   | Yes                | **No** — not used in filtering |
+| Highlight my RSVPs   | Yes                | **No** — no RSVP data          |
+| Show past events     | Yes                | **No** — no date filtering     |
+| Clear search history | Yes                | Clears local history only      |
+| Reset preferences    | Yes                | Resets local defaults + theme  |
+
+
+### Auth / friends / schedule / RSVP backend
+
+Described in the product README; **not implemented** here. Buttons that look like actions do not call real functions.
+
+---
+
+## 6. Architecture and data flow
+
+### Routing and composition
+
+There is no URL router. Navigation is React state:
+
+```text
+tab: 'events' | 'map' | 'groups' | 'settings'
+```
+
+```text
+main.jsx
+  └─ App
+       ├─ Sidebar / BottomNav  ← NAV_ITEMS + settings
+       ├─ Header               ← SearchSuggest
+       └─ content by tab
+            ├─ events → EventList + EventDetails
+            ├─ map    → MapView
+            ├─ groups → GroupList + GroupDetail
+            └─ settings → SettingsPage
+```
+
+### State management
+
+All primary UI state lives in `[App.jsx](./src/App.jsx)`: tab, search/filter for events, group query/filter/selection, selected event/group IDs, `events` array (always empty from the stub today).
+
+Settings and search history use **local component state** + **localStorage** only.
+
+### Data flow (events)
+
+```text
+eventService.getEvents()  →  []  (stub — no backend)
+                                │
+                                └─ App.events (empty)
+                                     ├─ filterEvents → EventList
+                                     └─ raw events → SearchSuggest
+```
+
+Intended future swap (commented in the service; **not implemented**):
+
+```js
+// services/eventService.js — replace stub body when a backend exists:
+const res = await fetch('/api/events')
+return res.json()
+```
+
+### Persistence
+
+
+| Key                             | Module                 | Contents                                     |
+| ------------------------------- | ---------------------- | -------------------------------------------- |
+| `sociable:settings`             | `lib/settings.js`      | distance, RSVP highlight, past events, theme |
+| `sociable:event-search-history` | `lib/searchHistory.js` | recent query strings                         |
+
+
+No server-side persistence.
+
+### Styling and responsive behavior
+
+- Utility-first Tailwind; semantic colors via CSS variables (`--color-bg`, `--color-accent`, …).
+- Custom breakpoints in `@theme`: `**shell` = 850px**, `**desktop` = 1200px**.
+- Below `shell`: bottom nav, full-width master–detail (list OR details via `max-shell:hidden`).
+- `shell`–`desktop`: sidebar + list/details side by side (compact).
+- `desktop`+: wider multi-panel; EventDetails uses a 2-column About / Going grid.
+
