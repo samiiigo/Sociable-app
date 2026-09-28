@@ -25,6 +25,8 @@ def _get_client() -> BlobServiceClient:
 async def store_html(url: str, html: str) -> str:
     """Upload raw HTML, return the blob name (not the bytes) to pass downstream."""
     digest = hashlib.sha256(url.encode()).hexdigest()[:16]
+    if not await container_client.exists():
+        await container_client.create_container()
     blob_name = f"{time.strftime('%Y/%m/%d')}/{digest}-{int(time.time())}.html"
 
     container_client = _get_client().get_container_client(settings.azure_container_name)
