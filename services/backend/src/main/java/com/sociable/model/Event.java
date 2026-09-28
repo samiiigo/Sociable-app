@@ -1,30 +1,71 @@
 package com.sociable.model;
 
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "events")
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Event {
-    private String id;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false)
     private String title;
+
     private String description;
-    private String location;
-    private String startTime;
-    private String endTime;
+    private String venue;
+    private String city;
+
+    @Column(columnDefinition = "text[]")
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private String[] tags;
+
+    private String host;
+
+    @Column(name = "event_date")
+    private LocalDate eventDate;
+
+    private Double latitude;
+    private Double longitude;
+
+    @Column(name = "start_time", nullable = false)
+    private OffsetDateTime startTime;
+
+    @Column(name = "end_time")
+    private OffsetDateTime endTime;
+
     private String category;
 
-    public Event(String id, String title, String description, String location,
-                 String startTime, String endTime, String category) {
-        this.id = id;
-        this.title = title;
-        this.description = description;
-        this.location = location;
-        this.startTime = startTime;
-        this.endTime = endTime;
-        this.category = category;
-    }
+    @Column(name = "image_url")
+    private String imageUrl;
 
-    public String getId()          { return id; }
-    public String getTitle()       { return title; }
-    public String getDescription() { return description; }
-    public String getLocation()    { return location; }
-    public String getStartTime()   { return startTime; }
-    public String getEndTime()     { return endTime; }
-    public String getCategory()    { return category; }
+    @Column(name = "source_link")
+    private String sourceLink;
+
+    @Column(name = "attendee_count")
+    private Integer attendeeCount;
+
+    @Column(columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String attendees;
+
+    @Column(name = "external_source_id", unique = true)
+    private String externalSourceId;
+
+    @Column(name = "created_at")
+    private OffsetDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private OffsetDateTime updatedAt;
 }
