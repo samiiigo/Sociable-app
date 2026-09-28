@@ -1,5 +1,6 @@
 package com.sociable.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -40,9 +41,11 @@ public class Event {
     private Double latitude;
     private Double longitude;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @Column(name = "start_time", nullable = false)
     private OffsetDateTime startTime;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @Column(name = "end_time")
     private OffsetDateTime endTime;
 
