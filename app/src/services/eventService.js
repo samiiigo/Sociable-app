@@ -1,15 +1,13 @@
-import { mockEvents } from '@/data/mockEvents'
-
 /**
  * Event data access layer.
  * Swap the body of getEvents() to fetch('/api/events') when the backend is ready.
- * UI should only import from here — never from mockEvents directly.
+ * UI should only import from here.
  */
 
-/** @returns {Promise<typeof mockEvents>} */
+/** @returns {Promise<object[]>} */
 export async function getEvents() {
   // TODO: replace with `const res = await fetch('/api/events'); return res.json()`
-  return mockEvents
+  return []
 }
 
 /** @returns {Promise<object | null>} */

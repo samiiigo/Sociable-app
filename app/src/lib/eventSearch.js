@@ -9,9 +9,8 @@ import { matchesQuery } from './format'
  * universal search bar in the Header.
  *
  * Matching is driven entirely by the fields of whatever event objects are
- * passed in — nothing about specific events is hardcoded — so the mock
- * dataset can be replaced by backend/API data without changing search
- * behavior.
+ * passed in — nothing about specific events is hardcoded — so backend/API
+ * data can be plugged in without changing search behavior.
  */
 
 /** Event fields that participate in search (arrays like tags are flattened). */
