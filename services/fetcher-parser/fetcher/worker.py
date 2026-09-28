@@ -142,7 +142,11 @@ async def main():
 
 
 if __name__ == "__main__":
-    import uvloop
+    try:
+        import uvloop
 
-    uvloop.install()
+        uvloop.install()
+    except ImportError:
+        pass  # uvloop is Linux/macOS only; asyncio's default loop works fine
+
     asyncio.run(main())
