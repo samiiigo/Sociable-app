@@ -1,5 +1,6 @@
 package com.sociable.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -7,6 +8,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "events")
@@ -39,9 +41,11 @@ public class Event {
     private Double latitude;
     private Double longitude;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @Column(name = "start_time", nullable = false)
     private OffsetDateTime startTime;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @Column(name = "end_time")
     private OffsetDateTime endTime;
 
@@ -68,4 +72,11 @@ public class Event {
 
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        if (createdAt == null) createdAt = now;
+        if (updatedAt == null) updatedAt = now;
+    }
 }
