@@ -15,6 +15,35 @@ Proposed field definitions for Sociable profiles, aligned with the initial profi
 | `interests`  | Interest tags for matching and discovery.    | Yes                    | No       | Optional; up to **10** unique values from the predefined list below; no free-text or duplicates.                            |
 | `joined_at`  | When the user joined.                        | No                     | Yes      | Read-only; defaults to the current time.                                                                                    |
 
+## Customizable fields (this task)
+
+Focus fields for profile customization: **username**, **name** (`full_name`), **bio**, **profile picture** (`avatar_url`), and **interests**.
+
+| UI label        | Column       | Default when empty                        |
+| --------------- | ------------ | ----------------------------------------- |
+| Username        | `username`   | Signup default (`user_` + id prefix)      |
+| Name            | `full_name`  | Empty; UI may fall back to username       |
+| Bio             | `bio`        | Empty / hidden                            |
+| Profile picture | `avatar_url` | Default avatar (initial from `full_name`) |
+| Interests       | `interests`  | Empty list                                |
+
+### Validation error messages
+
+- Username:
+  - `Username must be 3–30 characters.`
+  - `Username may only use lowercase letters, digits, and underscores.`
+- Name: `Name must be 1–50 characters.`
+- Bio: `Bio must be at most 300 characters.`
+- Profile picture:
+  - `Profile picture must be an image file.`
+  - `Profile picture must be JPEG, PNG, or WebP.`
+  - `Profile picture must be 5 MB or smaller.`
+- Interests:
+  - `Interests must be a list of tags.`
+  - `Select up to 10 interests.`
+  - `Interests must be chosen from the predefined list.`
+  - `Interests cannot contain duplicates.`
+
 ## Predefined interests
 
 Users may select only from this proposed list (values stored exactly as written):
@@ -39,4 +68,8 @@ Users may select only from this proposed list (values stored exactly as written)
 - Books
 - Sports
 - Travel
+
+## Frontend helpers
+
+Client-side checks live in `app/src/lib/profileFields.js` (`validateUsername`, `validateName`, `validateBio`, `validateAvatarFile`, `validateInterests`, `validateProfileFields`) for use in the profile edit UI.
 
