@@ -1,0 +1,160 @@
+package com.sociable.controller;
+
+import com.sociable.model.Event;
+import com.sociable.service.EventService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.dao.DataRetrievalFailureException;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.CannotCreateTransactionException;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(EventController.class)
+class EventControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private EventService eventService;
+
+    private Event sampleEvent() {
+        return Event.builder()
+                .id(UUID.randomUUID())
+                .title("Test Event")
+                .startTime(OffsetDateTime.now())
+                .build();
+    }
+
+    // GET /api/events
+
+    @Test
+    void getEvents_returns200WithEvents() throws Exception {
+        when(eventService.getAllEvents()).thenReturn(List.of(sampleEvent()));
+
+        mockMvc.perform(get("/api/events"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void getEvents_returns200WithEmptyList_whenNoEventsExist() throws Exception {
+        when(eventService.getAllEvents()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/events"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void getEvents_returns503_whenDatabaseFails() throws Exception {
+        when(eventService.getAllEvents()).thenThrow(new DataRetrievalFailureException("DB error"));
+
+        mockMvc.perform(get("/api/events"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value(503));
+    }
+
+    @Test
+    void getEvents_returns503_whenDatabaseConnectionFails() throws Exception {
+        when(eventService.getAllEvents()).thenThrow(new CannotCreateTransactionException("Connection refused"));
+
+        mockMvc.perform(get("/api/events"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value(503));
+    }
+
+    // GET /api/events/{id}
+
+    @Test
+    void getEventById_returns200_whenFound() throws Exception {
+        Event event = sampleEvent();
+        when(eventService.getEventById(event.getId())).thenReturn(Optional.of(event));
+
+        mockMvc.perform(get("/api/events/{id}", event.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Test Event"));
+    }
+
+    @Test
+    void getEventById_returns404_whenNotFound() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(eventService.getEventById(id)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/events/{id}", id))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getEventById_returns400_whenIdIsNotValidUUID() throws Exception {
+        mockMvc.perform(get("/api/events/not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    // POST /api/events
+
+    @Test
+    void createEvent_returns201_whenRequestIsValid() throws Exception {
+        when(eventService.createEvent(any())).thenReturn(sampleEvent());
+
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Test Event",
+                                  "startTime": "2026-10-01T10:00:00Z"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void createEvent_returns400_whenTitleIsMissing() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "startTime": "2026-10-01T10:00:00Z"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("title: title is required"));
+    }
+
+    @Test
+    void createEvent_returns400_whenStartTimeIsMissing() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Test Event"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("startTime: startTime is required"));
+    }
+
+    @Test
+    void createEvent_returns400_whenBodyIsMalformed() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{broken"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+}
