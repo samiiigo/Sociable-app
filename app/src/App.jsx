@@ -8,6 +8,7 @@ import { MapView } from './components/map/MapView'
 import { GroupList } from './components/groups/GroupList'
 import { GroupDetail } from './components/groups/GroupDetail'
 import { SettingsPage } from './components/settings/SettingsPage'
+import { ProfilePage } from './components/profile/ProfilePage'
 import { getEvents } from './services/eventService'
 import { filterEvents } from '@/lib/eventSearch'
 
@@ -76,7 +77,7 @@ export default function App() {
         events={events}
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
-        onOpenSettings={() => setTab('settings')}
+        onOpenSettings={() => setTab('profile')}
       />
 
       {/*
@@ -143,6 +144,8 @@ export default function App() {
           ) : null}
 
           {tab === 'settings' ? <SettingsPage /> : null}
+
+          {tab === 'profile' ? <ProfilePage /> : null}
         </div>
       </div>
 
