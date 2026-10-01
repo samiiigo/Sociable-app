@@ -113,3 +113,58 @@ def test_event_without_title_is_skipped():
     html = '<article class="event"><time datetime="2026-10-28">October 28</time></article>'
 
     assert parse_events(html) == []
+
+
+def test_duplicate_events():
+    script = '''
+    <script type="application/ld+json">
+    {"@type": "Event", "name": "TXSTHack Kickoff", "startDate": "2026-10-28"}
+    </script>
+    '''
+
+    events = parse_events(
+        script + script,
+        "https://example.com/txsthack-kickoff",
+    )
+
+    assert len(events) == 1
+
+
+def test_same_event_at_different_times_is_not_a_duplicate():
+    html = '''<script type="application/ld+json">
+    [{"@type":"Event","name":"TXSTHack Workshop","startDate":"2026-10-28T10:00:00"},
+     {"@type":"Event","name":"TXSTHack Workshop","startDate":"2026-10-28T14:00:00"}]
+    </script>'''
+
+    events = parse_events(html, "https://example.com/txsthack-workshop")
+
+    assert len(events) == 2
+
+
+def test_duplicate_titles_ignore_capitalization():
+    html = '''<script type="application/ld+json">
+    [{"@type":"Event","name":"TXSTHack Kickoff","startDate":"2026-10-28"},
+     {"@type":"Event","name":"txsthack kickoff","startDate":"2026-10-28"}]
+    </script>'''
+
+    events = parse_events(html, "https://example.com/txsthack-kickoff")
+
+    assert len(events) == 1
+
+
+def test_invalid_json_does_not_crash():
+    html = '<script type="application/ld+json">{broken JSON}</script>'
+
+    assert parse_events(html) == []
+
+
+def test_valid_event_after_invalid_json_is_still_parsed():
+    html = '''<script type="application/ld+json">{broken JSON}</script>
+    <script type="application/ld+json">
+    {"@type":"Event","name":"TXSTHack Kickoff"}
+    </script>'''
+
+    events = parse_events(html)
+
+    assert len(events) == 1
+    assert events[0].event_title == "TXSTHack Kickoff"
