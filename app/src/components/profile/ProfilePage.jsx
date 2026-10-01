@@ -1,29 +1,12 @@
-import { Pencil } from 'lucide-react'
-
-/** Demo profile for the UI shell — no persistence or backend yet. */
-const DEMO_PROFILE = {
-  username: 'sociable',
-  full_name: 'Sociable User',
-  avatar_url: null,
-  bio: 'Looking for local events and people who share my interests.',
-  interests: ['Campus Life', 'Coffee', 'Music', 'Outdoors'],
-  joined_at: '2026-09-01T00:00:00.000Z',
-}
-
-function getProfileInitial(profile) {
-  const name = profile?.full_name?.trim()
-  if (name) return name.charAt(0).toUpperCase()
-  const username = profile?.username?.trim()
-  if (username) return username.charAt(0).toUpperCase()
-  return 'S'
-}
-
-function formatJoinedMonth(iso) {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
-}
+import { useEffect, useState } from 'react'
+import { Check, Pencil } from 'lucide-react'
+import {
+  formatJoinedMonth,
+  getProfile,
+  getProfileInitial,
+  saveProfile,
+} from '@/lib/profile'
+import { ProfileEditForm } from './ProfileEditForm'
 
 function Avatar({ profile }) {
   return (
@@ -40,15 +23,98 @@ function Avatar({ profile }) {
   )
 }
 
-/**
- * Profile view layout for the UI shell.
- * Presentational only — no edit flow or local state yet.
- */
-export function ProfilePage({ profile = DEMO_PROFILE }) {
+function ProfileView({ profile, saved }) {
   const displayName =
     profile.full_name?.trim() ||
     (profile.username ? `@${profile.username}` : 'Your profile')
   const joined = formatJoinedMonth(profile.joined_at)
+
+  return (
+    <div className="flex flex-col gap-6 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-deep)] p-4 sm:gap-8 sm:p-6">
+      <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
+        <Avatar profile={profile} />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <h2 className="truncate text-[20px] font-semibold tracking-[-0.3px] text-[var(--color-text)] sm:text-[22px]">
+            {displayName}
+          </h2>
+          {profile.username ? (
+            <p className="text-[14px] text-[var(--color-muted)]">@{profile.username}</p>
+          ) : null}
+          {joined ? (
+            <p className="text-[12px] text-[var(--color-faint)]">Joined {joined}</p>
+          ) : null}
+          {saved ? (
+            <p className="flex items-center justify-center gap-1 text-[12px] font-medium text-[var(--color-accent-text)] sm:justify-start">
+              <Check className="size-3.5" strokeWidth={2} />
+              Profile updated
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <section className="flex flex-col gap-2 border-t border-[var(--color-border)] pt-5">
+        <h3 className="text-[13px] font-semibold text-[var(--color-text)]">Bio</h3>
+        {profile.bio?.trim() ? (
+          <p className="whitespace-pre-wrap text-[14px] leading-6 text-[var(--color-muted)]">
+            {profile.bio}
+          </p>
+        ) : (
+          <p className="text-[13px] leading-5 text-[var(--color-faint)]">
+            No bio yet. Add a short introduction so others can get to know you.
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-5">
+        <h3 className="text-[13px] font-semibold text-[var(--color-text)]">Interests</h3>
+        {profile.interests?.length ? (
+          <ul className="flex flex-wrap gap-2" aria-label="Interests">
+            {profile.interests.map((tag) => (
+              <li
+                key={tag}
+                className="rounded-[10px] bg-[var(--color-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--color-accent-text)]"
+              >
+                {tag}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] leading-5 text-[var(--color-faint)]">
+            No interests selected. Choose tags to help with matching and discovery.
+          </p>
+        )}
+      </section>
+    </div>
+  )
+}
+
+/**
+ * Profile page with view and edit modes.
+ * Edits are validated client-side and stored locally until a backend is wired.
+ */
+export function ProfilePage({ initialProfile, onProfileChange } = {}) {
+  const [profile, setProfile] = useState(() => initialProfile ?? getProfile())
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    if (!saved) return undefined
+    const id = window.setTimeout(() => setSaved(false), 1600)
+    return () => window.clearTimeout(id)
+  }, [saved])
+
+  function handleSave(nextProfile) {
+    const savedProfile = saveProfile(nextProfile)
+    setProfile(savedProfile)
+    onProfileChange?.(savedProfile)
+    setEditing(false)
+    setSaved(true)
+  }
+
+  function startEditing() {
+    setEditing(true)
+    setSaved(false)
+  }
 
   return (
     <section className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-[var(--color-bg)]">
@@ -61,76 +127,33 @@ export function ProfilePage({ profile = DEMO_PROFILE }) {
               Profile
             </h1>
             <p className="text-[13px] leading-5 text-[var(--color-muted)] sm:text-[14px]">
-              Your personal information and interests on Sociable.
+              {editing
+                ? 'Update how you appear to others on Sociable.'
+                : 'View and customize your personal information and interests.'}
             </p>
           </div>
 
-          <button
-            type="button"
-            className="flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[var(--color-accent)] px-3.5 py-2 text-[13px] font-medium text-white"
-          >
-            <Pencil className="size-3.5" strokeWidth={2} />
-            Edit
-          </button>
+          {editing ? null : (
+            <button
+              type="button"
+              onClick={startEditing}
+              className="flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[var(--color-accent)] px-3.5 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-90"
+            >
+              <Pencil className="size-3.5" strokeWidth={2} />
+              Edit
+            </button>
+          )}
         </header>
 
-        <div className="flex flex-col gap-6 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-deep)] p-4 sm:gap-8 sm:p-6">
-          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
-            <Avatar profile={profile} />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <h2 className="truncate text-[20px] font-semibold tracking-[-0.3px] text-[var(--color-text)] sm:text-[22px]">
-                {displayName}
-              </h2>
-              {profile.username ? (
-                <p className="text-[14px] text-[var(--color-muted)]">
-                  @{profile.username}
-                </p>
-              ) : null}
-              {joined ? (
-                <p className="text-[12px] text-[var(--color-faint)]">
-                  Joined {joined}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <section className="flex flex-col gap-2 border-t border-[var(--color-border)] pt-5">
-            <h3 className="text-[13px] font-semibold text-[var(--color-text)]">
-              Bio
-            </h3>
-            {profile.bio?.trim() ? (
-              <p className="whitespace-pre-wrap text-[14px] leading-6 text-[var(--color-muted)]">
-                {profile.bio}
-              </p>
-            ) : (
-              <p className="text-[13px] leading-5 text-[var(--color-faint)]">
-                No bio yet.
-              </p>
-            )}
-          </section>
-
-          <section className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-5">
-            <h3 className="text-[13px] font-semibold text-[var(--color-text)]">
-              Interests
-            </h3>
-            {profile.interests?.length ? (
-              <ul className="flex flex-wrap gap-2" aria-label="Interests">
-                {profile.interests.map((tag) => (
-                  <li
-                    key={tag}
-                    className="rounded-[10px] bg-[var(--color-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--color-accent-text)]"
-                  >
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-[13px] leading-5 text-[var(--color-faint)]">
-                No interests selected.
-              </p>
-            )}
-          </section>
-        </div>
+        {editing ? (
+          <ProfileEditForm
+            profile={profile}
+            onSave={handleSave}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <ProfileView profile={profile} saved={saved} />
+        )}
       </div>
     </section>
   )
