@@ -71,3 +71,45 @@ def test_json_ld_event_inside_item_list():
 
     assert len(events) == 1
     assert events[0].event_title == "TXSTHack Project Showcase"
+
+
+def test_visible_html_event():
+    html = '''
+    <article class="event">
+        <h2>TXSTHack Coding Workshop</h2>
+        <time datetime="2026-10-29T18:30:00">6:30 PM</time>
+    </article>
+    '''
+
+    events = parse_events(html)
+
+    assert len(events) == 1
+    assert events[0].event_title == "TXSTHack Coding Workshop"
+
+
+def test_multiple_visible_html_events():
+    html = '''<article class="event"><h2>TXSTHack Kickoff</h2></article>
+    <article class="event"><h2>TXSTHack Workshop</h2></article>'''
+
+    events = parse_events(html)
+
+    assert [event.event_title for event in events] == [
+        "TXSTHack Kickoff",
+        "TXSTHack Workshop",
+    ]
+
+
+def test_missing_data():
+    html = '<article class="event"><h2>TXSTHack Team Meetup</h2></article>'
+
+    events = parse_events(html)
+
+    assert len(events) == 1
+    assert events[0].venue is None
+    assert parse_events("   ") == []
+
+
+def test_event_without_title_is_skipped():
+    html = '<article class="event"><time datetime="2026-10-28">October 28</time></article>'
+
+    assert parse_events(html) == []
