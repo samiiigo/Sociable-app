@@ -1,6 +1,6 @@
 import json
 from bs4 import BeautifulSoup
-from event_model import Event
+from .event_model import Event
 
 def event_items(data):
     if isinstance(data, list):
