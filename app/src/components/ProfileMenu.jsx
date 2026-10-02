@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import {
   CircleHelp,
   LogOut,
+  Settings2,
   UserRound,
 } from 'lucide-react'
 import { getProfileInitial } from '@/lib/profile'
@@ -26,11 +27,12 @@ function MenuItem({ icon: Icon, label, onClick, danger = false }) {
 }
 
 /**
- * Header profile button with a popup menu: identity and account links.
+ * Header profile button with a popup menu: identity, profile/settings links, logout.
  */
 export function ProfileMenu({
   profile = null,
   onOpenProfile,
+  onOpenSettings,
 }) {
   const menuId = useId()
   const rootRef = useRef(null)
@@ -124,6 +126,11 @@ export function ProfileMenu({
               icon={UserRound}
               label="View profile"
               onClick={() => runAndClose(onOpenProfile)}
+            />
+            <MenuItem
+              icon={Settings2}
+              label="Settings"
+              onClick={() => runAndClose(onOpenSettings)}
             />
             <MenuItem
               icon={CircleHelp}

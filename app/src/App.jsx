@@ -81,6 +81,7 @@ export default function App() {
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
         onOpenProfile={() => setTab('profile')}
+        onOpenSettings={() => setTab('settings')}
       />
 
       {/*
