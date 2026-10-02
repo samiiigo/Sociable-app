@@ -1,6 +1,6 @@
 # Sociable web
 
-**This package is UI only.** There is no backend linked, no live data, and no real app functions (RSVP, join group, map pins, auth, etc.). Screens, navigation, and local preferences (theme / search history) are present so the layout can be developed and reviewed — nothing here talks to a server or performs product actions yet.
+**This package is UI only.** There is no backend linked, no live data, and no real app functions (RSVP, join group, map pins, auth, etc.). Screens, navigation, and local preferences (theme / search history / profile) are present so the layout can be developed and reviewed — nothing here talks to a server or performs product actions yet.
 
 Vite + React frontend shell for event discovery (Figma-informed). Lives under `[app/](./)` in the [Sociable](../README.md) repo.
 
@@ -31,7 +31,7 @@ The product vision (discover events, RSVPs, map pins, friends, schedule) is desc
 - No authentication
 - Event and group datasets are empty stubs
 - Action buttons (RSVP, Join Group, map, etc.) do not call real functions
-- Only local UI chrome and browser `localStorage` prefs (theme, search history) behave end-to-end
+- Only local UI chrome and browser `localStorage` prefs (theme, search history, profile) behave end-to-end
 
 ### Main screens (UI surface — not live features)
 
@@ -43,7 +43,7 @@ The product vision (discover events, RSVPs, map pins, friends, schedule) is desc
 | **Groups**   | List + detail layout with local search/filters                      | No — empty `groups` array                      |
 | **Settings** | Distance, RSVP highlight, past events, theme, history / prefs reset | Theme & history only; discovery toggles unused |
 | **Search**   | Header typeahead (history + event matches)                          | Local only; no server search                   |
-| **Profile**  | Header button (avatar “S”)                                          | Placeholder for further development            |
+| **Profile**  | View + edit (fields, picture); account menu; header avatar sync     | Local only (`localStorage`); no auth / API     |
 
 
 ### Technology stack
@@ -77,7 +77,7 @@ There is no React Router, no global state library, no auth SDK, no map SDK, and 
 | Groups                                                     | UI only; empty `groups` array — no service                            |
 | Map                                                        | Placeholder panel (`[MapView.jsx](./src/components/map/MapView.jsx)`) |
 | RSVP / Join Group actions                                  | Buttons only — **no functions wired**                                 |
-| Profile button                                             | Present in the header for further development                         |
+| Profile view / edit + header avatar + account menu         | Local only (`localStorage`); no auth / backend                        |
 | Auth, API, lint, tests                                     | **Not present**                                                       |
 
 
@@ -112,7 +112,8 @@ app/
     ├── App.jsx                # tab state, data load, layout composition
     ├── index.css              # Tailwind import, design tokens, breakpoints
     ├── components/            # presentational + feature UI
-    │   ├── Header.jsx         # brand + universal search + settings affordance
+    │   ├── Header.jsx         # brand + universal search + account menu
+    │   ├── ProfileMenu.jsx    # header account popup (profile / settings)
     │   ├── Sidebar.jsx        # desktop (≥850px) primary nav
     │   ├── BottomNav.jsx      # mobile (<850px) primary nav
     │   ├── SearchField.jsx    # plain search input (groups list)
@@ -121,6 +122,7 @@ app/
     │   ├── events/            # Events tab: list, card, details
     │   ├── groups/            # Groups tab: list, detail
     │   ├── map/               # Map tab placeholder
+    │   ├── profile/           # Profile tab: view + edit form
     │   └── settings/          # Settings tab
     ├── lib/                   # pure helpers (nav, search, format, persistence)
     └── services/              # data access boundary (events stub — not linked)
@@ -136,7 +138,8 @@ app/
 | Events list / details   | `[events/*](./src/components/events/)` composed in `App`                                                                     |
 | Map tab                 | `[map/MapView.jsx](./src/components/map/MapView.jsx)`                                                                        |
 | Groups                  | `[groups/*](./src/components/groups/)` + empty `groups` in `App`                                                             |
-| Settings                | `[settings/SettingsPage.jsx](./src/components/settings/SettingsPage.jsx)`                                                    |
+| Profile                 | `[profile/*](./src/components/profile/)` + `[ProfileMenu](./src/components/ProfileMenu.jsx)` + `lib/profile.js`               |
+| Settings                | `[settings/SettingsPage.jsx](./src/components/settings/SettingsPage.jsx)` (opened from account menu)                         |
 | Shared chrome           | `[Header](./src/components/Header.jsx)`, sidebar/bottom nav                                                                  |
 | Tokens / responsive     | `[index.css](./src/index.css)` (`shell` 850px, `desktop` 1200px)                                                             |
 
@@ -172,9 +175,10 @@ app/
 
 | File                                                      | Purpose                                                                                            |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `[Header.jsx](./src/components/Header.jsx)`               | Fixed top bar; hosts `SearchSuggest`; settings shortcut (`onOpenSettings`)                         |
-| `[Sidebar.jsx](./src/components/Sidebar.jsx)`             | Fixed left rail at `shell`+; maps `NAV_ITEMS` + Settings                                           |
-| `[BottomNav.jsx](./src/components/BottomNav.jsx)`         | Fixed bottom bar below `shell`; same primary `NAV_ITEMS` (no Settings item — use header / sidebar) |
+| `[Header.jsx](./src/components/Header.jsx)`               | Fixed top bar; hosts `SearchSuggest` + `ProfileMenu`                                       |
+| `[ProfileMenu.jsx](./src/components/ProfileMenu.jsx)`     | Account popup: avatar, name, username; View profile / Settings / Help / Log out (UI only) |
+| `[Sidebar.jsx](./src/components/Sidebar.jsx)`             | Fixed left rail at `shell`+; maps `NAV_ITEMS` (Settings via account menu)                 |
+| `[BottomNav.jsx](./src/components/BottomNav.jsx)`         | Fixed bottom bar below `shell`; same primary `NAV_ITEMS`                                  |
 | `[SearchField.jsx](./src/components/SearchField.jsx)`     | Controlled input with clear + optional shortcut kbd hint                                           |
 | `[SearchSuggest.jsx](./src/components/SearchSuggest.jsx)` | Combobox: draft query, deferred filtering, history, keyboard nav                                   |
 | `[EmptyState.jsx](./src/components/EmptyState.jsx)`       | Centered empty messaging with optional primary/secondary actions                                   |
@@ -191,6 +195,8 @@ app/
 | `[groups/GroupList.jsx](./src/components/groups/GroupList.jsx)`           | Groups sidebar: local filter of `groups` prop                                |
 | `[groups/GroupDetail.jsx](./src/components/groups/GroupDetail.jsx)`       | Group detail or “Select a group”; Join button has no function                |
 | `[map/MapView.jsx](./src/components/map/MapView.jsx)`                     | Placeholder map canvas / copy                                                |
+| `[profile/ProfilePage.jsx](./src/components/profile/ProfilePage.jsx)`     | Profile view + edit toggle; saves via `saveProfile`                          |
+| `[profile/ProfileEditForm.jsx](./src/components/profile/ProfileEditForm.jsx)` | Edit form: username, name, bio, interests, avatar upload/remove          |
 | `[settings/SettingsPage.jsx](./src/components/settings/SettingsPage.jsx)` | Preference UI; writes via `saveSettings` / `clearSearchHistory` (local only) |
 
 
@@ -204,6 +210,8 @@ app/
 | `[lib/eventSearch.js](./src/lib/eventSearch.js)`             | `filterEvents`, `matchesEventQuery`, `matchesEventFilter`, …                | Shared Events list + header suggestions                  |
 | `[lib/searchHistory.js](./src/lib/searchHistory.js)`         | get / push / remove / clear                                                 | Key `sociable:event-search-history`, max 8               |
 | `[lib/settings.js](./src/lib/settings.js)`                   | get / save / theme helpers                                                  | Key `sociable:settings`; theme drives `html[data-theme]` |
+| `[lib/profile.js](./src/lib/profile.js)`                     | get / save / normalize / display helpers                                    | Key `sociable:profile`; local demo profile only          |
+| `[lib/profileFields.js](./src/lib/profileFields.js)`         | Field limits + `validate*` helpers                                          | Used by profile edit form                                |
 | `[services/eventService.js](./src/services/eventService.js)` | `getEvents`, `getEventById`                                                 | Stub only — returns `[]`; **not linked to a backend**    |
 
 
@@ -284,6 +292,23 @@ History persists via `[searchHistory.js](./src/lib/searchHistory.js)` in the bro
 | Reset preferences    | Yes                | Resets local defaults + theme  |
 
 
+Opened from the header **account menu** (Settings). Not linked from the sidebar.
+
+### Profile (SCRUM-50)
+
+Local profile UI only — no auth and no backend sync.
+
+**Owned by:** `App` (`profile` state) + `[ProfilePage](./src/components/profile/ProfilePage.jsx)` / `[ProfileEditForm](./src/components/profile/ProfileEditForm.jsx)` + `[ProfileMenu](./src/components/ProfileMenu.jsx)`.
+
+
+| Piece                         | Behavior                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| View / edit                   | Username, name, bio, interests, profile picture; validated in `profileFields.js`                  |
+| Persistence                   | `saveProfile` → `localStorage` key `sociable:profile`                                             |
+| Header avatar                 | Reflects saved `avatar_url` (or name/username initial)                                            |
+| Account menu                  | Shows pic, name, username; View profile / Settings; Help & Log out are UI-only (close the menu) |
+
+
 ### Auth / friends / schedule / RSVP backend
 
 Described in the product README; **not implemented** here. Buttons that look like actions do not call real functions.
@@ -297,26 +322,27 @@ Described in the product README; **not implemented** here. Buttons that look lik
 There is no URL router. Navigation is React state:
 
 ```text
-tab: 'events' | 'map' | 'groups' | 'settings'
+tab: 'events' | 'map' | 'groups' | 'settings' | 'profile'
 ```
 
 ```text
 main.jsx
   └─ App
-       ├─ Sidebar / BottomNav  ← NAV_ITEMS + settings
-       ├─ Header               ← SearchSuggest
+       ├─ Sidebar / BottomNav  ← NAV_ITEMS
+       ├─ Header               ← SearchSuggest + ProfileMenu
        └─ content by tab
-            ├─ events → EventList + EventDetails
-            ├─ map    → MapView
-            ├─ groups → GroupList + GroupDetail
-            └─ settings → SettingsPage
+            ├─ events   → EventList + EventDetails
+            ├─ map      → MapView
+            ├─ groups   → GroupList + GroupDetail
+            ├─ settings → SettingsPage
+            └─ profile  → ProfilePage
 ```
 
 ### State management
 
-All primary UI state lives in `[App.jsx](./src/App.jsx)`: tab, search/filter for events, group query/filter/selection, selected event/group IDs, `events` array (always empty from the stub today).
+All primary UI state lives in `[App.jsx](./src/App.jsx)`: tab, search/filter for events, group query/filter/selection, selected event/group IDs, `events` array (always empty from the stub today), and `profile` (loaded from / written via `lib/profile.js`).
 
-Settings and search history use **local component state** + **localStorage** only.
+Settings, search history, and profile use **local component state** + **localStorage** only.
 
 ### Data flow (events)
 
@@ -343,6 +369,7 @@ return res.json()
 | ------------------------------- | ---------------------- | -------------------------------------------- |
 | `sociable:settings`             | `lib/settings.js`      | distance, RSVP highlight, past events, theme |
 | `sociable:event-search-history` | `lib/searchHistory.js` | recent query strings                         |
+| `sociable:profile`              | `lib/profile.js`       | username, name, bio, interests, avatar_url   |
 
 
 No server-side persistence.
