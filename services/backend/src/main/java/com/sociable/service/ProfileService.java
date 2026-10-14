@@ -1,0 +1,39 @@
+package com.sociable.service;
+
+import com.sociable.dto.UpdateProfileRequest;
+import com.sociable.model.Profile;
+import com.sociable.repository.ProfileRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileService {
+
+    private final ProfileRepository profileRepository;
+
+    public Optional<Profile> getProfile(UUID id) {
+        return profileRepository.findById(id);
+    }
+
+    @Transactional
+    public Profile updateProfile(UUID id, UpdateProfileRequest request) {
+        Profile profile = profileRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Profile not found"));
+
+        if (request.username() != null)  profile.setUsername(request.username());
+        if (request.fullName() != null)  profile.setFullName(request.fullName());
+        if (request.avatarUrl() != null) profile.setAvatarUrl(request.avatarUrl());
+        if (request.bio() != null)       profile.setBio(request.bio());
+        if (request.interests() != null) profile.setInterests(request.interests());
+
+        return profileRepository.save(profile);
+    }
+}
