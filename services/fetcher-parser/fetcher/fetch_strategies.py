@@ -20,6 +20,8 @@ import structlog
 from playwright.async_api import Browser, BrowserContext, async_playwright
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
+from urllib.parse import urljoin, urlparse
+from bs4 import BeautifulSoup
 from fetcher.config import settings
 
 log = structlog.get_logger()

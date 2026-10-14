@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     result_queue: str = "fetch.results"
     dead_letter_queue: str = "fetch.dead_letter"
     prefetch_count: int = 4  #concurrent jobs per pod
+    discovery_queue: str = "fetch.discoveries"
 
     #Object storage (Azure Blob Storage)
     azure_storage_connection_string: str | None = None
