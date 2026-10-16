@@ -4,6 +4,7 @@ import com.sociable.dto.UpdateProfileRequest;
 import com.sociable.model.Profile;
 import com.sociable.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +35,10 @@ public class ProfileService {
         if (request.bio() != null)       profile.setBio(request.bio());
         if (request.interests() != null) profile.setInterests(request.interests());
 
-        return profileRepository.save(profile);
+        try {
+            return profileRepository.save(profile);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
+        }
     }
 }
