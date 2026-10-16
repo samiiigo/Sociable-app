@@ -9,3 +9,35 @@
 4. **What I expect to do with it:** I will document a sample input from the fetcher and a sample POST request. I then plan to work with the parser to process the fetched HTML and URL using parse_events(), and implement a backend client function that converts each Event to the required JSON and sends it using the API key. I will also document my understanding of how the fetcher, RabbitMQ, cloud instances, and backend fit together in the overall workflow.
 
 5. **Dependent Jira tasks:** SCRUM-78 — Send Parsed Events to Backend API.
+
+## SCRUM-86 — What I learned about the parser integration
+
+I researched how the fetcher, parser, and backend fit together. Our team has decided to send parsed events through the backend team's existing POST API. Once the fetcher-to-parser connection is in place, I will start working on that POST connection for **SCRUM-78**.
+
+## How the data moves
+
+```text
+Scheduler → RabbitMQ fetch.requests → Fetcher
+                                      ├─ stores HTML in Azure Blob Storage
+                                      └─ publishes a storage key to fetch.results
+                                              ↓
+                                   Parser reads the HTML
+                                              ↓
+                              parse_events(html, source_url)
+                                              ↓
+                                 list[Event] → backend POST API
+```
+
+The scheduler creates fetch jobs, while RabbitMQ holds and distributes them. The fetcher stores large HTML pages in Blob Storage and sends the parser a small message pointing to the page. `parse_events()` can return several `Event` objects from one page, so those events can be collected before they are sent to the backend.
+
+## What I learned about scaling and failures
+
+RabbitMQ does not create more workers. KEDA watches queue depth and asks Kubernetes to add pods within the configured limit. More pods do not always help: a website may rate-limit requests, and a stopped worker may cause a job to be delivered again. The POST connection therefore needs to handle temporary failures and possible duplicate submissions.
+
+## How this affects SCRUM-78
+
+The team's `Event` model has a `to_dict()` method, but the parser-side backend client must still match the POST API's required JSON fields. After the fetcher-to-parser handoff is ready, I will work on sending events to that API with the agreed API-key header, a timeout, and response handling. The key's value should be supplied at runtime rather than committed to the repository.
+
+## Sources
+
+- The team's fetcher `Architecture.md` for the queues, Blob Storage handoff, and scaling design.
