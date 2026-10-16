@@ -29,8 +29,8 @@ public class ProfileService {
                         HttpStatus.NOT_FOUND, "Profile not found"));
 
         if (request.username() != null)  profile.setUsername(request.username());
-        if (request.fullName() != null)  profile.setFullName(request.fullName());
-        if (request.avatarUrl() != null) profile.setAvatarUrl(request.avatarUrl());
+        if (request.firstName() != null) profile.setFirstName(request.firstName());
+        if (request.lastName() != null)  profile.setLastName(request.lastName());
         if (request.bio() != null)       profile.setBio(request.bio());
         if (request.interests() != null) profile.setInterests(request.interests());
 

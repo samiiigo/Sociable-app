@@ -22,8 +22,11 @@ public class Profile {
     @Column(unique = true)
     private String username;
 
-    @Column(name = "full_name")
-    private String fullName;
+    @Column(name = "first_name")
+    private String firstName;
+
+    @Column(name = "last_name")
+    private String lastName;
 
     @Column(name = "avatar_url")
     private String avatarUrl;

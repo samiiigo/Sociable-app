@@ -2,8 +2,8 @@ package com.sociable.dto;
 
 public record UpdateProfileRequest(
         String username,
-        String fullName,
-        String avatarUrl,
+        String firstName,
+        String lastName,
         String bio,
         String[] interests
 ) {}
