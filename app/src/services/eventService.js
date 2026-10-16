@@ -1,20 +1,13 @@
 /**
  * Event data access layer.
- * Talks to the Spring Boot API at /api/events.
+ * Calls same-origin /api/* paths. The app never addresses the Spring Boot host.
+ * A gateway routes those paths to the API:
+ * - Local dev: Vite proxies /api to Spring Boot.
+ * - Production (app.sociableapp.live): Azure Static Web Apps routes /api/* to Container Apps.
  * UI should only import from here.
  */
 
 const EVENTS_PATH = '/api/events'
-
-/**
- * Absolute origin from VITE_API_BASE_URL when the API is not same-origin.
- * Empty in local dev so requests stay relative and go through the Vite proxy.
- * @param {string} path
- */
-function apiUrl(path) {
-  const base = String(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
-  return `${base}${path}`
-}
 
 /**
  * Map a backend Event JSON object to the shape expected by the UI.
@@ -121,7 +114,7 @@ async function readJson(res, action) {
  * @returns {Promise<object[]>}
  */
 export async function getEvents({ signal } = {}) {
-  const res = await request(apiUrl(EVENTS_PATH), { signal, action: 'getEvents' })
+  const res = await request(EVENTS_PATH, { signal, action: 'getEvents' })
   await assertOk(res, 'getEvents')
   const data = await readJson(res, 'getEvents')
   if (!Array.isArray(data)) {
@@ -140,7 +133,7 @@ export async function getEventById(id, { signal } = {}) {
     throw new Error('getEventById failed: missing id')
   }
 
-  const res = await request(apiUrl(`${EVENTS_PATH}/${encodeURIComponent(id)}`), {
+  const res = await request(`${EVENTS_PATH}/${encodeURIComponent(id)}`, {
     signal,
     action: 'getEventById',
   })
