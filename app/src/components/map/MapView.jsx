@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { MapPin, RotateCcw } from "lucide-react";
 import "leaflet/dist/leaflet.css";
+import "./map.css";
 
 const SAN_MARCOS = [29.8833, -97.9414];
 const DEFAULT_ZOOM = 13;
@@ -23,13 +24,21 @@ export function MapView() {
 
     L.control.zoom({ position: "topright" }).addTo(map);
 
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    const tiles = L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      },
+    );
+    tiles.addTo(map);
 
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(containerRef.current);
     return () => {
+      observer.disconnect();
+      tiles.off();
       map.remove();
       mapRef.current = null;
     };
