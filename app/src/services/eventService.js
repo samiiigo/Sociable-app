@@ -10,7 +10,24 @@
 const EVENTS_PATH = '/api/events'
 
 /**
- * Map a backend Event JSON object to the shape expected by the UI.
+ * The API stores attendees as a JSON string. The UI expects an array.
+ * @param {unknown} value
+ * @returns {object[]}
+ */
+function parseAttendees(value) {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Map every backend Event field to the snake_case shape the UI uses.
+ * CamelCase keys from Jackson are not passed through.
  * @param {object} event
  * @returns {object}
  */
@@ -19,34 +36,35 @@ function normalizeEvent(event) {
     throw new Error('Invalid event response')
   }
 
-  let attendees = event.attendees
-  if (typeof attendees === 'string') {
-    try {
-      attendees = JSON.parse(attendees)
-    } catch {
-      attendees = []
-    }
-  }
-
   const venue = event.venue ?? null
   const city = event.city ?? null
   const location =
-    event.location ||
+    (typeof event.location === 'string' && event.location) ||
     [venue, city].filter(Boolean).join(' · ') ||
     null
 
   return {
-    ...event,
+    id: event.id ?? null,
+    title: event.title ?? '',
+    description: event.description ?? null,
+    category: event.category ?? null,
+    host: event.host ?? null,
+    starts_at: event.startTime ?? event.starts_at ?? null,
+    ends_at: event.endTime ?? event.ends_at ?? null,
+    event_date: event.eventDate ?? event.event_date ?? null,
     venue,
     city,
     location,
-    tags: Array.isArray(event.tags) ? event.tags : [],
-    starts_at: event.startTime ?? event.starts_at ?? null,
-    ends_at: event.endTime ?? event.ends_at ?? null,
+    latitude: event.latitude ?? null,
+    longitude: event.longitude ?? null,
     image_url: event.imageUrl ?? event.image_url ?? null,
-    attendee_count: event.attendeeCount ?? event.attendee_count ?? 0,
     source_link: event.sourceLink ?? event.source_link ?? null,
-    attendees: Array.isArray(attendees) ? attendees : [],
+    attendee_count: event.attendeeCount ?? event.attendee_count ?? null,
+    attendees: parseAttendees(event.attendees),
+    tags: Array.isArray(event.tags) ? event.tags : [],
+    external_source_id: event.externalSourceId ?? event.external_source_id ?? null,
+    created_at: event.createdAt ?? event.created_at ?? null,
+    updated_at: event.updatedAt ?? event.updated_at ?? null,
   }
 }
 
