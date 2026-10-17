@@ -18,6 +18,11 @@ export function MapView() {
       minZoom: 3,
       maxZoom: 19,
       zoomControl: false,
+      maxBounds: [
+        [-85.0511, -Infinity],
+        [85.0511, Infinity],
+      ],
+      maxBoundsViscosity: 1,
     });
 
     mapRef.current = map;
