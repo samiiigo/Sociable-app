@@ -1,17 +1,161 @@
 /**
  * Event data access layer.
- * Swap the body of getEvents() to fetch('/api/events') when the backend is ready.
+ * Calls same-origin /api/* paths. The app never addresses the Spring Boot host.
+ * A gateway routes those paths to the API:
+ * - Local dev: Vite proxies /api to Spring Boot.
+ * - Production (app.sociableapp.live): Azure Static Web Apps routes /api/* to Container Apps.
  * UI should only import from here.
  */
 
-/** @returns {Promise<object[]>} */
-export async function getEvents() {
-  // TODO: replace with `const res = await fetch('/api/events'); return res.json()`
-  return []
+const EVENTS_PATH = '/api/events'
+
+/**
+ * The API stores attendees as a JSON string. The UI expects an array.
+ * @param {unknown} value
+ * @returns {object[]}
+ */
+function parseAttendees(value) {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
 }
 
-/** @returns {Promise<object | null>} */
-export async function getEventById(id) {
-  const events = await getEvents()
-  return events.find((e) => e.id === id) ?? null
+/**
+ * Map every backend Event field to the snake_case shape the UI uses.
+ * CamelCase keys from Jackson are not passed through.
+ * @param {object} event
+ * @returns {object}
+ */
+function normalizeEvent(event) {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) {
+    throw new Error('Invalid event response')
+  }
+
+  const venue = event.venue ?? null
+  const city = event.city ?? null
+  const location =
+    (typeof event.location === 'string' && event.location) ||
+    [venue, city].filter(Boolean).join(' · ') ||
+    null
+
+  return {
+    id: event.id ?? null,
+    title: event.title ?? '',
+    description: event.description ?? null,
+    category: event.category ?? null,
+    host: event.host ?? null,
+    starts_at: event.startTime ?? event.starts_at ?? null,
+    ends_at: event.endTime ?? event.ends_at ?? null,
+    event_date: event.eventDate ?? event.event_date ?? null,
+    venue,
+    city,
+    location,
+    latitude: event.latitude ?? null,
+    longitude: event.longitude ?? null,
+    image_url: event.imageUrl ?? event.image_url ?? null,
+    source_link: event.sourceLink ?? event.source_link ?? null,
+    attendee_count: event.attendeeCount ?? event.attendee_count ?? null,
+    attendees: parseAttendees(event.attendees),
+    tags: Array.isArray(event.tags) ? event.tags : [],
+    external_source_id: event.externalSourceId ?? event.external_source_id ?? null,
+    created_at: event.createdAt ?? event.created_at ?? null,
+    updated_at: event.updatedAt ?? event.updated_at ?? null,
+  }
+}
+
+/**
+ * @param {Response} res
+ * @returns {Promise<string>}
+ */
+async function readErrorDetail(res) {
+  const text = await res.text().catch(() => '')
+  if (!text) return ''
+  try {
+    const body = JSON.parse(text)
+    if (body && typeof body.message === 'string' && body.message.trim()) {
+      return body.message.trim()
+    }
+  } catch {
+    // Proxy and gateway failures are often plain text or HTML.
+  }
+  return text.trim().slice(0, 300)
+}
+
+/**
+ * @param {Response} res
+ * @param {string} action
+ */
+async function assertOk(res, action) {
+  if (res.ok) return
+  const detail = await readErrorDetail(res)
+  throw new Error(
+    `${action} failed (${res.status})${detail ? `: ${detail}` : ''}`,
+  )
+}
+
+/**
+ * @param {string} url
+ * @param {{ signal?: AbortSignal, action: string }} options
+ * @returns {Promise<Response>}
+ */
+async function request(url, { signal, action }) {
+  try {
+    return await fetch(url, {
+      signal,
+      headers: { Accept: 'application/json' },
+    })
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err
+    throw new Error(`${action} failed: network error`, { cause: err })
+  }
+}
+
+/**
+ * @param {Response} res
+ * @param {string} action
+ */
+async function readJson(res, action) {
+  try {
+    return await res.json()
+  } catch (err) {
+    throw new Error(`${action} failed: invalid JSON response`, { cause: err })
+  }
+}
+
+/**
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<object[]>}
+ */
+export async function getEvents({ signal } = {}) {
+  const res = await request(EVENTS_PATH, { signal, action: 'getEvents' })
+  await assertOk(res, 'getEvents')
+  const data = await readJson(res, 'getEvents')
+  if (!Array.isArray(data)) {
+    throw new Error('getEvents failed: invalid event response')
+  }
+  return data.map(normalizeEvent)
+}
+
+/**
+ * @param {string} id
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<object | null>}
+ */
+export async function getEventById(id, { signal } = {}) {
+  if (id == null || id === '') {
+    throw new Error('getEventById failed: missing id')
+  }
+
+  const res = await request(`${EVENTS_PATH}/${encodeURIComponent(id)}`, {
+    signal,
+    action: 'getEventById',
+  })
+  if (res.status === 404) return null
+  await assertOk(res, 'getEventById')
+  return normalizeEvent(await readJson(res, 'getEventById'))
 }
