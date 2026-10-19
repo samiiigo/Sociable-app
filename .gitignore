@@ -48,7 +48,7 @@ Thumbs.db
 *.mov
 *.wmv
 
-#AI Agents
+#AI Agents to hide
 **/.claude/
 **/.github/agents
 **/.github/
