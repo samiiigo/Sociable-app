@@ -8,8 +8,10 @@ import { MapView } from './components/map/MapView'
 import { GroupList } from './components/groups/GroupList'
 import { GroupDetail } from './components/groups/GroupDetail'
 import { SettingsPage } from './components/settings/SettingsPage'
+import { ProfilePage } from './components/profile/ProfilePage'
 import { getEvents } from './services/eventService'
 import { filterEvents } from '@/lib/eventSearch'
+import { getProfile } from '@/lib/profile'
 
 export default function App() {
   const [tab, setTab] = useState('events')
@@ -21,6 +23,7 @@ export default function App() {
   const [selectedGroupId, setSelectedGroupId] = useState(null)
   const [selectedEventId, setSelectedEventId] = useState(null)
   const [events, setEvents] = useState([])
+  const [profile, setProfile] = useState(() => getProfile())
 
   const groups = []
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null
@@ -74,8 +77,10 @@ export default function App() {
       <Header
         searchQuery={searchQuery}
         events={events}
+        profile={profile}
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
+        onOpenProfile={() => setTab('profile')}
         onOpenSettings={() => setTab('settings')}
       />
 
@@ -143,6 +148,10 @@ export default function App() {
           ) : null}
 
           {tab === 'settings' ? <SettingsPage /> : null}
+
+          {tab === 'profile' ? (
+            <ProfilePage initialProfile={profile} onProfileChange={setProfile} />
+          ) : null}
         </div>
       </div>
 

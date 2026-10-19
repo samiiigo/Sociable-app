@@ -1,4 +1,5 @@
 import { SearchSuggest } from './SearchSuggest'
+import { ProfileMenu } from './ProfileMenu'
 
 /**
  * Top navigation header with the universal search bar.
@@ -7,8 +8,10 @@ import { SearchSuggest } from './SearchSuggest'
 export function Header({
   searchQuery,
   events = [],
+  profile = null,
   onSearchSubmit,
   onSearchSelectEvent,
+  onOpenProfile,
   onOpenSettings,
 }) {
   return (
@@ -28,14 +31,11 @@ export function Header({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          aria-label="Open settings"
-          onClick={onOpenSettings}
-          className="flex size-8 items-center justify-center rounded-[8px] bg-[var(--color-surface)] text-[var(--color-accent-text)] sm:size-9"
-        >
-          <span className="text-[12px] font-semibold">S</span>
-        </button>
+        <ProfileMenu
+          profile={profile}
+          onOpenProfile={onOpenProfile}
+          onOpenSettings={onOpenSettings}
+        />
       </div>
     </header>
   )

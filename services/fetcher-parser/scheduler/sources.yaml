@@ -1,0 +1,22 @@
+sources:
+  - id: ticketmaster-events
+    name: Ticketmaster San Marcos
+    urls:
+      - https://www.ticketmaster.com/search
+    interval_minutes: 60
+    render: false
+
+  - id: campus-events
+    name: Bobcat Org Hub
+    urls:
+      - https://txst.campuslabs.com/engage/events
+    interval_minutes: 30
+    render: true
+    wait_for_selector: ".event-card"
+
+  - id: paused-example
+    name: Temporarily disabled source
+    urls:
+      - https://example.org/events
+    interval_minutes: 120
+    enabled: false

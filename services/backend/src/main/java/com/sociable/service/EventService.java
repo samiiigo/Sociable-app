@@ -1,5 +1,6 @@
 package com.sociable.service;
 
+import com.sociable.dto.CreateEventRequest;
 import com.sociable.model.Event;
 import com.sociable.repository.EventRepository;
 import org.springframework.stereotype.Service;
@@ -25,7 +26,26 @@ public class EventService {
         return eventRepository.findById(id);
     }
 
-    public Event createEvent(Event event) {
+    public Event createEvent(CreateEventRequest request) {
+        Event event = Event.builder()
+                .title(request.title())
+                .description(request.description())
+                .venue(request.venue())
+                .city(request.city())
+                .tags(request.tags())
+                .host(request.host())
+                .eventDate(request.eventDate())
+                .latitude(request.latitude())
+                .longitude(request.longitude())
+                .startTime(request.startTime())
+                .endTime(request.endTime())
+                .category(request.category())
+                .imageUrl(request.imageUrl())
+                .sourceLink(request.sourceLink())
+                .attendeeCount(request.attendeeCount())
+                .attendees(request.attendees())
+                .externalSourceId(request.externalSourceId())
+                .build();
         return eventRepository.save(event);
     }
 }
