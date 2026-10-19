@@ -113,6 +113,16 @@ public class SecurityConfig {
                     "/api/auth/logout"
                 ).authenticated()
 
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/profiles/*"
+                ).authenticated()
+
+                .requestMatchers(
+                    HttpMethod.PATCH,
+                    "/api/profiles/*"
+                ).authenticated()
+
                 .anyRequest().denyAll()
             )
             .exceptionHandling(errors -> errors
