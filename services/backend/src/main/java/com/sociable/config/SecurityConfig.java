@@ -131,6 +131,16 @@ public class SecurityConfig {
                     "/api/profiles/*"
                 ).authenticated()
 
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/profiles/*"
+                ).authenticated()
+
+                .requestMatchers(
+                    HttpMethod.PATCH,
+                    "/api/profiles/*"
+                ).authenticated()
+
                 .anyRequest().denyAll()
             )
             .exceptionHandling(errors -> errors
