@@ -1,0 +1,27 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: parser-scaler
+spec:
+  scaleTargetRef:
+    name: parser
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  triggers:
+    - type: rabbitmq
+      metadata:
+        queueName: fetch.results
+        mode: QueueLength
+        value: "50"   # parsing is fast; scale out ~1 pod per 50 queued results
+      authenticationRef:
+        name: parser-rabbitmq-auth
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: parser-rabbitmq-auth
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: parser-secrets
+      key: rabbitmq-host-with-creds
