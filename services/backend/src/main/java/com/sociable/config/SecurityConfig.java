@@ -12,22 +12,63 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import java.util.List;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfFilter;
+import jakarta.servlet.DispatcherType;
 
 @Configuration
 public class SecurityConfig {
 
+    
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+            return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository() {
+            return new HttpSessionCsrfTokenRepository();
+    }
+
+    @Bean
+    public SessionAuthenticationStrategy sessionAuthenticationStrategy(
+            CsrfTokenRepository csrfTokenRepository) {
+
+        return new CompositeSessionAuthenticationStrategy(
+                List.of(
+                    new ChangeSessionIdAuthenticationStrategy(),
+                    new CsrfAuthenticationStrategy(csrfTokenRepository)
+                )
+        );  
+    }
+    
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            CorsConfigurationSource corsConfigurationSource) throws Exception {
+            CorsConfigurationSource corsConfigurationSource, 
+            SecurityContextRepository contextRepository,
+            CsrfTokenRepository csrfTokenRepository) throws Exception {
 
         http
             .cors(cors ->
                 cors.configurationSource(corsConfigurationSource)
             )
-            .csrf(Customizer.withDefaults())
+            .csrf(csrf -> csrf
+            .csrfTokenRepository(csrfTokenRepository)
+            )
+            .securityContext(context -> context
+            .securityContextRepository(contextRepository)
+            .requireExplicitSave(true)
+            )
+            .addFilterBefore(new SessionExpiryFilter(), CsrfFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
@@ -38,12 +79,8 @@ public class SecurityConfig {
                 )
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/events",
-                    "/api/events/*",
-                    "/api/auth/csrf"
-                ).permitAll()
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET,"/api/events","/api/events/*","/api/auth/csrf").permitAll()
 
                 .requestMatchers(
                     HttpMethod.POST,
