@@ -1,9 +1,11 @@
-import { CalendarClock, CalendarX2, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { CalendarX2, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { formatCachedAt } from '@/lib/eventCache'
 import { EmptyState } from '../EmptyState'
 import { EventCard } from './EventCard'
+import { EventCardSkeleton } from './EventCardSkeleton'
 
 const FILTERS = ['Tonight', 'Weekend', 'Art & Tech', 'Atmospheric', 'Mixers']
+const SKELETON_COUNT = 5
 
 /**
  * List view of the shared filtered events dataset.
@@ -106,16 +108,17 @@ export function EventList({
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6 sm:pb-8">
-        {events.length === 0 ? (
-          waiting && totalCount === 0 ? (
-            <EmptyState
-              icon={CalendarClock}
-              title="Loading events"
-              message="Fetching the latest gatherings."
-              secondaryLabel="Explore Map"
-              onSecondary={onExploreMap}
-            />
-          ) : unavailable ? (
+        {waiting && totalCount === 0 ? (
+          <ul className="space-y-2 pt-2" aria-busy="true">
+            <li className="sr-only">Loading events</li>
+            {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+              <li key={index}>
+                <EventCardSkeleton />
+              </li>
+            ))}
+          </ul>
+        ) : events.length === 0 ? (
+          unavailable ? (
             <EmptyState
               icon={CalendarX2}
               title="Couldn't load events"
