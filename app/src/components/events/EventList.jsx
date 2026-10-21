@@ -1,4 +1,5 @@
-import { CalendarX2, SlidersHorizontal } from 'lucide-react'
+import { CalendarClock, CalendarX2, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { formatCachedAt } from '@/lib/eventCache'
 import { EmptyState } from '../EmptyState'
 import { EventCard } from './EventCard'
 
@@ -18,9 +19,20 @@ export function EventList({
   onFilter,
   onClearFilters,
   onExploreMap,
+  fetchStatus = 'fresh',
+  savedAt = null,
+  loadError = null,
+  onRefresh,
   className = '',
 }) {
   const hasQueryOrFilter = Boolean(activeFilter || searchQuery.trim())
+  const waiting = fetchStatus === 'loading' || fetchStatus === 'refreshing'
+  const unavailable = fetchStatus === 'error' && totalCount === 0
+  const countLabel = waiting && totalCount === 0
+    ? 'LOADING EVENTS'
+    : unavailable
+      ? 'EVENTS UNAVAILABLE'
+      : `${events.length} EVENTS FOUND`
 
   return (
     <aside
@@ -74,7 +86,7 @@ export function EventList({
 
         <div className="flex min-w-0 items-center justify-between gap-2 pt-1">
           <span className="truncate text-[11px] font-medium uppercase leading-[16.5px] tracking-[0.55px] text-[var(--color-faint)]">
-            {events.length} EVENTS FOUND
+            {countLabel}
           </span>
           <div className="flex shrink-0 items-center gap-1">
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
@@ -85,25 +97,55 @@ export function EventList({
             </span>
           </div>
         </div>
+
+        <EventFetchStatus
+          fetchStatus={totalCount === 0 && fetchStatus === 'refreshing' ? 'loading' : fetchStatus}
+          savedAt={savedAt}
+          onRefresh={onRefresh}
+        />
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6 sm:pb-8">
         {events.length === 0 ? (
-          <EmptyState
-            icon={CalendarX2}
-            title={totalCount === 0 ? 'No events yet' : 'No events found'}
-            message={
-              totalCount === 0
-                ? 'Events will show up here once they are available. Explore the live map in the meantime.'
-                : hasQueryOrFilter
-                  ? 'Try clearing your filters or explore gatherings happening on the live map.'
-                  : 'Nothing matches your search. Clear it in the header or explore the live map.'
-            }
-            primaryLabel="Clear Filters"
-            onPrimary={onClearFilters}
-            secondaryLabel="Explore Map"
-            onSecondary={onExploreMap}
-          />
+          waiting && totalCount === 0 ? (
+            <EmptyState
+              icon={CalendarClock}
+              title="Loading events"
+              message="Fetching the latest gatherings."
+              secondaryLabel="Explore Map"
+              onSecondary={onExploreMap}
+            />
+          ) : unavailable ? (
+            <EmptyState
+              icon={CalendarX2}
+              title="Couldn't load events"
+              message={
+                loadError ||
+                "The event list couldn't be refreshed. Try again in a moment."
+              }
+              primaryLabel="Try again"
+              primaryIcon={RefreshCw}
+              onPrimary={onRefresh}
+              secondaryLabel="Explore Map"
+              onSecondary={onExploreMap}
+            />
+          ) : (
+            <EmptyState
+              icon={CalendarX2}
+              title={totalCount === 0 ? 'No events yet' : 'No events found'}
+              message={
+                totalCount === 0
+                  ? 'Events will show up here once they are available. Explore the live map in the meantime.'
+                  : hasQueryOrFilter
+                    ? 'Try clearing your filters or explore gatherings happening on the live map.'
+                    : 'Nothing matches your search. Clear it in the header or explore the live map.'
+              }
+              primaryLabel="Clear Filters"
+              onPrimary={onClearFilters}
+              secondaryLabel="Explore Map"
+              onSecondary={onExploreMap}
+            />
+          )
         ) : (
           <ul className="space-y-2 pt-2">
             {events.map((event) => (
@@ -119,5 +161,37 @@ export function EventList({
         )}
       </div>
     </aside>
+  )
+}
+
+/**
+ * Fresh and refreshing stay as a quiet line. A failed refresh that is still
+ * inside the soft limit keeps the saved list and offers a retry.
+ */
+function EventFetchStatus({ fetchStatus, savedAt, onRefresh }) {
+  if (fetchStatus === 'stale') {
+    const when = formatCachedAt(savedAt)
+    return (
+      <div className="flex items-start justify-between gap-3 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
+        <p className="min-w-0 text-[12px] leading-4 text-[var(--color-muted)]">
+          Couldn't refresh. Showing events saved{when ? ` at ${when}` : ''}.
+        </p>
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="shrink-0 text-[12px] font-medium leading-4 text-[var(--color-accent-text)]"
+        >
+          Retry
+        </button>
+      </div>
+    )
+  }
+
+  if (fetchStatus !== 'fresh' && fetchStatus !== 'refreshing') return null
+
+  return (
+    <p className="text-[12px] leading-4 text-[var(--color-faint)]">
+      {fetchStatus === 'refreshing' ? 'Refreshing events…' : 'Up to date'}
+    </p>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
@@ -10,6 +10,7 @@ import { GroupDetail } from './components/groups/GroupDetail'
 import { SettingsPage } from './components/settings/SettingsPage'
 import { ProfilePage } from './components/profile/ProfilePage'
 import { getEvents } from './services/eventService'
+import { isWithinSoftTtl, readEventCache, writeEventCache } from '@/lib/eventCache'
 import { filterEvents } from '@/lib/eventSearch'
 import { getProfile } from '@/lib/profile'
 
@@ -22,22 +23,65 @@ export default function App() {
   const [groupFilter, setGroupFilter] = useState(null)
   const [selectedGroupId, setSelectedGroupId] = useState(null)
   const [selectedEventId, setSelectedEventId] = useState(null)
-  const [events, setEvents] = useState([])
+  const cacheSeed = useRef(undefined)
+  if (cacheSeed.current === undefined) {
+    const cache = readEventCache()
+    cacheSeed.current = cache?.events.length
+      ? { events: cache.events, savedAt: cache.savedAt }
+      : null
+  }
+  const [events, setEvents] = useState(() => cacheSeed.current?.events ?? [])
+  const [savedAt, setSavedAt] = useState(() => cacheSeed.current?.savedAt ?? null)
+  const [fetchStatus, setFetchStatus] = useState(() =>
+    cacheSeed.current ? 'refreshing' : 'loading',
+  )
+  const [loadError, setLoadError] = useState(null)
   const [profile, setProfile] = useState(() => getProfile())
+  const abortRef = useRef(null)
+  const eventsRef = useRef(events)
+  eventsRef.current = events
 
   const groups = []
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null
   const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null
 
-  useEffect(() => {
-    let cancelled = false
-    getEvents().then((data) => {
-      if (!cancelled) setEvents(data)
-    })
-    return () => {
-      cancelled = true
-    }
+  const refreshEvents = useCallback(() => {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    setFetchStatus(eventsRef.current.length > 0 ? 'refreshing' : 'loading')
+    setLoadError(null)
+
+    getEvents({ signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return
+        const saved = writeEventCache(data)
+        setEvents(data)
+        setSavedAt(saved?.savedAt ?? new Date().toISOString())
+        setFetchStatus('fresh')
+        setLoadError(null)
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || err?.name === 'AbortError') return
+        const cache = readEventCache()
+        const message = err instanceof Error ? err.message : 'Could not load events'
+        if (cache?.events.length && isWithinSoftTtl(cache.savedAt)) {
+          setEvents(cache.events)
+          setSavedAt(cache.savedAt)
+          setFetchStatus('stale')
+          setLoadError(message)
+          return
+        }
+        setEvents([])
+        setFetchStatus('error')
+        setLoadError(message)
+      })
   }, [])
+
+  useEffect(() => {
+    refreshEvents()
+    return () => abortRef.current?.abort()
+  }, [refreshEvents])
 
   // One shared filtered dataset: the Events list and the Map are two views
   // of the same results, so filtering happens here, not in either tab.
@@ -112,6 +156,10 @@ export default function App() {
                 onFilter={setActiveFilter}
                 onClearFilters={clearEventFilters}
                 onExploreMap={() => setTab('map')}
+                fetchStatus={fetchStatus}
+                savedAt={savedAt}
+                loadError={loadError}
+                onRefresh={refreshEvents}
                 className={selectedEventId ? 'max-shell:hidden' : undefined}
               />
               <EventDetails
