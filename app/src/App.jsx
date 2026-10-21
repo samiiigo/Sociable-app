@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Navigate,
   Outlet,
@@ -208,11 +209,6 @@ function AppShell() {
     if (location.pathname !== path || currentSearch !== value) navigate(target)
   }
 
-  /**
-   * Enter / history click. The query stays on the section you are in:
-   * groups → `/groups?search=`, events → `/events?search=`.
-   * Map search is not implemented, so a search from the map opens Events.
-   */
   function handleSearchSubmit(query) {
     const value = query.trim()
     if (onGroups) {
@@ -224,7 +220,6 @@ function AppShell() {
     openSearch(eventId ? eventPath(eventId) : '/events', value)
   }
 
-  /** Dropdown event click: apply the query and open that event. */
   function handleSearchSelectEvent(event, query) {
     navigate(withSearch(eventPath(event.id), query ?? ''))
   }
@@ -244,13 +239,6 @@ function AppShell() {
         onOpenSettings={() => navigate('/settings')}
       />
 
-      {/*
-        Content shell:
-        - <850: full width, bottom nav, master–detail
-        - 850–1199 (shell): sidebar + list/details side by side (compact)
-        - 1200+ (desktop): full multi-panel layout
-        Fixed h-dvh + min-h-0 lets list and details scroll independently.
-      */}
       <div
         className={[
           'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg)]',
