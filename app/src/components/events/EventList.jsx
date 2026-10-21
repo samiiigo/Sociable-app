@@ -165,17 +165,18 @@ export function EventList({
 }
 
 /**
- * Fresh and refreshing stay as a quiet line. A failed refresh that is still
- * inside the soft limit keeps the saved list and offers a retry.
+ * A failed fetch keeps the saved list on screen. The copy is stale after 3 hours.
  */
 function EventFetchStatus({ fetchStatus, savedAt, onRefresh }) {
-  if (fetchStatus === 'stale') {
+  if (fetchStatus === 'stale' || fetchStatus === 'cached') {
     const when = formatCachedAt(savedAt)
+    const message =
+      fetchStatus === 'stale'
+        ? `Saved events are over 3 hours old${when ? `. Showing the copy from ${when}` : ''}.`
+        : `Couldn't refresh. Showing events saved${when ? ` at ${when}` : ''}.`
     return (
       <div className="flex items-start justify-between gap-3 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
-        <p className="min-w-0 text-[12px] leading-4 text-[var(--color-muted)]">
-          Couldn't refresh. Showing events saved{when ? ` at ${when}` : ''}.
-        </p>
+        <p className="min-w-0 text-[12px] leading-4 text-[var(--color-muted)]">{message}</p>
         <button
           type="button"
           onClick={onRefresh}

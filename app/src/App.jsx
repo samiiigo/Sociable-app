@@ -10,7 +10,12 @@ import { GroupDetail } from './components/groups/GroupDetail'
 import { SettingsPage } from './components/settings/SettingsPage'
 import { ProfilePage } from './components/profile/ProfilePage'
 import { getEvents } from './services/eventService'
-import { isWithinSoftTtl, readEventCache, writeEventCache } from '@/lib/eventCache'
+import {
+  EVENT_CACHE_REFRESH_MS,
+  isCacheStale,
+  readEventCache,
+  writeEventCache,
+} from '@/lib/eventCache'
 import { filterEvents } from '@/lib/eventSearch'
 import { getProfile } from '@/lib/profile'
 
@@ -39,7 +44,9 @@ export default function App() {
   const [profile, setProfile] = useState(() => getProfile())
   const abortRef = useRef(null)
   const eventsRef = useRef(events)
+  const savedAtRef = useRef(savedAt)
   eventsRef.current = events
+  savedAtRef.current = savedAt
 
   const groups = []
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null
@@ -65,14 +72,15 @@ export default function App() {
         if (controller.signal.aborted || err?.name === 'AbortError') return
         const cache = readEventCache()
         const message = err instanceof Error ? err.message : 'Could not load events'
-        if (cache?.events.length && isWithinSoftTtl(cache.savedAt)) {
-          setEvents(cache.events)
-          setSavedAt(cache.savedAt)
-          setFetchStatus('stale')
+        const savedEvents = cache?.events?.length ? cache.events : eventsRef.current
+        const whenSaved = cache?.savedAt ?? savedAtRef.current
+        if (savedEvents.length > 0) {
+          setEvents(savedEvents)
+          setSavedAt(whenSaved)
+          setFetchStatus(isCacheStale(whenSaved) ? 'stale' : 'cached')
           setLoadError(message)
           return
         }
-        setEvents([])
         setFetchStatus('error')
         setLoadError(message)
       })
@@ -80,7 +88,11 @@ export default function App() {
 
   useEffect(() => {
     refreshEvents()
-    return () => abortRef.current?.abort()
+    const timer = setInterval(refreshEvents, EVENT_CACHE_REFRESH_MS)
+    return () => {
+      clearInterval(timer)
+      abortRef.current?.abort()
+    }
   }, [refreshEvents])
 
   // One shared filtered dataset: the Events list and the Map are two views
