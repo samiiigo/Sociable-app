@@ -17,6 +17,7 @@ import {
   writeEventCache,
 } from '@/lib/eventCache'
 import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
+import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
 import { getProfile } from '@/lib/profile'
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
     cacheSeed.current ? 'refreshing' : 'loading',
   )
   const [loadError, setLoadError] = useState(null)
+  const [now, setNow] = useState(() => Date.now())
   const [profile, setProfile] = useState(() => getProfile())
   const abortRef = useRef(null)
   const eventsRef = useRef(events)
@@ -51,7 +53,9 @@ export default function App() {
 
   const groups = []
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null
-  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null
+  const selectedFromList = events.find((event) => event.id === selectedEventId) ?? null
+  const selectedEvent =
+    selectedFromList && !isEventOver(selectedFromList, now) ? selectedFromList : null
 
   const refreshEvents = useCallback(() => {
     abortRef.current?.abort()
@@ -96,11 +100,36 @@ export default function App() {
     }
   }, [refreshEvents])
 
+  useEffect(() => {
+    const next = nextEventBoundary(events, now)
+    if (next == null) return undefined
+    const timer = setTimeout(() => setNow(Date.now()), delayUntil(next))
+    return () => clearTimeout(timer)
+  }, [events, now])
+
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === 'visible') setNow(Date.now())
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
+
+  useEffect(() => {
+    if (selectedEventId && selectedFromList && isEventOver(selectedFromList, now)) {
+      setSelectedEventId(null)
+    }
+  }, [now, selectedEventId, selectedFromList])
+
   // One shared filtered dataset: the Events list and the Map are two views
   // of the same results, so filtering happens here, not in either tab.
+  const liveEvents = useMemo(
+    () => events.filter((event) => !isEventOver(event, now)),
+    [events, now],
+  )
   const filteredEvents = useMemo(
-    () => filterEvents(events, { query: searchQuery, filters: activeFilters, sort: eventSort }),
-    [events, searchQuery, activeFilters, eventSort],
+    () => filterEvents(liveEvents, { query: searchQuery, filters: activeFilters, sort: eventSort, now }),
+    [liveEvents, searchQuery, activeFilters, eventSort, now],
   )
 
   function toggleFilter(label) {
@@ -137,7 +166,7 @@ export default function App() {
 
       <Header
         searchQuery={searchQuery}
-        events={events}
+        events={liveEvents}
         profile={profile}
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
@@ -165,7 +194,7 @@ export default function App() {
             <>
               <EventList
                 events={filteredEvents}
-                totalCount={events.length}
+                totalCount={liveEvents.length}
                 searchQuery={searchQuery}
                 selectedId={selectedEventId}
                 onSelect={setSelectedEventId}
