@@ -1,5 +1,7 @@
-/** Used when an event has a start but no end. */
-export const EVENT_DEFAULT_DURATION_MS = 3 * 60 * 60 * 1000
+/**
+ * How long an event stays on the discovery page is its own end time.
+ * An event with no end time is not treated as over.
+ */
 
 /** setTimeout cannot schedule further ahead than this. */
 const MAX_TIMEOUT_MS = 2_147_483_647
@@ -23,17 +25,13 @@ export function eventStartMs(event) {
 }
 
 /**
- * End instant. `ends_at` wins. Otherwise the start plus the default duration.
+ * End instant from `ends_at` only. A missing end does not invent a 3-hour length.
  * A date-only `event_date` is not an end time.
  * @param {object} event
  * @returns {number | null}
  */
 export function eventEndMs(event) {
-  const end = parseInstant(event?.ends_at)
-  if (end != null) return end
-  const start = eventStartMs(event)
-  if (start == null) return null
-  return start + EVENT_DEFAULT_DURATION_MS
+  return parseInstant(event?.ends_at)
 }
 
 /**
@@ -47,15 +45,16 @@ export function isEventOver(event, now = Date.now()) {
 }
 
 /**
- * Started and not yet over.
+ * Started and not yet over. With no end time, a started event stays in progress.
  * @param {object} event
  * @param {number} [now]
  */
 export function isHappeningNow(event, now = Date.now()) {
   const start = eventStartMs(event)
+  if (start == null || now < start) return false
   const end = eventEndMs(event)
-  if (start == null || end == null) return false
-  return now >= start && now < end
+  if (end == null) return true
+  return now < end
 }
 
 /**

@@ -1,9 +1,6 @@
 const STORAGE_KEY = 'sociable:events'
 const CACHE_VERSION = 1
 
-/** Saved events stay fresh for this long. Older copies are stale, and still shown. */
-export const EVENT_CACHE_FRESH_MS = 3 * 60 * 60 * 1000
-
 /** How often the app asks the server for a new list. */
 export const EVENT_CACHE_REFRESH_MS = 15 * 60 * 1000
 
@@ -24,8 +21,8 @@ function clearEventCache() {
 }
 
 /**
- * Last successful event list. A copy older than 3 hours is still returned;
- * callers mark it stale. Returns null only when nothing was stored or the shape changed.
+ * Last successful event list. Age does not expire it.
+ * Returns null only when nothing was stored or the shape changed.
  * @returns {{ events: object[], savedAt: string } | null}
  */
 export function readEventCache() {
@@ -78,17 +75,6 @@ export function writeEventCache(events) {
   } catch {
     return null
   }
-}
-
-/**
- * A saved list is stale once it is 3 hours old.
- * @param {string | null | undefined} savedAt
- * @param {number} [now]
- */
-export function isCacheStale(savedAt, now = Date.now()) {
-  const savedAtMs = Date.parse(savedAt ?? '')
-  if (Number.isNaN(savedAtMs)) return true
-  return now - savedAtMs >= EVENT_CACHE_FRESH_MS
 }
 
 /** Time label for the saved-data banner. Includes the date when it was not today. */

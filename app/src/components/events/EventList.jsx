@@ -177,15 +177,12 @@ export function EventList({
 }
 
 /**
- * A failed fetch keeps the saved list on screen. The copy is stale after 3 hours.
+ * A failed fetch keeps the saved list on screen, with no age cutoff.
  */
 function EventFetchStatus({ fetchStatus, savedAt, onRefresh }) {
-  if (fetchStatus === 'stale' || fetchStatus === 'cached') {
+  if (fetchStatus === 'cached') {
     const when = formatCachedAt(savedAt)
-    const message =
-      fetchStatus === 'stale'
-        ? `Saved events are over 3 hours old${when ? `. Showing the copy from ${when}` : ''}.`
-        : `Couldn't refresh. Showing events saved${when ? ` at ${when}` : ''}.`
+    const message = `Couldn't refresh. Showing events saved${when ? ` at ${when}` : ''}.`
     return (
       <div className="flex items-start justify-between gap-3 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
         <p className="min-w-0 text-[12px] leading-4 text-[var(--color-muted)]">{message}</p>

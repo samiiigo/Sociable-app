@@ -12,7 +12,6 @@ import { ProfilePage } from './components/profile/ProfilePage'
 import { getEvents } from './services/eventService'
 import {
   EVENT_CACHE_REFRESH_MS,
-  isCacheStale,
   readEventCache,
   writeEventCache,
 } from '@/lib/eventCache'
@@ -82,7 +81,7 @@ export default function App() {
         if (savedEvents.length > 0) {
           setEvents(savedEvents)
           setSavedAt(whenSaved)
-          setFetchStatus(isCacheStale(whenSaved) ? 'stale' : 'cached')
+          setFetchStatus('cached')
           setLoadError(message)
           return
         }
