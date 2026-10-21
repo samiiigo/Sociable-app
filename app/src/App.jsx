@@ -16,14 +16,15 @@ import {
   readEventCache,
   writeEventCache,
 } from '@/lib/eventCache'
-import { filterEvents } from '@/lib/eventSearch'
+import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
 import { getProfile } from '@/lib/profile'
 
 export default function App() {
   const [tab, setTab] = useState('events')
   // Shared universal search query — lives across the Events and Map tabs.
   const [searchQuery, setSearchQuery] = useState('')
-  const [activeFilter, setActiveFilter] = useState(null)
+  const [activeFilters, setActiveFilters] = useState([])
+  const [eventSort, setEventSort] = useState('upcoming')
   const [groupQuery, setGroupQuery] = useState('')
   const [groupFilter, setGroupFilter] = useState(null)
   const [selectedGroupId, setSelectedGroupId] = useState(null)
@@ -98,13 +99,17 @@ export default function App() {
   // One shared filtered dataset: the Events list and the Map are two views
   // of the same results, so filtering happens here, not in either tab.
   const filteredEvents = useMemo(
-    () => filterEvents(events, { query: searchQuery, filter: activeFilter }),
-    [events, searchQuery, activeFilter],
+    () => filterEvents(events, { query: searchQuery, filters: activeFilters, sort: eventSort }),
+    [events, searchQuery, activeFilters, eventSort],
   )
+
+  function toggleFilter(label) {
+    setActiveFilters((current) => toggleEventFilter(current, label))
+  }
 
   function clearEventFilters() {
     setSearchQuery('')
-    setActiveFilter(null)
+    setActiveFilters([])
   }
 
   function clearGroupFilters() {
@@ -164,8 +169,10 @@ export default function App() {
                 searchQuery={searchQuery}
                 selectedId={selectedEventId}
                 onSelect={setSelectedEventId}
-                activeFilter={activeFilter}
-                onFilter={setActiveFilter}
+                activeFilters={activeFilters}
+                onFilter={toggleFilter}
+                sort={eventSort}
+                onSort={setEventSort}
                 onClearFilters={clearEventFilters}
                 onExploreMap={() => setTab('map')}
                 fetchStatus={fetchStatus}

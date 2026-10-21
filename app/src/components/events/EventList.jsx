@@ -17,8 +17,10 @@ export function EventList({
   searchQuery = '',
   selectedId,
   onSelect,
-  activeFilter,
+  activeFilters = [],
   onFilter,
+  sort = 'upcoming',
+  onSort,
   onClearFilters,
   onExploreMap,
   fetchStatus = 'fresh',
@@ -27,7 +29,7 @@ export function EventList({
   onRefresh,
   className = '',
 }) {
-  const hasQueryOrFilter = Boolean(activeFilter || searchQuery.trim())
+  const hasQueryOrFilter = activeFilters.length > 0 || Boolean(searchQuery.trim())
   const waiting = fetchStatus === 'loading' || fetchStatus === 'refreshing'
   const unavailable = fetchStatus === 'error' && totalCount === 0
   const countLabel = waiting && totalCount === 0
@@ -61,12 +63,13 @@ export function EventList({
               <SlidersHorizontal className="size-3.5" strokeWidth={2} />
             </button>
             {FILTERS.map((label) => {
-              const selected = activeFilter === label
+              const selected = activeFilters.includes(label)
               return (
                 <button
                   key={label}
                   type="button"
-                  onClick={() => onFilter(selected ? null : label)}
+                  aria-pressed={selected}
+                  onClick={() => onFilter?.(label)}
                   className={[
                     'shrink-0 rounded-full px-3 py-1',
                     selected ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-surface)]',
@@ -94,9 +97,15 @@ export function EventList({
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
-            <span className="pl-1 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)]">
-              Upcoming
-            </span>
+            <select
+              aria-label="Sort events"
+              value={sort === 'latest' ? 'latest' : 'upcoming'}
+              onChange={(event) => onSort?.(event.target.value)}
+              className="bg-transparent pl-1 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)] outline-none"
+            >
+              <option value="upcoming">Upcoming</option>
+              <option value="latest">Latest</option>
+            </select>
           </div>
         </div>
 
