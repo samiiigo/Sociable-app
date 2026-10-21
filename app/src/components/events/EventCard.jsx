@@ -1,5 +1,6 @@
 import { Calendar } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
+import { isHappeningNow } from '@/lib/eventTime'
 
 /** Selectable list row for a single event. */
 export function EventCard({ event, selected = false, onSelect }) {
@@ -7,6 +8,7 @@ export function EventCard({ event, selected = false, onSelect }) {
   const when = [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
     .filter(Boolean)
     .join(' · ')
+  const happening = isHappeningNow(event)
 
   return (
     <button
@@ -27,9 +29,12 @@ export function EventCard({ event, selected = false, onSelect }) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
-          {event.title}
-        </p>
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
+            {event.title}
+          </p>
+          {happening ? <HappeningNowTag /> : null}
+        </div>
         <p className="mt-1 truncate text-[12px] leading-4 text-[var(--color-muted)]">
           {when || 'Time TBD'}
           {location ? ` · ${location}` : ''}
@@ -40,5 +45,14 @@ export function EventCard({ event, selected = false, onSelect }) {
         </p>
       </div>
     </button>
+  )
+}
+
+/** Status chip for an event whose start has passed and whose end has not. */
+export function HappeningNowTag() {
+  return (
+    <span className="shrink-0 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium leading-4 text-[var(--color-accent-text)]">
+      Happening now
+    </span>
   )
 }

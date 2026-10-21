@@ -6,6 +6,7 @@ export function EmptyState({
   title,
   message,
   primaryLabel,
+  primaryIcon: PrimaryIcon = FilterX,
   onPrimary,
   secondaryLabel,
   onSecondary,
@@ -33,7 +34,7 @@ export function EmptyState({
               onClick={onPrimary}
               className="flex items-center justify-center gap-1.5 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-[17px] py-[11px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
             >
-              <FilterX className="size-[11px] text-[var(--color-muted)]" strokeWidth={1.75} />
+              <PrimaryIcon className="size-[11px] text-[var(--color-muted)]" strokeWidth={1.75} />
               <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-text)]">
                 {primaryLabel}
               </span>
