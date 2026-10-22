@@ -18,9 +18,9 @@ public class AuthService {
         this.authClient = authClient;
     }
 
-    public void register(String email, String password) {
+    public void register(String email, String password, String firstName, String lastName){
         try {
-            authClient.register(email.strip(), password);
+            authClient.register(email.strip(), password, firstName.strip(),lastName.strip());
         } catch (SupabaseAuthClient.AuthProviderException exception) {
             int status = exception.getStatusCode();
 
@@ -47,8 +47,62 @@ public class AuthService {
 
     
     public AuthSession login(String email, String password) {
+        Instant requestedAt = Instant.now();
+        JsonNode response = requestLogin(email, password);
+
+        return parseAuthSession(response, requestedAt);
+    }
+
+    public AuthSession refresh(AuthSession currentSession) {
     Instant requestedAt = Instant.now();
-    JsonNode response = requestLogin(email, password);
+    JsonNode response;
+
+    try {
+        response = authClient.refresh(currentSession.refreshToken());
+    } catch (SupabaseAuthClient.AuthProviderException exception) {
+        int status = exception.getStatusCode();
+
+        if (status == 400 || status == 401 ||
+                status == 403 || status == 422) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Your session has expired. Please log in again."
+            );
+        }
+
+        throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Authentication is temporarily unavailable."
+        );
+    }
+
+
+    AuthSession refreshedSession =
+            parseAuthSession(response, requestedAt);
+
+    if (!currentSession.userId().equals(refreshedSession.userId())) {
+        throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Your session could not be renewed. Please log in again."
+        );
+    }
+
+    return refreshedSession;
+}
+
+    public boolean logout(AuthSession currentSession) {
+    try {
+        authClient.logout(currentSession.accessToken());
+        return true;
+    } catch (SupabaseAuthClient.AuthProviderException exception) {
+        return false;
+    }
+} 
+
+    private AuthSession parseAuthSession(
+            JsonNode response,
+            Instant requestedAt
+    )   {
 
     String accessToken = requiredText(response, "access_token");
     String refreshToken = requiredText(response, "refresh_token");
