@@ -23,11 +23,23 @@ import org.springframework.security.web.authentication.session.CompositeSessionA
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfFilter;
 import jakarta.servlet.DispatcherType;
+import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
+import org.springframework.web.util.HttpSessionMutexListener;
+import com.sociable.service.AuthService;
 
 @Configuration
 public class SecurityConfig {
 
     
+    @Bean
+    public ServletListenerRegistrationBean<HttpSessionMutexListener>
+        sessionMutexListener() {
+
+        return new ServletListenerRegistrationBean<>(
+            new HttpSessionMutexListener()
+    );
+}
+
     @Bean
     public SecurityContextRepository securityContextRepository() {
             return new HttpSessionSecurityContextRepository();
@@ -55,7 +67,8 @@ public class SecurityConfig {
             HttpSecurity http,
             CorsConfigurationSource corsConfigurationSource, 
             SecurityContextRepository contextRepository,
-            CsrfTokenRepository csrfTokenRepository) throws Exception {
+            CsrfTokenRepository csrfTokenRepository,
+            AuthService authService) throws Exception {
 
         http
             .cors(cors ->
@@ -68,7 +81,8 @@ public class SecurityConfig {
             .securityContextRepository(contextRepository)
             .requireExplicitSave(true)
             )
-            .addFilterBefore(new SessionExpiryFilter(), CsrfFilter.class)
+            .addFilterAfter(
+            new SessionExpiryFilter(authService), CsrfFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)

@@ -45,12 +45,21 @@ public class SupabaseAuthClient {
                 .build();
     }
 
-    public JsonNode register(String email, String password) {
-        return post("/signup", Map.of(
-                "email", email,
-                "password", password
-        ));
-    }
+    public JsonNode register(
+        String email,
+        String password,
+        String firstName,
+        String lastName) {
+
+    return post("/signup", Map.of(
+            "email", email,
+            "password", password,
+            "data", Map.of(
+                    "first_name", firstName,
+                    "last_name", lastName
+            )
+    ));
+}
 
     public JsonNode login(String email, String password) {
         return post("/token?grant_type=password", Map.of(
@@ -77,7 +86,7 @@ public class SupabaseAuthClient {
         });
     }
 
-    private JsonNode post(String path, Map<String, String> body) {
+    private JsonNode post(String path, Map<String, ?> body) {
         return execute(() -> {
             JsonNode response = client.post()
                     .uri(path)
