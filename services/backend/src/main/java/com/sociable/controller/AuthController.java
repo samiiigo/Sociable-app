@@ -306,6 +306,7 @@ public Map<String, String> resendVerification(
             return "ConfirmEmailRequest[redacted]";
         }
     }
+}
 
     public record LoginRequest(
         @NotBlank @Email @Size(max = 254) String email,
