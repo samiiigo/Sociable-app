@@ -3,9 +3,7 @@ import {
   normalizeInterests,
   normalizeName,
   normalizeUsername,
-} from '@/lib/profileFields'
-
-const STORAGE_KEY = 'sociable:profile'
+} from './profileFields.js'
 
 /** Default demo profile for the UI shell (no auth yet). */
 export const DEFAULT_PROFILE = {
@@ -18,12 +16,8 @@ export const DEFAULT_PROFILE = {
   joined_at: null,
 }
 
-function createJoinedAt() {
-  return new Date().toISOString()
-}
-
 /**
- * Normalize a stored/partial profile into a stable shape for the UI.
+ * Normalize a partial profile into a stable shape for the UI.
  * @param {unknown} raw
  */
 export function normalizeProfile(raw) {
@@ -41,59 +35,20 @@ export function normalizeProfile(raw) {
   const joined_at =
     typeof source.joined_at === 'string' && source.joined_at
       ? source.joined_at
-      : createJoinedAt()
+      : null
 
   return {
     id:
       typeof source.id === 'string' && source.id
         ? source.id
         : DEFAULT_PROFILE.id,
-    username: username || DEFAULT_PROFILE.username,
+    username,
     full_name,
     avatar_url,
     bio,
     interests,
     joined_at,
   }
-}
-
-/** Read the local profile from localStorage, merged over defaults. */
-export function getProfile() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) {
-      return normalizeProfile({
-        ...DEFAULT_PROFILE,
-        joined_at: createJoinedAt(),
-      })
-    }
-    return normalizeProfile(JSON.parse(raw))
-  } catch {
-    return normalizeProfile({
-      ...DEFAULT_PROFILE,
-      joined_at: createJoinedAt(),
-    })
-  }
-}
-
-/**
- * Persist profile fields to localStorage.
- * @param {Partial<ReturnType<typeof normalizeProfile>>} profile
- */
-export function saveProfile(profile) {
-  const current = getProfile()
-  const next = normalizeProfile({
-    ...current,
-    ...profile,
-    // Preserve joined_at unless explicitly provided.
-    joined_at: profile?.joined_at ?? current.joined_at,
-  })
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // Ignore quota / private-mode failures (common with large avatars).
-  }
-  return next
 }
 
 /**

@@ -11,7 +11,7 @@ import { SettingsPage } from './components/settings/SettingsPage'
 import { ProfilePage } from './components/profile/ProfilePage'
 import { getEvents } from './services/eventService'
 import { filterEvents } from '@/lib/eventSearch'
-import { getProfile } from '@/lib/profile'
+import { DEFAULT_PROFILE } from '@/lib/profile'
 
 export default function App() {
   const [tab, setTab] = useState('events')
@@ -23,7 +23,7 @@ export default function App() {
   const [selectedGroupId, setSelectedGroupId] = useState(null)
   const [selectedEventId, setSelectedEventId] = useState(null)
   const [events, setEvents] = useState([])
-  const [profile, setProfile] = useState(() => getProfile())
+  const [profile, setProfile] = useState(DEFAULT_PROFILE)
 
   const groups = []
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null

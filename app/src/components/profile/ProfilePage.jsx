@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Check, Pencil } from 'lucide-react'
 import {
   formatJoinedMonth,
-  getProfile,
+  DEFAULT_PROFILE,
   getProfileInitial,
-  saveProfile,
 } from '@/lib/profile'
+import { configuredProfileId, getProfile, updateProfile } from '@/services/profileService'
 import { ProfileEditForm } from './ProfileEditForm'
 
 function Avatar({ profile }) {
@@ -90,12 +90,43 @@ function ProfileView({ profile, saved }) {
 
 /**
  * Profile page with view and edit modes.
- * Edits are validated client-side and stored locally until a backend is wired.
+ * Loads and saves profile fields through the backend API.
  */
 export function ProfilePage({ initialProfile, onProfileChange } = {}) {
-  const [profile, setProfile] = useState(() => initialProfile ?? getProfile())
+  const [profile, setProfile] = useState(() => initialProfile ?? DEFAULT_PROFILE)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const profileId = initialProfile?.id !== 'local-user'
+    ? (initialProfile?.id ?? configuredProfileId)
+    : configuredProfileId
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setLoadError(null)
+    setEditing(false)
+    setSaved(false)
+
+    getProfile(profileId)
+      .then((loaded) => {
+        if (cancelled) return
+        setProfile(loaded)
+        onProfileChange?.(loaded)
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setLoadError(error?.message || 'Could not load profile. Please try again.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => { cancelled = true }
+  }, [profileId, onProfileChange, loadAttempt])
 
   useEffect(() => {
     if (!saved) return undefined
@@ -103,8 +134,8 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
     return () => window.clearTimeout(id)
   }, [saved])
 
-  function handleSave(nextProfile) {
-    const savedProfile = saveProfile(nextProfile)
+  async function handleSave(nextProfile) {
+    const savedProfile = await updateProfile(nextProfile, profileId)
     setProfile(savedProfile)
     onProfileChange?.(savedProfile)
     setEditing(false)
@@ -137,6 +168,7 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
             <button
               type="button"
               onClick={startEditing}
+              disabled={loading || Boolean(loadError)}
               className="flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[var(--color-accent)] px-3.5 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-90"
             >
               <Pencil className="size-3.5" strokeWidth={2} />
@@ -145,7 +177,20 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
           )}
         </header>
 
-        {editing ? (
+        {loading ? (
+          <p role="status">Loading profile…</p>
+        ) : loadError ? (
+          <div className="space-y-3">
+            <p role="alert" className="text-red-400">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+              className="text-[13px] text-[var(--color-accent-text)] underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : editing ? (
           <ProfileEditForm
             profile={profile}
             onSave={handleSave}
