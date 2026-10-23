@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import httpx
 import structlog
+from bs4 import BeautifulSoup
 from playwright.async_api import Browser, BrowserContext, async_playwright
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
@@ -35,6 +36,13 @@ class FetchResult:
     fetch_method: str  #"static" | "rendered"
     fetch_time_ms: int
     error: str | None = None
+
+
+@dataclass
+class DiscoverResult:
+    listing_url: str
+    links: list[str]
+    pages_visited: int
 
 
 class RobotsCache:
@@ -179,3 +187,81 @@ class BrowserPool:
             fetch_method="rendered",
             fetch_time_ms=elapsed_ms,
         )
+
+
+async def discover_links(
+    pool: BrowserPool,
+    listing_url: str,
+    link_selector: str,
+    next_page_selector: str | None = None,
+    scroll_container_selector: str | None = None,
+    max_pages: int = 1,
+    max_links: int | None = None,
+) -> DiscoverResult:
+    """
+    Load a listing page (rendered, since most listing UIs are JS-driven)
+    and collect links matching link_selector. Supports two pagination
+    styles, which are mutually exclusive:
+      - next_page_selector: click a "next page" button up to max_pages times
+      - scroll_container_selector: scroll that element to load more items,
+        up to max_pages scroll attempts, stopping early once a scroll
+        yields no new links
+    """
+    ctx = await pool.acquire()
+    page = await ctx.new_page()
+    links: set[str] = set()
+    pages_visited = 0
+    try:
+        await page.goto(listing_url, wait_until="networkidle", timeout=settings.render_timeout_s * 1000)
+
+        async def collect_current_links() -> int:
+            before = len(links)
+            html = await page.content()
+            soup = BeautifulSoup(html, "html.parser")
+            for tag in soup.select(link_selector):
+                href = tag.get("href")
+                if href:
+                    links.add(urljoin(page.url, href))
+            return len(links) - before
+
+        await collect_current_links()
+        pages_visited = 1
+
+        if scroll_container_selector:
+            for _ in range(max_pages - 1):
+                if max_links and len(links) >= max_links:
+                    break
+                scrolled = await page.eval_on_selector(
+                    scroll_container_selector,
+                    "el => { const before = el.scrollTop; "
+                    "el.scrollTop = el.scrollHeight; "
+                    "return el.scrollTop !== before; }",
+                )
+                if not scrolled:
+                    break
+                await page.wait_for_timeout(1000)  # let lazy-loaded items render
+                added = await collect_current_links()
+                pages_visited += 1
+                if added == 0:
+                    break  # reached the end of the list
+
+        elif next_page_selector:
+            for _ in range(max_pages - 1):
+                if max_links and len(links) >= max_links:
+                    break
+                next_btn = await page.query_selector(next_page_selector)
+                if not next_btn:
+                    break  # no more pages
+                await next_btn.click()
+                await page.wait_for_load_state(
+                    "networkidle", timeout=settings.render_timeout_s * 1000
+                )
+                await collect_current_links()
+                pages_visited += 1
+
+    finally:
+        await page.close()
+        pool.release(ctx)
+
+    result_links = list(links)[:max_links] if max_links else list(links)
+    return DiscoverResult(listing_url=listing_url, links=result_links, pages_visited=pages_visited)
