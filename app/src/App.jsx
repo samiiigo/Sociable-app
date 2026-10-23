@@ -21,6 +21,7 @@ import { GroupList } from './components/groups/GroupList'
 import { GroupDetail } from './components/groups/GroupDetail'
 import { SettingsPage } from './components/settings/SettingsPage'
 import { ProfilePage } from './components/profile/ProfilePage'
+import { NotFound } from './components/NotFound'
 import { getEvents } from './services/eventService'
 import {
   EVENT_CACHE_REFRESH_MS,
@@ -63,7 +64,7 @@ export default function App() {
         <Route path="groups/:groupId?" element={<GroupsRoute />} />
         <Route path="profile/edit?" element={<ProfileRoute />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<RedirectToEvents />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   )
@@ -74,6 +75,7 @@ function AppShell() {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const eventMatch = useMatch('/events/:eventId')
+  const groupMatch = useMatch('/groups/:groupId')
   const onEvents =
     location.pathname === '/events' || location.pathname.startsWith('/events/')
   const onGroups =
@@ -200,14 +202,26 @@ function AppShell() {
     writeSearch('', { replace: true })
   }
 
-  /** Enter / history click: filter the events list and open Events. */
-  function handleSearchSubmit(query) {
-    const value = query.trim()
-    const eventId = value && eventMatch?.params.eventId
-    const path = eventId ? eventPath(eventId) : '/events'
+  function openSearch(path, value) {
     const target = withSearch(path, value)
     const currentSearch = new URLSearchParams(location.search).get('search') ?? ''
     if (location.pathname !== path || currentSearch !== value) navigate(target)
+  }
+
+  /**
+   * Enter / history click. The query stays on the section you are in:
+   * groups → `/groups?search=`, events → `/events?search=`.
+   * Map search is not implemented, so a search from the map opens Events.
+   */
+  function handleSearchSubmit(query) {
+    const value = query.trim()
+    if (onGroups) {
+      const groupId = groupMatch?.params.groupId
+      openSearch(groupId ? groupPath(groupId) : '/groups', value)
+      return
+    }
+    const eventId = value && eventMatch?.params.eventId
+    openSearch(eventId ? eventPath(eventId) : '/events', value)
   }
 
   /** Dropdown event click: apply the query and open that event. */
@@ -220,8 +234,9 @@ function AppShell() {
       <Sidebar />
 
       <Header
-        searchQuery={searchQuery}
-        events={liveEvents}
+        searchQuery={onGroups ? groupQuery : searchQuery}
+        events={onGroups ? [] : liveEvents}
+        placeholder={onGroups ? 'Search groups...' : 'Search events...'}
         profile={profile}
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
@@ -263,7 +278,6 @@ function AppShell() {
               now,
               groups,
               groupQuery,
-              setGroupQuery: (query) => writeSearch(query, { replace: true }),
               groupFilter,
               setGroupFilter,
               clearGroupFilters,
@@ -343,7 +357,6 @@ function GroupsRoute() {
   const {
     groups,
     groupQuery,
-    setGroupQuery,
     groupFilter,
     setGroupFilter,
     clearGroupFilters,
@@ -358,7 +371,6 @@ function GroupsRoute() {
       <GroupList
         groups={groups}
         query={groupQuery}
-        onQuery={setGroupQuery}
         selectedId={selectedId}
         onSelect={(id) => navigate(withSearch(groupPath(id), groupQuery))}
         activeFilter={groupFilter}

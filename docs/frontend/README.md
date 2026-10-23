@@ -40,7 +40,7 @@ The product vision (discover events, RSVPs, map pins, friends, schedule) is desc
 | ------------ | ------------------------------------------------------------------- | ---------------------------------------------- |
 | **Events**   | List + detail layout, category chips, shared header search          | No — `getEvents()` returns `[]`                |
 | **Map**      | Placeholder “live map” panel                                        | No                                             |
-| **Groups**   | List + detail layout with local search/filters                      | No — empty `groups` array                      |
+| **Groups**   | List + detail layout with category filters                          | No — empty `groups` array                      |
 | **Settings** | Distance, RSVP highlight, past events, theme, history / prefs reset | Theme & history only; discovery toggles unused |
 | **Search**   | Header typeahead (history + event matches)                          | Local only; no server search                   |
 | **Profile**  | View + edit (fields, picture); account menu; header avatar sync     | Local only (`localStorage`); no auth / API     |
@@ -116,7 +116,7 @@ app/
     │   ├── ProfileMenu.jsx    # header account popup (profile / settings)
     │   ├── Sidebar.jsx        # desktop (≥850px) primary nav
     │   ├── BottomNav.jsx      # mobile (<850px) primary nav
-    │   ├── SearchField.jsx    # plain search input (groups list)
+    │   ├── SearchField.jsx    # plain search input
     │   ├── SearchSuggest.jsx  # header combobox (events + history)
     │   ├── EmptyState.jsx     # reusable empty list panel
     │   ├── events/            # Events tab: list, card, details
@@ -264,7 +264,7 @@ Defined in `[EventList.jsx](./src/components/events/EventList.jsx)`.
 | User action           | Behavior                                                                        |
 | --------------------- | ------------------------------------------------------------------------------- |
 | Type                  | Local draft; dropdown of matching history + up to 6 events (`useDeferredValue`) |
-| Enter / history click | `onSearchSubmit` → open `/events?search=...`. A non-empty query keeps an event that is already open |
+| Enter / history click | On Events, open `/events?search=...` and keep an open event when the query is not empty. On Groups, stay on `/groups?search=...`. Map search is not implemented |
 | Click event result    | `onSearchSelectEvent` → open `/events/:eventId?search=...`                       |
 | Clear                 | Clears draft; if committed query existed, submits `''`                          |
 
@@ -319,7 +319,7 @@ Described in the product README; **not implemented** here. Buttons that look lik
 
 ### Routing and composition
 
-`main.jsx` wraps the app in `BrowserRouter`. `[App.jsx](./src/App.jsx)` maps paths to screens. `/` and any unknown path redirect to `/events`.
+`main.jsx` wraps the app in `BrowserRouter`. `[App.jsx](./src/App.jsx)` maps paths to screens. `/` redirects to `/events`. Any other unknown path shows the page-not-found screen.
 
 ```text
 /events
@@ -343,7 +343,8 @@ main.jsx
                  ├─ /map                      → MapView
                  ├─ /groups, /groups/:groupId → GroupList + GroupDetail
                  ├─ /settings                 → SettingsPage
-                 └─ /profile, /profile/edit   → ProfilePage
+                 ├─ /profile, /profile/edit   → ProfilePage
+                 └─ unknown path              → NotFound
 ```
 
 ### State management
