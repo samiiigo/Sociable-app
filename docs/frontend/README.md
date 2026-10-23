@@ -56,11 +56,11 @@ The product vision (discover events, RSVPs, map pins, friends, schedule) is desc
 | Styling              | Tailwind CSS v4 via `@tailwindcss/vite`                                                                 |
 | Icons                | `lucide-react`                                                                                          |
 | Path alias           | `@` → `src/` (`[vite.config.js](./vite.config.js)`, `[jsconfig.json](./jsconfig.json)`)                 |
-| Routing              | None — tab state in `[App.jsx](./src/App.jsx)`                                                          |
+| Routing              | React Router in `[App.jsx](./src/App.jsx)` — `/` redirects to `/events`                                |
 | Backend client       | Stub only — `[eventService.js](./src/services/eventService.js)` returns `[]`; **not linked to any API** |
 
 
-There is no React Router, no global state library, no auth SDK, no map SDK, and **no connected backend** in this package.
+Routes live in `[App.jsx](./src/App.jsx)` (`/events`, `/events/:eventId`, `/map`, `/groups`, `/groups/:groupId`, `/profile`, `/profile/edit`, `/settings`). There is no global state library, no auth SDK, no map SDK, and **no connected backend** in this package.
 
 ### Implementation status
 
@@ -109,7 +109,7 @@ app/
 ├── README.md                  # this file
 └── src/
     ├── main.jsx               # React root, initTheme(), CSS import
-    ├── App.jsx                # tab state, data load, layout composition
+    ├── App.jsx                # routes, data load, layout composition
     ├── index.css              # Tailwind import, design tokens, breakpoints
     ├── components/            # presentational + feature UI
     │   ├── Header.jsx         # brand + universal search + account menu
@@ -133,7 +133,7 @@ app/
 
 | Surface                 | Controlling files                                                                                                            |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Which “page” is visible | `[App.jsx](./src/App.jsx)` `tab` state (`events)`                                                                            |
+| Which “page” is visible | URL via React Router in `[App.jsx](./src/App.jsx)` (`/` redirects to `/events`)                                                                            |
 | Nav destinations        | `[lib/nav.js](./src/lib/nav.js)` → `[Sidebar](./src/components/Sidebar.jsx)` + `[BottomNav](./src/components/BottomNav.jsx)` |
 | Events list / details   | `[events/*](./src/components/events/)` composed in `App`                                                                     |
 | Map tab                 | `[map/MapView.jsx](./src/components/map/MapView.jsx)`                                                                        |
@@ -166,7 +166,7 @@ app/
 | File                               | Exports / controls                                                    | Connects to                                                |
 | ---------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `[src/main.jsx](./src/main.jsx)`   | Bootstraps React; calls `initTheme()`                                 | `App`, `settings`, `index.css`                             |
-| `[src/App.jsx](./src/App.jsx)`     | Default export: app state + tab layout                                | All feature components + stub `getEvents` / `filterEvents` |
+| `[src/App.jsx](./src/App.jsx)`     | Default export: routes, app state, layout                             | All feature components + `getEvents` / `filterEvents`      |
 | `[src/index.css](./src/index.css)` | Tailwind `@theme` tokens, light/dark CSS variables, scrollbar helpers | Every component via utility classes                        |
 
 
@@ -242,9 +242,9 @@ All of the below is **UI structure only** unless noted. Nothing persists to or l
 1. `App` mounts → `useEffect` calls `getEvents()` → `setEvents(data)`.
 2. `filteredEvents = filterEvents(events, { query: searchQuery, filter: activeFilter })`.
 3. `EventList` receives already-filtered `events` plus `totalCount` for empty messaging.
-4. Selecting a card sets `selectedEventId`; `EventDetails` renders that object.
+4. Selecting a card navigates to `/events/:eventId`; `EventDetails` renders that object.
 
-**UI present:** master–detail layout, chips, clear filters, empty states, formatting, map CTA that only switches the `tab` to `'map'`.
+**UI present:** master–detail layout, chips, clear filters, empty states, formatting, map CTA that navigates to `/map`.
 
 **Not functional / not linked:** `getEvents()` returns `[]`. Sort label “Upcoming” is static text. The filters control button (sliders icon) has no handler. `onRsvp` is not passed from `App`, so RSVP does nothing.
 
@@ -264,8 +264,8 @@ Defined in `[EventList.jsx](./src/components/events/EventList.jsx)`.
 | User action           | Behavior                                                                        |
 | --------------------- | ------------------------------------------------------------------------------- |
 | Type                  | Local draft; dropdown of matching history + up to 6 events (`useDeferredValue`) |
-| Enter / history click | `onSearchSubmit` → set query, switch to Events, clear selection if query empty  |
-| Click event result    | `onSearchSelectEvent` → set query, select that event, Events tab                |
+| Enter / history click | `onSearchSubmit` → set query and open `/events`. A non-empty query keeps an event that is already open |
+| Click event result    | `onSearchSelectEvent` → set query, open `/events/:eventId`                       |
 | Clear                 | Clears draft; if committed query existed, submits `''`                          |
 
 
@@ -273,7 +273,7 @@ History persists via `[searchHistory.js](./src/lib/searchHistory.js)` in the bro
 
 ### Map
 
-`[MapView](./src/components/map/MapView.jsx)` is a placeholder. It does **not** receive events or coordinates and has **no map library**. Switching to the Map tab only shows static empty-state UI.
+`[MapView](./src/components/map/MapView.jsx)` is a placeholder. It does **not** receive events or coordinates and has **no map library**. Opening `/map` shows static empty-state UI.
 
 ### Groups
 
@@ -319,28 +319,36 @@ Described in the product README; **not implemented** here. Buttons that look lik
 
 ### Routing and composition
 
-There is no URL router. Navigation is React state:
+`main.jsx` wraps the app in `BrowserRouter`. `[App.jsx](./src/App.jsx)` maps paths to screens. `/` and any unknown path redirect to `/events`.
 
 ```text
-tab: 'events' | 'map' | 'groups' | 'settings' | 'profile'
+/events
+/events/:eventId
+/map
+/groups
+/groups/:groupId
+/profile
+/profile/edit
+/settings
 ```
 
 ```text
 main.jsx
-  └─ App
-       ├─ Sidebar / BottomNav  ← NAV_ITEMS
-       ├─ Header               ← SearchSuggest + ProfileMenu
-       └─ content by tab
-            ├─ events   → EventList + EventDetails
-            ├─ map      → MapView
-            ├─ groups   → GroupList + GroupDetail
-            ├─ settings → SettingsPage
-            └─ profile  → ProfilePage
+  └─ BrowserRouter
+       └─ App
+            ├─ Sidebar / BottomNav  ← NAV_ITEMS paths
+            ├─ Header               ← SearchSuggest + ProfileMenu
+            └─ route outlet
+                 ├─ /events, /events/:eventId → EventList + EventDetails
+                 ├─ /map                      → MapView
+                 ├─ /groups, /groups/:groupId → GroupList + GroupDetail
+                 ├─ /settings                 → SettingsPage
+                 └─ /profile, /profile/edit   → ProfilePage
 ```
 
 ### State management
 
-All primary UI state lives in `[App.jsx](./src/App.jsx)`: tab, search/filter for events, group query/filter/selection, selected event/group IDs, `events` array (always empty from the stub today), and `profile` (loaded from / written via `lib/profile.js`).
+Search, filters, the events list, and profile edits stay in `[App.jsx](./src/App.jsx)`. The open event and group come from the URL (`:eventId`, `:groupId`). Profile is loaded from and written via `lib/profile.js`.
 
 Settings, search history, and profile use **local component state** + **localStorage** only.
 

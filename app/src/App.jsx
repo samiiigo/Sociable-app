@@ -1,4 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from 'react-router'
 import { Sidebar } from './components/Sidebar'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
@@ -19,16 +30,39 @@ import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
 import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
 import { getProfile } from '@/lib/profile'
 
+function eventPath(id) {
+  return `/events/${encodeURIComponent(id)}`
+}
+
+function groupPath(id) {
+  return `/groups/${encodeURIComponent(id)}`
+}
+
 export default function App() {
-  const [tab, setTab] = useState('events')
-  // Shared universal search query — lives across the Events and Map tabs.
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Navigate to="/events" replace />} />
+        <Route path="events/:eventId?" element={<EventsRoute />} />
+        <Route path="map" element={<MapView />} />
+        <Route path="groups/:groupId?" element={<GroupsRoute />} />
+        <Route path="profile/edit?" element={<ProfileRoute />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/events" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
+function AppShell() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const eventMatch = useMatch('/events/:eventId')
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilters, setActiveFilters] = useState([])
   const [eventSort, setEventSort] = useState('upcoming')
   const [groupQuery, setGroupQuery] = useState('')
   const [groupFilter, setGroupFilter] = useState(null)
-  const [selectedGroupId, setSelectedGroupId] = useState(null)
-  const [selectedEventId, setSelectedEventId] = useState(null)
   const cacheSeed = useRef(undefined)
   if (cacheSeed.current === undefined) {
     const cache = readEventCache()
@@ -51,10 +85,6 @@ export default function App() {
   savedAtRef.current = savedAt
 
   const groups = []
-  const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null
-  const selectedFromList = events.find((event) => event.id === selectedEventId) ?? null
-  const selectedEvent =
-    selectedFromList && !isEventOver(selectedFromList, now) ? selectedFromList : null
 
   const refreshEvents = useCallback(() => {
     abortRef.current?.abort()
@@ -114,14 +144,6 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
 
-  useEffect(() => {
-    if (selectedEventId && selectedFromList && isEventOver(selectedFromList, now)) {
-      setSelectedEventId(null)
-    }
-  }, [now, selectedEventId, selectedFromList])
-
-  // One shared filtered dataset: the Events list and the Map are two views
-  // of the same results, so filtering happens here, not in either tab.
   const liveEvents = useMemo(
     () => events.filter((event) => !isEventOver(event, now)),
     [events, now],
@@ -145,23 +167,22 @@ export default function App() {
     setGroupFilter(null)
   }
 
-  /** Enter / history click: filter the events list (and switch to Events). */
+  /** Enter / history click: filter the events list and open Events. */
   function handleSearchSubmit(query) {
     setSearchQuery(query)
-    setTab('events')
-    if (!query) setSelectedEventId(null)
+    if (query && eventMatch) return
+    if (location.pathname !== '/events') navigate('/events')
   }
 
-  /** Dropdown event click: apply the query, open that event on the Events tab. */
+  /** Dropdown event click: apply the query and open that event. */
   function handleSearchSelectEvent(event, query) {
     setSearchQuery(query ?? '')
-    setSelectedEventId(event.id)
-    setTab('events')
+    navigate(eventPath(event.id))
   }
 
   return (
     <div className="relative flex h-dvh w-full min-w-[320px] overflow-hidden bg-[var(--color-bg)]">
-      <Sidebar active={tab} onSelect={setTab} />
+      <Sidebar />
 
       <Header
         searchQuery={searchQuery}
@@ -169,8 +190,8 @@ export default function App() {
         profile={profile}
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
-        onOpenProfile={() => setTab('profile')}
-        onOpenSettings={() => setTab('settings')}
+        onOpenProfile={() => navigate('/profile')}
+        onOpenSettings={() => navigate('/settings')}
       />
 
       {/*
@@ -189,68 +210,138 @@ export default function App() {
         ].join(' ')}
       >
         <div className="flex min-h-0 w-full min-w-0 flex-1 overflow-hidden">
-          {tab === 'events' ? (
-            <>
-              <EventList
-                events={filteredEvents}
-                totalCount={liveEvents.length}
-                searchQuery={searchQuery}
-                selectedId={selectedEventId}
-                onSelect={setSelectedEventId}
-                activeFilters={activeFilters}
-                onFilter={toggleFilter}
-                sort={eventSort}
-                onSort={setEventSort}
-                onClearFilters={clearEventFilters}
-                onExploreMap={() => setTab('map')}
-                fetchStatus={fetchStatus}
-                savedAt={savedAt}
-                loadError={loadError}
-                onRefresh={refreshEvents}
-                className={selectedEventId ? 'max-shell:hidden' : undefined}
-              />
-              <EventDetails
-                event={selectedEvent}
-                onExploreMap={() => setTab('map')}
-                onBack={() => setSelectedEventId(null)}
-                className={selectedEventId ? undefined : 'max-shell:hidden'}
-              />
-            </>
-          ) : null}
-
-          {tab === 'map' ? <MapView /> : null}
-
-          {tab === 'groups' ? (
-            <>
-              <GroupList
-                groups={groups}
-                query={groupQuery}
-                onQuery={setGroupQuery}
-                selectedId={selectedGroupId}
-                onSelect={setSelectedGroupId}
-                activeFilter={groupFilter}
-                onFilter={setGroupFilter}
-                onClearFilters={clearGroupFilters}
-                className={selectedGroupId ? 'max-shell:hidden' : undefined}
-              />
-              <GroupDetail
-                group={selectedGroup}
-                onExploreMap={() => setTab('map')}
-                onBack={() => setSelectedGroupId(null)}
-                className={selectedGroupId ? undefined : 'max-shell:hidden'}
-              />
-            </>
-          ) : null}
-
-          {tab === 'settings' ? <SettingsPage /> : null}
-
-          {tab === 'profile' ? (
-            <ProfilePage initialProfile={profile} onProfileChange={setProfile} />
-          ) : null}
+          <Outlet
+            context={{
+              events,
+              filteredEvents,
+              liveEvents,
+              searchQuery,
+              activeFilters,
+              eventSort,
+              setEventSort,
+              toggleFilter,
+              clearEventFilters,
+              fetchStatus,
+              savedAt,
+              loadError,
+              refreshEvents,
+              now,
+              groups,
+              groupQuery,
+              setGroupQuery,
+              groupFilter,
+              setGroupFilter,
+              clearGroupFilters,
+              profile,
+              setProfile,
+            }}
+          />
         </div>
       </div>
 
-      <BottomNav active={tab} onSelect={setTab} />
+      <BottomNav />
     </div>
   )
+}
+
+function EventsRoute() {
+  const {
+    events,
+    filteredEvents,
+    liveEvents,
+    searchQuery,
+    activeFilters,
+    eventSort,
+    setEventSort,
+    toggleFilter,
+    clearEventFilters,
+    fetchStatus,
+    savedAt,
+    loadError,
+    refreshEvents,
+    now,
+  } = useOutletContext()
+  const { eventId } = useParams()
+  const navigate = useNavigate()
+  const selectedId = eventId ?? null
+  const selectedFromList = events.find((event) => event.id === selectedId) ?? null
+  const selectedEvent =
+    selectedFromList && !isEventOver(selectedFromList, now) ? selectedFromList : null
+
+  useEffect(() => {
+    if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
+      navigate('/events', { replace: true })
+    }
+  }, [navigate, now, selectedFromList, selectedId])
+
+  return (
+    <>
+      <EventList
+        events={filteredEvents}
+        totalCount={liveEvents.length}
+        searchQuery={searchQuery}
+        selectedId={selectedId}
+        onSelect={(id) => navigate(eventPath(id))}
+        activeFilters={activeFilters}
+        onFilter={toggleFilter}
+        sort={eventSort}
+        onSort={setEventSort}
+        onClearFilters={clearEventFilters}
+        onExploreMap={() => navigate('/map')}
+        fetchStatus={fetchStatus}
+        savedAt={savedAt}
+        loadError={loadError}
+        onRefresh={refreshEvents}
+        className={selectedId ? 'max-shell:hidden' : undefined}
+      />
+      <EventDetails
+        event={selectedEvent}
+        onExploreMap={() => navigate('/map')}
+        onBack={() => navigate('/events')}
+        className={selectedId ? undefined : 'max-shell:hidden'}
+      />
+    </>
+  )
+}
+
+function GroupsRoute() {
+  const {
+    groups,
+    groupQuery,
+    setGroupQuery,
+    groupFilter,
+    setGroupFilter,
+    clearGroupFilters,
+  } = useOutletContext()
+  const { groupId } = useParams()
+  const navigate = useNavigate()
+  const selectedId = groupId ?? null
+  const selectedGroup = groups.find((group) => group.id === selectedId) ?? null
+
+  return (
+    <>
+      <GroupList
+        groups={groups}
+        query={groupQuery}
+        onQuery={setGroupQuery}
+        selectedId={selectedId}
+        onSelect={(id) => navigate(groupPath(id))}
+        activeFilter={groupFilter}
+        onFilter={setGroupFilter}
+        onClearFilters={clearGroupFilters}
+        className={selectedId ? 'max-shell:hidden' : undefined}
+      />
+      <GroupDetail
+        group={selectedGroup}
+        onExploreMap={() => navigate('/map')}
+        onBack={() => navigate('/groups')}
+        className={selectedId ? undefined : 'max-shell:hidden'}
+      />
+    </>
+  )
+}
+
+function ProfileRoute() {
+  const { profile, setProfile } = useOutletContext()
+  return <ProfilePage initialProfile={profile} onProfileChange={setProfile} />
 }
