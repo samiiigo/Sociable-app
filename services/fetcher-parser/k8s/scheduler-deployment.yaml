@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scheduler
+spec:
+  replicas: 1          # never scale this up: each replica enqueues every job
+  strategy:
+    type: Recreate     # never run two at once during a rollout
+  selector:
+    matchLabels:
+      app: scheduler
+  template:
+    metadata:
+      labels:
+        app: scheduler
+    spec:
+      containers:
+        - name: scheduler
+          image: your-registry/event-scraper-scheduler:latest
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          env:
+            - name: SCHEDULER_RABBITMQ_URL
+              value: "amqp://guest:guest@rabbitmq:5672/"
+            - name: SCHEDULER_SOURCES_PATH
+              value: "/config/sources.yaml"
+          volumeMounts:
+            - name: sources
+              mountPath: /config
+      volumes:
+        - name: sources
+          configMap:
+            name: scheduler-sources

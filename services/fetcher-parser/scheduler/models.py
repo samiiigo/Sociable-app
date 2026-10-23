@@ -13,6 +13,24 @@ class Source(BaseModel):
     wait_for_selector: str | None = None
     enabled: bool = True
 
+    # "detail":  each url in `urls` is fetched directly.
+    # "listing": each url is a page to discover links from, using
+    #            link_selector (+ optional pagination).
+    mode: str = "detail"  # "detail" | "listing"
+    link_selector: str | None = None
+    next_page_selector: str | None = None
+    scroll_container_selector: str | None = None
+    max_pages: int = 1
+    max_links: int | None = None
+
+    @model_validator(mode="after")
+    def listing_requires_selector(self):
+        if self.mode == "listing" and not self.link_selector:
+            raise ValueError(
+                f"source '{self.id}': mode 'listing' requires link_selector"
+            )
+        return self
+
 
 class SourcesFile(BaseModel):
     sources: list[Source]

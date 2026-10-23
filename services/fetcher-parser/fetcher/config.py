@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     rabbitmq_url: str = "amqp://guest:guest@rabbitmq:5672/"
     fetch_queue: str = "fetch.requests"
     result_queue: str = "fetch.results"
+    discovery_queue: str = "fetch.discoveries"
     dead_letter_queue: str = "fetch.dead_letter"
     prefetch_count: int = 4  #concurrent jobs per pod
 

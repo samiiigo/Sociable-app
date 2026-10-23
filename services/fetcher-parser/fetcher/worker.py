@@ -2,9 +2,25 @@
 Worker entrypoint. Each pod runs this; K8s/KEDA scales pod count based
 on fetch.requests queue depth (see k8s/keda-scaledobject.yaml).
 
-Job in  (fetch.requests):  {"job_id", "url", "render": bool, "wait_for_selector"?}
-Job out (fetch.results):   {"job_id", "url", "final_url", "status_code",
-                             "storage_key", "fetch_method", "fetch_time_ms"}
+Two job modes, set by "mode" in the payload:
+
+  mode="fetch" (default): fetch one URL, store its HTML, publish a result.
+    in  (fetch.requests):  {"job_id", "source_id"?, "url", "mode"?,
+                             "render"?, "wait_for_selector"?}
+    out (fetch.results):   {"job_id", "source_id", "url", "final_url",
+                             "status_code", "storage_key",
+                             "fetch_method", "fetch_time_ms"}
+
+  mode="discover": load a listing page, extract links matching
+  link_selector (optionally paging via click or scroll), publish a
+  fetch.discoveries summary, and enqueue a mode="fetch" job per link.
+    in  (fetch.requests):  {..., "mode": "discover", "link_selector",
+                             "next_page_selector"?,
+                             "scroll_container_selector"?, "max_pages"?,
+                             "max_links"?}
+    out (fetch.discoveries): {"job_id", "source_id", "listing_url",
+                               "links_found", "pages_visited"}
+
 Failures after retries go to fetch.dead_letter with the error attached.
 """
 from __future__ import annotations
@@ -19,7 +35,13 @@ import structlog
 from pydantic import BaseModel, HttpUrl
 
 from fetcher.config import settings
-from fetcher.fetch_strategies import BrowserPool, fetch_static, robots_cache
+from fetcher.fetch_strategies import (
+    BrowserPool,
+    DiscoverResult,
+    discover_links,
+    fetch_static,
+    robots_cache,
+)
 from fetcher.storage import close_storage_client, store_html
 
 log = structlog.get_logger()
@@ -27,9 +49,17 @@ log = structlog.get_logger()
 
 class FetchJob(BaseModel):
     job_id: str
+    source_id: str | None = None
     url: HttpUrl
+    mode: str = "fetch"  # "fetch" | "discover"
     render: bool = False
     wait_for_selector: str | None = None
+    # discover-only:
+    link_selector: str | None = None
+    next_page_selector: str | None = None
+    scroll_container_selector: str | None = None
+    max_pages: int = 1
+    max_links: int | None = None
 
 
 class Worker:
@@ -49,6 +79,7 @@ class Worker:
 
         await self.channel.declare_queue(settings.fetch_queue, durable=True)
         await self.channel.declare_queue(settings.result_queue, durable=True)
+        await self.channel.declare_queue(settings.discovery_queue, durable=True)
         await self.channel.declare_queue(settings.dead_letter_queue, durable=True)
 
         queue = await self.channel.get_queue(settings.fetch_queue)
@@ -72,12 +103,44 @@ class Worker:
                 await message.reject(requeue=False)
                 return
 
-            log.info("job_received", job_id=job.job_id, url=str(job.url), render=job.render)
+            log.info(
+                "job_received",
+                job_id=job.job_id,
+                url=str(job.url),
+                mode=job.mode,
+                render=job.render,
+            )
 
             try:
                 allowed = await robots_cache.is_allowed(str(job.url), self.http_client)
                 if not allowed:
                     await self._publish_dead_letter(job, "blocked_by_robots_txt")
+                    return
+
+                if job.mode == "discover":
+                    if not job.link_selector:
+                        await self._publish_dead_letter(
+                            job, "discover job missing link_selector"
+                        )
+                        return
+                    result = await discover_links(
+                        self.browser_pool,
+                        str(job.url),
+                        link_selector=job.link_selector,
+                        next_page_selector=job.next_page_selector,
+                        scroll_container_selector=job.scroll_container_selector,
+                        max_pages=job.max_pages,
+                        max_links=job.max_links,
+                    )
+                    await self._publish_discovery(job, result)
+                    for link in result.links:
+                        await self._enqueue_detail_job(job, link)
+                    log.info(
+                        "discovery_completed",
+                        job_id=job.job_id,
+                        found=len(result.links),
+                        pages=result.pages_visited,
+                    )
                     return
 
                 if job.render:
@@ -105,6 +168,7 @@ class Worker:
     async def _publish_result(self, job: FetchJob, result, storage_key: str):
         payload = {
             "job_id": job.job_id,
+            "source_id": job.source_id,
             "url": str(job.url),
             "final_url": result.final_url,
             "status_code": result.status_code,
@@ -121,8 +185,45 @@ class Worker:
             routing_key=settings.result_queue,
         )
 
+    async def _publish_discovery(self, job: FetchJob, result: DiscoverResult):
+        payload = {
+            "job_id": job.job_id,
+            "source_id": job.source_id,
+            "listing_url": result.listing_url,
+            "links_found": len(result.links),
+            "pages_visited": result.pages_visited,
+        }
+        await self.channel.default_exchange.publish(
+            aio_pika.Message(
+                body=json.dumps(payload).encode(),
+                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            ),
+            routing_key=settings.discovery_queue,
+        )
+
+    async def _enqueue_detail_job(self, parent: FetchJob, url: str):
+        child = {
+            "job_id": f"{parent.job_id}-{uuid.uuid4().hex[:8]}",
+            "source_id": parent.source_id,
+            "url": url,
+            "mode": "fetch",
+            "render": parent.render,  # detail pages usually need the same rendering as the listing
+        }
+        await self.channel.default_exchange.publish(
+            aio_pika.Message(
+                body=json.dumps(child).encode(),
+                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            ),
+            routing_key=settings.fetch_queue,
+        )
+
     async def _publish_dead_letter(self, job: FetchJob, error: str):
-        payload = {"job_id": job.job_id, "url": str(job.url), "error": error}
+        payload = {
+            "job_id": job.job_id,
+            "source_id": job.source_id,
+            "url": str(job.url),
+            "error": error,
+        }
         await self.channel.default_exchange.publish(
             aio_pika.Message(
                 body=json.dumps(payload).encode(),

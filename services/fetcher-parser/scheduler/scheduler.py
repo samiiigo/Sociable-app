@@ -75,10 +75,17 @@ class Scheduler:
                 "job_id": f"{source.id}-{uuid.uuid4().hex[:8]}",
                 "source_id": source.id,
                 "url": str(url),
+                "mode": "discover" if source.mode == "listing" else "fetch",
                 "render": source.render,
             }
             if source.wait_for_selector:
                 payload["wait_for_selector"] = source.wait_for_selector
+            if source.mode == "listing":
+                payload["link_selector"] = source.link_selector
+                payload["next_page_selector"] = source.next_page_selector
+                payload["scroll_container_selector"] = source.scroll_container_selector
+                payload["max_pages"] = source.max_pages
+                payload["max_links"] = source.max_links
             await self.channel.default_exchange.publish(
                 aio_pika.Message(
                     body=json.dumps(payload).encode(),
@@ -91,6 +98,7 @@ class Scheduler:
                 source=source.id,
                 job_id=payload["job_id"],
                 url=payload["url"],
+                mode=payload["mode"],
             )
 
 
