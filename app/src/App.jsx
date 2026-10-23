@@ -9,6 +9,7 @@ import {
   useNavigate,
   useOutletContext,
   useParams,
+  useSearchParams,
 } from 'react-router'
 import { Sidebar } from './components/Sidebar'
 import { BottomNav } from './components/BottomNav'
@@ -38,17 +39,31 @@ function groupPath(id) {
   return `/groups/${encodeURIComponent(id)}`
 }
 
+/** Keep a non-empty search on the path as `?search=`. */
+function withSearch(path, search) {
+  const value = typeof search === 'string' ? search : ''
+  if (!value.trim()) return path
+  const params = new URLSearchParams()
+  params.set('search', value)
+  return `${path}?${params.toString()}`
+}
+
+function RedirectToEvents() {
+  const [params] = useSearchParams()
+  return <Navigate to={withSearch('/events', params.get('search') ?? '')} replace />
+}
+
 export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/events" replace />} />
+        <Route index element={<RedirectToEvents />} />
         <Route path="events/:eventId?" element={<EventsRoute />} />
         <Route path="map" element={<MapView />} />
         <Route path="groups/:groupId?" element={<GroupsRoute />} />
         <Route path="profile/edit?" element={<ProfileRoute />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/events" replace />} />
+        <Route path="*" element={<RedirectToEvents />} />
       </Route>
     </Routes>
   )
@@ -57,11 +72,17 @@ export default function App() {
 function AppShell() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const eventMatch = useMatch('/events/:eventId')
-  const [searchQuery, setSearchQuery] = useState('')
+  const onEvents =
+    location.pathname === '/events' || location.pathname.startsWith('/events/')
+  const onGroups =
+    location.pathname === '/groups' || location.pathname.startsWith('/groups/')
+  const urlSearch = searchParams.get('search') ?? ''
+  const searchQuery = onEvents ? urlSearch : ''
+  const groupQuery = onGroups ? urlSearch : ''
   const [activeFilters, setActiveFilters] = useState([])
   const [eventSort, setEventSort] = useState('upcoming')
-  const [groupQuery, setGroupQuery] = useState('')
   const [groupFilter, setGroupFilter] = useState(null)
   const cacheSeed = useRef(undefined)
   if (cacheSeed.current === undefined) {
@@ -157,27 +178,41 @@ function AppShell() {
     setActiveFilters((current) => toggleEventFilter(current, label))
   }
 
+  function writeSearch(search, { replace = false } = {}) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (search && search.trim()) next.set('search', search)
+        else next.delete('search')
+        return next
+      },
+      { replace },
+    )
+  }
+
   function clearEventFilters() {
-    setSearchQuery('')
     setActiveFilters([])
+    writeSearch('')
   }
 
   function clearGroupFilters() {
-    setGroupQuery('')
     setGroupFilter(null)
+    writeSearch('', { replace: true })
   }
 
   /** Enter / history click: filter the events list and open Events. */
   function handleSearchSubmit(query) {
-    setSearchQuery(query)
-    if (query && eventMatch) return
-    if (location.pathname !== '/events') navigate('/events')
+    const value = query.trim()
+    const eventId = value && eventMatch?.params.eventId
+    const path = eventId ? eventPath(eventId) : '/events'
+    const target = withSearch(path, value)
+    const currentSearch = new URLSearchParams(location.search).get('search') ?? ''
+    if (location.pathname !== path || currentSearch !== value) navigate(target)
   }
 
   /** Dropdown event click: apply the query and open that event. */
   function handleSearchSelectEvent(event, query) {
-    setSearchQuery(query ?? '')
-    navigate(eventPath(event.id))
+    navigate(withSearch(eventPath(event.id), query ?? ''))
   }
 
   return (
@@ -228,7 +263,7 @@ function AppShell() {
               now,
               groups,
               groupQuery,
-              setGroupQuery,
+              setGroupQuery: (query) => writeSearch(query, { replace: true }),
               groupFilter,
               setGroupFilter,
               clearGroupFilters,
@@ -270,9 +305,9 @@ function EventsRoute() {
 
   useEffect(() => {
     if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
-      navigate('/events', { replace: true })
+      navigate(withSearch('/events', searchQuery), { replace: true })
     }
-  }, [navigate, now, selectedFromList, selectedId])
+  }, [navigate, now, searchQuery, selectedFromList, selectedId])
 
   return (
     <>
@@ -281,7 +316,7 @@ function EventsRoute() {
         totalCount={liveEvents.length}
         searchQuery={searchQuery}
         selectedId={selectedId}
-        onSelect={(id) => navigate(eventPath(id))}
+        onSelect={(id) => navigate(withSearch(eventPath(id), searchQuery))}
         activeFilters={activeFilters}
         onFilter={toggleFilter}
         sort={eventSort}
@@ -297,7 +332,7 @@ function EventsRoute() {
       <EventDetails
         event={selectedEvent}
         onExploreMap={() => navigate('/map')}
-        onBack={() => navigate('/events')}
+        onBack={() => navigate(withSearch('/events', searchQuery))}
         className={selectedId ? undefined : 'max-shell:hidden'}
       />
     </>
@@ -325,7 +360,7 @@ function GroupsRoute() {
         query={groupQuery}
         onQuery={setGroupQuery}
         selectedId={selectedId}
-        onSelect={(id) => navigate(groupPath(id))}
+        onSelect={(id) => navigate(withSearch(groupPath(id), groupQuery))}
         activeFilter={groupFilter}
         onFilter={setGroupFilter}
         onClearFilters={clearGroupFilters}
@@ -334,7 +369,7 @@ function GroupsRoute() {
       <GroupDetail
         group={selectedGroup}
         onExploreMap={() => navigate('/map')}
-        onBack={() => navigate('/groups')}
+        onBack={() => navigate(withSearch('/groups', groupQuery))}
         className={selectedId ? undefined : 'max-shell:hidden'}
       />
     </>

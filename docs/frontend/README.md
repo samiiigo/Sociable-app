@@ -264,8 +264,8 @@ Defined in `[EventList.jsx](./src/components/events/EventList.jsx)`.
 | User action           | Behavior                                                                        |
 | --------------------- | ------------------------------------------------------------------------------- |
 | Type                  | Local draft; dropdown of matching history + up to 6 events (`useDeferredValue`) |
-| Enter / history click | `onSearchSubmit` → set query and open `/events`. A non-empty query keeps an event that is already open |
-| Click event result    | `onSearchSelectEvent` → set query, open `/events/:eventId`                       |
+| Enter / history click | `onSearchSubmit` → open `/events?search=...`. A non-empty query keeps an event that is already open |
+| Click event result    | `onSearchSelectEvent` → open `/events/:eventId?search=...`                       |
 | Clear                 | Clears draft; if committed query existed, submits `''`                          |
 
 
@@ -348,7 +348,7 @@ main.jsx
 
 ### State management
 
-Search, filters, the events list, and profile edits stay in `[App.jsx](./src/App.jsx)`. The open event and group come from the URL (`:eventId`, `:groupId`). Profile is loaded from and written via `lib/profile.js`.
+Filters, the events list, and profile edits stay in `[App.jsx](./src/App.jsx)`. The open event, open group, and search text come from the URL (`:eventId`, `:groupId`, `?search=`). Profile is loaded from and written via `lib/profile.js`.
 
 Settings, search history, and profile use **local component state** + **localStorage** only.
 
