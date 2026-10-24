@@ -4,6 +4,9 @@ import com.sociable.dto.UpdateProfileRequest;
 import com.sociable.model.Profile;
 import com.sociable.service.ProfileService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,6 +19,13 @@ import java.util.UUID;
 public class ProfileController {
 
     private final ProfileService profileService;
+
+    @GetMapping
+    public Page<Profile> getProfiles(
+            @RequestParam(required = false) String username,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return profileService.getProfiles(username, pageable);
+    }
 
     @GetMapping("/{id}")
     public ResponseEntity<Profile> getProfile(@PathVariable UUID id) {
