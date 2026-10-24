@@ -381,7 +381,8 @@ function GroupsRoute() {
   )
 }
 
-function ProfileRoute() {
-  const { profile, setProfile } = useOutletContext()
-  return <ProfilePage initialProfile={profile} onProfileChange={setProfile} />
-}
+  function ProfileRoute() {
+    const { profile, setProfile } = useOutletContext()
+    return <ProfilePage initialProfile={profile} onProfileChange={setProfile} />
+  }
+
