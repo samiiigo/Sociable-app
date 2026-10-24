@@ -1,6 +1,5 @@
 import { SlidersHorizontal, Users } from 'lucide-react'
 import { EmptyState } from '../EmptyState'
-import { SearchField } from '../SearchField'
 import { matchesQuery } from '@/lib/format'
 
 const FILTERS = ['Nearby', 'Creative', 'Tech', 'Social', 'Wellness']
@@ -9,7 +8,6 @@ const FILTERS = ['Nearby', 'Creative', 'Tech', 'Social', 'Wellness']
 export function GroupList({
   groups = [],
   query,
-  onQuery,
   selectedId,
   onSelect,
   activeFilter,
@@ -40,14 +38,6 @@ export function GroupList({
         <h1 className="font-serif text-[26px] leading-8 tracking-[-0.7px] text-[var(--color-text)] sm:text-[32px] sm:leading-10 sm:tracking-[-0.8px]">
           Groups
         </h1>
-
-        <SearchField
-          className="mt-1"
-          value={query}
-          onChange={onQuery}
-          placeholder="Search name, interest, vibe..."
-          shortcut="/"
-        />
 
         <div className="no-scrollbar min-w-0 overflow-x-auto">
           <div className="flex w-max items-center gap-2">
