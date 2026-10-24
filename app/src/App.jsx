@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Navigate,
   Outlet,
@@ -209,6 +208,11 @@ function AppShell() {
     if (location.pathname !== path || currentSearch !== value) navigate(target)
   }
 
+  /**
+   * Enter / history click. The query stays on the section you are in:
+   * groups → `/groups?search=`, events → `/events?search=`.
+   * Map search is not implemented, so a search from the map opens Events.
+   */
   function handleSearchSubmit(query) {
     const value = query.trim()
     if (onGroups) {
@@ -220,6 +224,7 @@ function AppShell() {
     openSearch(eventId ? eventPath(eventId) : '/events', value)
   }
 
+  /** Dropdown event click: apply the query and open that event. */
   function handleSearchSelectEvent(event, query) {
     navigate(withSearch(eventPath(event.id), query ?? ''))
   }
