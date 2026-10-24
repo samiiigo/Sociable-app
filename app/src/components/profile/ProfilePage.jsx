@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useMatch, useNavigate } from 'react-router'
 import { Check, Pencil } from 'lucide-react'
 import {
   formatJoinedMonth,
@@ -89,12 +90,13 @@ function ProfileView({ profile, saved }) {
 }
 
 /**
- * Profile page with view and edit modes.
+ * Profile page with view (`/profile`) and edit (`/profile/edit`) modes.
  * Edits are validated client-side and stored locally until a backend is wired.
  */
 export function ProfilePage({ initialProfile, onProfileChange } = {}) {
+  const navigate = useNavigate()
+  const editing = Boolean(useMatch('/profile/edit'))
   const [profile, setProfile] = useState(() => initialProfile ?? getProfile())
-  const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
@@ -107,13 +109,13 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
     const savedProfile = saveProfile(nextProfile)
     setProfile(savedProfile)
     onProfileChange?.(savedProfile)
-    setEditing(false)
     setSaved(true)
+    navigate('/profile', { replace: true })
   }
 
   function startEditing() {
-    setEditing(true)
     setSaved(false)
+    navigate('/profile/edit')
   }
 
   return (
@@ -149,7 +151,7 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
           <ProfileEditForm
             profile={profile}
             onSave={handleSave}
-            onCancel={() => setEditing(false)}
+            onCancel={() => navigate('/profile', { replace: true })}
           />
         ) : (
           <ProfileView profile={profile} saved={saved} />

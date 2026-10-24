@@ -8,6 +8,7 @@ import { ProfileMenu } from './ProfileMenu'
 export function Header({
   searchQuery,
   events = [],
+  placeholder = 'Search events...',
   profile = null,
   onSearchSubmit,
   onSearchSelectEvent,
@@ -26,7 +27,7 @@ export function Header({
           events={events}
           onSubmit={onSearchSubmit}
           onSelectEvent={onSearchSelectEvent}
-          placeholder="Search events..."
+          placeholder={placeholder}
         />
       </div>
 
