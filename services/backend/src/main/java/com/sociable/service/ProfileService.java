@@ -8,6 +8,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class ProfileService {
 
     private final ProfileRepository profileRepository;
+    private final SupabaseStorageService storageService;
 
     public Optional<Profile> getProfile(UUID id) {
         return profileRepository.findById(id);
@@ -40,5 +42,16 @@ public class ProfileService {
         } catch (DataIntegrityViolationException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
         }
+    }
+
+    @Transactional
+    public Profile updateAvatar(UUID id, MultipartFile file) {
+        Profile profile = profileRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Profile not found"));
+
+        String avatarUrl = storageService.uploadAvatar(id, file);
+        profile.setAvatarUrl(avatarUrl);
+        return profileRepository.save(profile);
     }
 }

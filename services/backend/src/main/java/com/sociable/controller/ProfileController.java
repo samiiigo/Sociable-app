@@ -6,6 +6,7 @@ import com.sociable.service.ProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -28,6 +29,14 @@ public class ProfileController {
             @PathVariable UUID id,
             @RequestBody UpdateProfileRequest request) {
         Profile updated = profileService.updateProfile(id, request);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/{id}/avatar")
+    public ResponseEntity<Profile> uploadAvatar(
+            @PathVariable UUID id,
+            @RequestParam("file") MultipartFile file) {
+        Profile updated = profileService.updateAvatar(id, file);
         return ResponseEntity.ok(updated);
     }
 }

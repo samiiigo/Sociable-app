@@ -10,6 +10,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
@@ -24,6 +26,9 @@ class ProfileServiceTest {
 
     @Mock
     private ProfileRepository profileRepository;
+
+    @Mock
+    private SupabaseStorageService storageService;
 
     @InjectMocks
     private ProfileService profileService;
@@ -116,5 +121,40 @@ class ProfileServiceTest {
                 profile.getId(), new UpdateProfileRequest("taken_username", null, null, null, null)))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(409));
+    }
+
+    // updateAvatar
+
+    @Test
+    void updateAvatar_savesUrlAndReturnsProfile() {
+        Profile profile = sampleProfile();
+        MultipartFile file = new MockMultipartFile(
+                "file", "pic.png", "image/png", "image-bytes".getBytes());
+        String uploadedUrl = "http://localhost:54321/storage/v1/object/public/avatars/"
+                + profile.getId() + "/pic.png";
+
+        when(profileRepository.findById(profile.getId())).thenReturn(Optional.of(profile));
+        when(storageService.uploadAvatar(profile.getId(), file)).thenReturn(uploadedUrl);
+        when(profileRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Profile result = profileService.updateAvatar(profile.getId(), file);
+
+        assertThat(result.getAvatarUrl()).isEqualTo(uploadedUrl);
+        verify(storageService).uploadAvatar(profile.getId(), file);
+        verify(profileRepository).save(profile);
+    }
+
+    @Test
+    void updateAvatar_throws404_whenProfileNotFound() {
+        UUID id = UUID.randomUUID();
+        MultipartFile file = new MockMultipartFile(
+                "file", "pic.png", "image/png", "image-bytes".getBytes());
+        when(profileRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> profileService.updateAvatar(id, file))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(404));
+
+        verify(storageService, never()).uploadAvatar(any(), any());
     }
 }

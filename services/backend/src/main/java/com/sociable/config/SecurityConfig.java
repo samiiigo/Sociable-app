@@ -123,6 +123,11 @@ public class SecurityConfig {
                     "/api/profiles/*"
                 ).authenticated()
 
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/profiles/*/avatar"
+                ).authenticated()
+
                 .anyRequest().denyAll()
             )
             .exceptionHandling(errors -> errors

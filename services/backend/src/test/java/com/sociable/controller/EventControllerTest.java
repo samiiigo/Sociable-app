@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -114,6 +115,7 @@ class EventControllerTest {
         when(eventService.createEvent(any())).thenReturn(sampleEvent());
 
         mockMvc.perform(post("/api/events")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -127,6 +129,7 @@ class EventControllerTest {
     @Test
     void createEvent_returns400_whenTitleIsMissing() throws Exception {
         mockMvc.perform(post("/api/events")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -141,6 +144,7 @@ class EventControllerTest {
     @Test
     void createEvent_returns400_whenStartTimeIsMissing() throws Exception {
         mockMvc.perform(post("/api/events")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -155,6 +159,7 @@ class EventControllerTest {
     @Test
     void createEvent_returns400_whenBodyIsMalformed() throws Exception {
         mockMvc.perform(post("/api/events")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{broken"))
                 .andExpect(status().isBadRequest())
