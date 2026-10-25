@@ -2,6 +2,7 @@ package com.sociable.controller;
 
 import com.sociable.config.SecurityConfig;
 import com.sociable.model.Event;
+import com.sociable.service.AuthService;
 import com.sociable.service.EventService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataRetrievalFailureException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -34,6 +38,9 @@ class EventControllerTest {
     @MockBean
     private EventService eventService;
 
+    @MockBean
+    private AuthService authService;
+
     private Event sampleEvent() {
         return Event.builder()
                 .id(UUID.randomUUID())
@@ -46,25 +53,30 @@ class EventControllerTest {
 
     @Test
     void getEvents_returns200WithEvents() throws Exception {
-        when(eventService.getAllEvents()).thenReturn(List.of(sampleEvent()));
+        Page<Event> page = new PageImpl<>(List.of(sampleEvent()));
+        when(eventService.getEvents(any(), any(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/api/events"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test
-    void getEvents_returns200WithEmptyList_whenNoEventsExist() throws Exception {
-        when(eventService.getAllEvents()).thenReturn(List.of());
+    void getEvents_returns200WithEmptyPage_whenNoEventsExist() throws Exception {
+        Page<Event> page = new PageImpl<>(List.of());
+        when(eventService.getEvents(any(), any(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/api/events"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test
     void getEvents_returns503_whenDatabaseFails() throws Exception {
-        when(eventService.getAllEvents()).thenThrow(new DataRetrievalFailureException("DB error"));
+        when(eventService.getEvents(any(), any(), any(Pageable.class)))
+                .thenThrow(new DataRetrievalFailureException("DB error"));
 
         mockMvc.perform(get("/api/events"))
                 .andExpect(status().isServiceUnavailable())
@@ -73,7 +85,8 @@ class EventControllerTest {
 
     @Test
     void getEvents_returns503_whenDatabaseConnectionFails() throws Exception {
-        when(eventService.getAllEvents()).thenThrow(new CannotCreateTransactionException("Connection refused"));
+        when(eventService.getEvents(any(), any(), any(Pageable.class)))
+                .thenThrow(new CannotCreateTransactionException("Connection refused"));
 
         mockMvc.perform(get("/api/events"))
                 .andExpect(status().isServiceUnavailable())

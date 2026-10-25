@@ -115,6 +115,7 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     HttpMethod.GET,
+                    "/api/profiles",
                     "/api/profiles/*"
                 ).authenticated()
 
