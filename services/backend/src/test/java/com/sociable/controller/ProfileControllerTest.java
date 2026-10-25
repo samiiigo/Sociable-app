@@ -3,12 +3,16 @@ package com.sociable.controller;
 import com.sociable.config.SecurityConfig;
 import com.sociable.model.AuthSession;
 import com.sociable.model.Profile;
+import com.sociable.service.AuthService;
 import com.sociable.service.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -40,6 +44,9 @@ class ProfileControllerTest {
     @MockBean
     private ProfileService profileService;
 
+    @MockBean
+    private AuthService authService;
+
     private static final UUID TEST_USER_ID = UUID.randomUUID();
 
     private Profile sampleProfile() {
@@ -70,6 +77,27 @@ class ProfileControllerTest {
                 "fake-refresh-token",
                 Instant.now().plusSeconds(3600)
         );
+    }
+
+    // GET /api/profiles (list)
+
+    @Test
+    void getProfiles_returns200WithPage() throws Exception {
+        Page<Profile> page = new PageImpl<>(List.of(sampleProfile()));
+        when(profileService.getProfiles(any(), any(Pageable.class))).thenReturn(page);
+
+        mockMvc.perform(get("/api/profiles")
+                        .sessionAttr(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, mockSecurityContext())
+                        .sessionAttr(AuthSession.class.getName(), mockAuthSession()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void getProfiles_returns401_whenNotAuthenticated() throws Exception {
+        mockMvc.perform(get("/api/profiles"))
+                .andExpect(status().isUnauthorized());
     }
 
     // GET /api/profiles/{id}
