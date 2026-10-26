@@ -29,6 +29,33 @@ function apiEvent(overrides = {}) {
   }
 }
 
+function normalizedDefaults(overrides = {}) {
+  return {
+    id: null,
+    title: '',
+    description: null,
+    category: null,
+    host: null,
+    starts_at: null,
+    ends_at: null,
+    event_date: null,
+    venue: null,
+    city: null,
+    location: null,
+    latitude: null,
+    longitude: null,
+    image_url: null,
+    source_link: null,
+    attendee_count: null,
+    attendees: [],
+    tags: [],
+    external_source_id: null,
+    created_at: null,
+    updated_at: null,
+    ...overrides,
+  }
+}
+
 const normalizedKickoff = {
   id: '11111111-1111-1111-1111-111111111111',
   title: 'TXSTHack Kickoff',
@@ -59,6 +86,17 @@ function jsonResponse(body, status = 200) {
     status,
     json: async () => body,
     text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+  }
+}
+
+function invalidJsonResponse() {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => {
+      throw new SyntaxError('Unexpected token')
+    },
+    text: async () => 'not json',
   }
 }
 
@@ -99,17 +137,55 @@ describe('getEvents', () => {
     )
 
     const [event] = await getEvents()
-    expect(event).toMatchObject({
-      id: 'event-2',
-      title: 'Workshop',
-      starts_at: START,
-      ends_at: END,
-      event_date: '2099-06-01',
-      attendees: [{ name: 'Ava' }],
-      attendee_count: 1,
-      tags: ['Tech'],
-      location: null,
-    })
+    expect(event).toEqual(
+      normalizedDefaults({
+        id: 'event-2',
+        title: 'Workshop',
+        starts_at: START,
+        ends_at: END,
+        event_date: '2099-06-01',
+        attendees: [{ name: 'Ava' }],
+        attendee_count: 1,
+        tags: ['Tech'],
+      }),
+    )
+  })
+
+  it('fills defaults when fields are missing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse([{ id: 'sparse-id' }])),
+    )
+
+    await expect(getEvents()).resolves.toEqual([
+      normalizedDefaults({ id: 'sparse-id' }),
+    ])
+  })
+
+  it('builds location from venue and city when those fields are the only place data', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          { id: 'venue-only', venue: 'The Porch' },
+          { id: 'city-only', city: 'San Marcos' },
+          { id: 'both', venue: 'The Porch', city: 'San Marcos' },
+        ]),
+      ),
+    )
+
+    const events = await getEvents()
+    expect(events.map((event) => event.location)).toEqual([
+      'The Porch',
+      'San Marcos',
+      'The Porch · San Marcos',
+    ])
+  })
+
+  it('returns an empty list when the API has no events', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
+
+    await expect(getEvents()).resolves.toEqual([])
   })
 
   it('turns invalid attendee payloads into an empty list', async () => {
@@ -126,6 +202,38 @@ describe('getEvents', () => {
 
     const events = await getEvents()
     expect(events.map((event) => event.attendees)).toEqual([[], [], []])
+  })
+
+  it('throws when the body is not valid JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(invalidJsonResponse()))
+
+    await expect(getEvents()).rejects.toThrow(
+      'getEvents failed: invalid JSON response',
+    )
+  })
+
+  it('throws when a list entry is not an event object', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse([null, apiEvent()])),
+    )
+
+    await expect(getEvents()).rejects.toThrow('Invalid event response')
+  })
+
+  it('includes a plain-text error body when the server rejects the list', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        text: async () => 'Bad gateway',
+      }),
+    )
+
+    await expect(getEvents()).rejects.toThrow(
+      'getEvents failed (502): Bad gateway',
+    )
   })
 
   it('throws when the list is not an array or the server rejects it', async () => {
@@ -174,6 +282,17 @@ describe('getEventById', () => {
     })
   })
 
+  it('fills defaults when fields are missing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ id: 'sparse-id' })),
+    )
+
+    await expect(getEventById('sparse-id')).resolves.toEqual(
+      normalizedDefaults({ id: 'sparse-id' }),
+    )
+  })
+
   it('returns null when the server responds 404', async () => {
     vi.stubGlobal(
       'fetch',
@@ -190,6 +309,45 @@ describe('getEventById', () => {
     await expect(getEventById('')).rejects.toThrow(
       'getEventById failed: missing id',
     )
+    await expect(getEventById(null)).rejects.toThrow(
+      'getEventById failed: missing id',
+    )
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('throws when the body is not valid JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(invalidJsonResponse()))
+
+    await expect(getEventById('event-1')).rejects.toThrow(
+      'getEventById failed: invalid JSON response',
+    )
+  })
+
+  it('throws when the body is not an event object', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse([apiEvent()]))
+      .mockResolvedValueOnce(jsonResponse(null))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getEventById('event-1')).rejects.toThrow(
+      'Invalid event response',
+    )
+    await expect(getEventById('event-1')).rejects.toThrow(
+      'Invalid event response',
+    )
+  })
+
+  it('throws when the server rejects the request', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({ message: 'database down' }, 500),
+      ),
+    )
+
+    await expect(getEventById('event-1')).rejects.toThrow(
+      'getEventById failed (500): database down',
+    )
   })
 })
