@@ -1,0 +1,184 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import App from '../App'
+
+const STORAGE_KEY = 'sociable:events'
+const START = '2099-06-01T18:00:00Z'
+const END = '2099-06-01T21:00:00Z'
+const SAVED_AT = '2099-01-01T12:00:00.000Z'
+
+function cachedEvent(id, title) {
+  return {
+    id,
+    title,
+    description: null,
+    category: 'Music',
+    host: null,
+    starts_at: START,
+    ends_at: END,
+    event_date: '2099-06-01',
+    venue: 'The Porch',
+    city: 'San Marcos',
+    location: 'The Porch · San Marcos',
+    latitude: null,
+    longitude: null,
+    image_url: null,
+    source_link: null,
+    attendee_count: 0,
+    attendees: [],
+    tags: [],
+    external_source_id: null,
+    created_at: null,
+    updated_at: null,
+  }
+}
+
+function apiEvent(id, title) {
+  return {
+    id,
+    title,
+    description: 'Opening night',
+    category: 'Tech',
+    host: 'TXST',
+    startTime: START,
+    endTime: END,
+    eventDate: '2099-06-01',
+    venue: 'Innovation Lab',
+    city: 'San Marcos',
+    latitude: 29.88,
+    longitude: -97.94,
+    imageUrl: null,
+    sourceLink: `https://example.com/events/${id}`,
+    attendeeCount: 2,
+    attendees: JSON.stringify([{ name: 'Sam' }]),
+    tags: ['Tech'],
+    externalSourceId: `src-${id}`,
+    createdAt: '2099-01-01T00:00:00Z',
+    updatedAt: '2099-01-02T00:00:00Z',
+  }
+}
+
+function jsonResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  }
+}
+
+function seedCache(events) {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ version: 1, savedAt: SAVED_AT, events }),
+  )
+}
+
+function storedEvents() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY)).events
+}
+
+function deferred() {
+  let resolve
+  const promise = new Promise((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+describe('event list refresh', () => {
+  it('shows the API values and removes a deleted event from the screen and localStorage', async () => {
+    const saved = [
+      cachedEvent('a', 'Event A'),
+      cachedEvent('b', 'Event B'),
+      cachedEvent('c', 'Event C'),
+    ]
+    seedCache(saved)
+    const request = deferred()
+    const fetchMock = vi.fn(() => request.promise)
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<App />)
+
+    expect(await screen.findByText('Event A')).toBeInTheDocument()
+    expect(screen.getByText('Event B')).toBeInTheDocument()
+    expect(screen.getByText('Event C')).toBeInTheDocument()
+
+    request.resolve(
+      jsonResponse([
+        apiEvent('a', 'Event A updated'),
+        apiEvent('c', 'Event C'),
+      ]),
+    )
+
+    expect(await screen.findByText('Event A updated')).toBeInTheDocument()
+    expect(screen.getByText('Event C')).toBeInTheDocument()
+    expect(screen.queryByText('Event B')).not.toBeInTheDocument()
+    expect(screen.getByText('Up to date')).toBeInTheDocument()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/events',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+    expect(storedEvents().map((event) => event.id)).toEqual(['a', 'c'])
+    expect(storedEvents()[0]).toMatchObject({
+      title: 'Event A updated',
+      starts_at: START,
+      ends_at: END,
+      venue: 'Innovation Lab',
+      city: 'San Marcos',
+      location: 'Innovation Lab · San Marcos',
+      attendees: [{ name: 'Sam' }],
+      attendee_count: 2,
+      category: 'Tech',
+      tags: ['Tech'],
+      source_link: 'https://example.com/events/a',
+    })
+  })
+
+  it('keeps every saved event when the API request fails', async () => {
+    const saved = [
+      cachedEvent('a', 'Event A'),
+      cachedEvent('b', 'Event B'),
+      cachedEvent('c', 'Event C'),
+    ]
+    seedCache(saved)
+    const before = localStorage.getItem(STORAGE_KEY)
+    const request = deferred()
+    vi.stubGlobal('fetch', vi.fn(() => request.promise))
+
+    render(<App />)
+    expect(await screen.findByText('Event B')).toBeInTheDocument()
+
+    request.resolve(jsonResponse({ message: 'database down' }, 500))
+
+    expect(await screen.findByText(/Couldn't refresh/)).toBeInTheDocument()
+    expect(screen.getByText('Event A')).toBeInTheDocument()
+    expect(screen.getByText('Event B')).toBeInTheDocument()
+    expect(screen.getByText('Event C')).toBeInTheDocument()
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(before)
+  })
+
+  it('clears a deleted list from the screen and localStorage when the API returns no events', async () => {
+    seedCache([cachedEvent('a', 'Event A'), cachedEvent('b', 'Event B')])
+    const request = deferred()
+    vi.stubGlobal('fetch', vi.fn(() => request.promise))
+
+    render(<App />)
+    expect(await screen.findByText('Event A')).toBeInTheDocument()
+
+    request.resolve(jsonResponse([]))
+
+    expect(await screen.findByText('No events yet')).toBeInTheDocument()
+    expect(screen.queryByText('Event A')).not.toBeInTheDocument()
+    expect(screen.queryByText('Event B')).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(storedEvents()).toEqual([])
+    })
+  })
+})
