@@ -1,0 +1,144 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { BrowserRouter } from 'react-router'
+import App from '../App'
+import { formatEventDate, formatEventTime } from '../lib/format'
+
+const START = '2099-06-01T18:00:00Z'
+const END = '2099-06-01T21:00:00Z'
+
+function apiEvent() {
+  return {
+    id: 'event-1',
+    title: 'TXSTHack Kickoff',
+    description: 'Opening night',
+    category: 'Tech',
+    host: 'TXST',
+    startTime: START,
+    endTime: END,
+    venue: 'Innovation Lab',
+    city: 'San Marcos',
+    attendeeCount: 1,
+    attendees: JSON.stringify([{ id: 'sam', display_name: 'Sam' }]),
+    tags: ['Tech'],
+  }
+}
+
+function jsonResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  }
+}
+
+function renderHome() {
+  window.history.replaceState({}, '', '/')
+  return render(
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>,
+  )
+}
+
+function desktopNav() {
+  return screen.getAllByRole('complementary').find((el) => el.className.includes('shell:flex'))
+}
+
+function eventList() {
+  return screen.getByRole('heading', { name: 'Events', level: 1 }).closest('aside')
+}
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+  window.history.replaceState({}, '', '/')
+})
+
+describe('home navigation', () => {
+  it('links events, map, and groups from the desktop sidebar and the mobile bar', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
+    renderHome()
+
+    const sidebar = desktopNav()
+    const mobile = screen.getByRole('navigation', { name: 'Primary' })
+
+    expect(sidebar).toHaveClass('hidden', 'shell:flex')
+    expect(mobile).toHaveClass('shell:hidden')
+
+    for (const label of ['Events', 'Map', 'Groups']) {
+      const path = `/${label.toLowerCase()}`
+      expect(within(sidebar).getByRole('link', { name: label })).toHaveAttribute('href', path)
+      expect(within(mobile).getByRole('link', { name: label })).toHaveAttribute('href', path)
+    }
+
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Map' }))
+    expect(await screen.findByRole('heading', { name: 'Live map' })).toBeInTheDocument()
+    expect(within(sidebar).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
+    expect(within(mobile).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
+
+    fireEvent.click(within(mobile).getByRole('link', { name: 'Groups' }))
+    expect(await screen.findByRole('heading', { name: 'Groups' })).toBeInTheDocument()
+
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Events' }))
+    expect(await screen.findByRole('heading', { name: 'Events', level: 1 })).toBeInTheDocument()
+  })
+
+  it('opens profile and settings from the account menu', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
+    renderHome()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open account menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View profile' }))
+    expect(await screen.findByRole('heading', { name: 'Sociable User' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open account menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }))
+    expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument()
+  })
+})
+
+describe('event details on desktop and mobile', () => {
+  it('shows the empty details pane beside the list on desktop and hides it on mobile', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([apiEvent()])))
+    renderHome()
+
+    expect(await screen.findByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveClass('max-shell:hidden')
+    expect(eventList().className).not.toContain('max-shell:hidden')
+    expect(screen.queryByRole('button', { name: '← Events' })).not.toBeInTheDocument()
+  })
+
+  it('shows the selected event, hides the list on mobile, and keeps both panes on desktop', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([apiEvent()])))
+    renderHome()
+
+    fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
+
+    const details = screen.getByRole('heading', { name: 'TXSTHack Kickoff' }).closest('section')
+    const schedule = `${formatEventDate(START)} · ${formatEventTime(START)} – ${formatEventTime(END)}`
+
+    expect(details).not.toHaveClass('max-shell:hidden')
+    expect(eventList()).toHaveClass('max-shell:hidden')
+    expect(within(details).getByText(schedule)).toBeInTheDocument()
+    expect(within(details).getByText('Innovation Lab · San Marcos')).toBeInTheDocument()
+    expect(within(details).getByText('Opening night')).toBeInTheDocument()
+    expect(within(details).getByText('Hosted by TXST')).toBeInTheDocument()
+    expect(within(details).getByText('Sam')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'About' }).closest('.grid')).toHaveClass(
+      'grid-cols-1',
+      'desktop:grid-cols-2',
+    )
+
+    const back = screen.getByRole('button', { name: '← Events' })
+    expect(back.parentElement).toHaveClass('shell:hidden')
+
+    fireEvent.click(back)
+
+    expect(screen.getByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveClass('max-shell:hidden')
+    expect(eventList().className).not.toContain('max-shell:hidden')
+    expect(screen.getByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
+  })
+})
