@@ -364,3 +364,21 @@ Verified in this stack on 2026-10-22, against the Bobcat Org Hub
 
 Not yet confirmed here: the scheduler running against this stack on its own
 schedule.
+
+
+## Running the whole scraper stack with Docker
+
+From `services/fetcher-parser/`:
+
+```
+docker compose up -d --build
+docker compose ps
+docker compose logs -f fetcher parser scheduler
+```
+
+This starts RabbitMQ, Azurite (local Azure Blob emulator), the scheduler, the fetcher and the parser. The scheduler reads `scheduler/sources.yaml` every ~30 seconds and enqueues jobs on its own, so nothing needs to be launched by hand.
+
+- RabbitMQ management UI: http://localhost:15672 (guest / guest). Check `fetch.dead_letter` and `parse.dead_letter` for failed jobs.
+- Stop everything: `docker compose down` (add `-v` to also wipe the Azurite blob data).
+- Run exactly one scheduler. Do not scale the `scheduler` service above 1.
+- `parser/` comes from the SCRUM-16 branch, so the build needs that code present.
