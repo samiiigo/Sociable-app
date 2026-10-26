@@ -1,9 +1,23 @@
-import { ArrowRight, Calendar, Compass, MapPin, Ticket, Users } from 'lucide-react'
+import { ArrowRight, Calendar, Compass, ExternalLink, MapPin, Ticket, Users } from 'lucide-react'
 import {
   formatEventDate,
   formatEventTime,
   formatShortLocation,
 } from '@/lib/format'
+import { HappeningNowTag } from './EventCard'
+import { isHappeningNow } from '@/lib/eventTime'
+
+/** http(s) page URL, or null when the value cannot be opened as a web page. */
+function eventPageUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null
+  try {
+    const url = new URL(value.trim())
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    return url.href
+  } catch {
+    return null
+  }
+}
 
 /**
  * Reusable event details pane.
@@ -70,6 +84,8 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
   const location = formatShortLocation(event)
   const attendees = event.attendees || []
   const attendeeCount = event.attendee_count ?? attendees.length
+  const sourceUrl = eventPageUrl(event.source_link)
+  const happening = isHappeningNow(event)
 
   return (
     <section className={shellClass}>
@@ -102,10 +118,15 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
       <div className="relative mx-auto w-full max-w-5xl space-y-4 px-4 pb-8 pt-2 sm:space-y-5 sm:px-6 sm:pb-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:gap-4">
           <div className="min-w-0 flex-1">
-            {event.category ? (
-              <span className="mb-2 inline-block rounded-full bg-[var(--color-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-accent-text)]">
-                {event.category}
-              </span>
+            {event.category || happening ? (
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {event.category ? (
+                  <span className="inline-block rounded-full bg-[var(--color-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-accent-text)]">
+                    {event.category}
+                  </span>
+                ) : null}
+                {happening ? <HappeningNowTag /> : null}
+              </div>
             ) : null}
             <h2 className="font-serif text-[24px] leading-8 tracking-[-0.6px] text-[var(--color-text)] sm:text-[28px] sm:leading-9 sm:tracking-[-0.7px]">
               {event.title}
@@ -127,13 +148,26 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
               </p>
             ) : null}
           </div>
-          <button
-            type="button"
-            onClick={() => onRsvp?.(event)}
-            className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
-          >
-            RSVP
-          </button>
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end">
+            <button
+              type="button"
+              onClick={() => onRsvp?.(event)}
+              className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+            >
+              RSVP
+            </button>
+            {sourceUrl ? (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 text-[12px] font-medium text-[var(--color-accent-text)] sm:justify-end"
+              >
+                <ExternalLink className="size-3.5" strokeWidth={1.75} />
+                View event page
+              </a>
+            ) : null}
+          </div>
         </div>
 
         {/* About above Going below 1200; side-by-side at desktop+. */}
