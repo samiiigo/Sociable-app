@@ -1,6 +1,7 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
 import App from '../App'
+import { EVENT_CACHE_REFRESH_MS } from '../lib/eventCache'
 
 const STORAGE_KEY = 'sociable:events'
 const START = '2099-06-01T18:00:00Z'
@@ -100,6 +101,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
   window.history.replaceState({}, '', '/')
 })
 
@@ -191,6 +193,37 @@ describe('event list refresh', () => {
     expect(screen.queryByText('Event B')).not.toBeInTheDocument()
     await waitFor(() => {
       expect(storedEvents()).toEqual([])
+    })
+  })
+
+  it('replaces the saved list when the scheduled refresh returns new events', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    seedCache([cachedEvent('a', 'Event A')])
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse([apiEvent('a', 'Event A')]))
+      .mockResolvedValueOnce(jsonResponse([apiEvent('b', 'Event B')]))
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderApp()
+
+    expect(await screen.findByText('Event A')).toBeInTheDocument()
+    await screen.findByText('Up to date')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(EVENT_CACHE_REFRESH_MS)
+    })
+
+    expect(await screen.findByText('Event B')).toBeInTheDocument()
+    expect(screen.queryByText('Event A')).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(storedEvents().map((event) => event.id)).toEqual(['b'])
+    expect(storedEvents()[0]).toMatchObject({
+      title: 'Event B',
+      starts_at: START,
+      venue: 'Innovation Lab',
+      attendees: [{ name: 'Sam' }],
     })
   })
 })
