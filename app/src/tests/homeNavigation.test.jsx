@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
 import App from '../App'
 import { formatEventDate, formatEventTime } from '../lib/format'
@@ -6,7 +6,7 @@ import { formatEventDate, formatEventTime } from '../lib/format'
 const START = '2099-06-01T18:00:00Z'
 const END = '2099-06-01T21:00:00Z'
 
-function apiEvent() {
+function apiEvent(overrides = {}) {
   return {
     id: 'event-1',
     title: 'TXSTHack Kickoff',
@@ -20,6 +20,7 @@ function apiEvent() {
     attendeeCount: 1,
     attendees: JSON.stringify([{ id: 'sam', display_name: 'Sam' }]),
     tags: ['Tech'],
+    ...overrides,
   }
 }
 
@@ -32,8 +33,8 @@ function jsonResponse(body, status = 200) {
   }
 }
 
-function renderHome() {
-  window.history.replaceState({}, '', '/')
+function renderHome(path = '/') {
+  window.history.replaceState({}, '', path)
   return render(
     <BrowserRouter>
       <App />
@@ -53,6 +54,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
   window.history.replaceState({}, '', '/')
 })
 
@@ -140,5 +142,90 @@ describe('event details on desktop and mobile', () => {
     expect(screen.getByRole('main')).toHaveClass('max-shell:hidden')
     expect(eventList().className).not.toContain('max-shell:hidden')
     expect(screen.getByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
+  })
+
+  it('shows a fallback when the event has no description', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse([apiEvent({ description: null })])),
+    )
+    renderHome()
+
+    fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
+
+    expect(screen.getByText('No description yet.')).toBeInTheDocument()
+  })
+
+  it('shows a fallback when nobody is going', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([apiEvent({ attendees: '[]', attendeeCount: 0 })]),
+      ),
+    )
+    renderHome()
+
+    fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
+
+    expect(screen.getByText('Be the first to RSVP.')).toBeInTheDocument()
+    expect(screen.queryByText('Sam')).not.toBeInTheDocument()
+  })
+
+  it('shows how many attendees are not listed by name', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([apiEvent({ attendeeCount: 4 })]),
+      ),
+    )
+    renderHome()
+
+    fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
+
+    expect(screen.getByText('Sam')).toBeInTheDocument()
+    expect(screen.getByText('+3 more')).toBeInTheDocument()
+  })
+
+  it('shows the empty details pane for an unknown id and hides the list on a phone', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([apiEvent()])))
+    renderHome('/events/missing-id')
+
+    expect(await screen.findByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
+    expect(screen.getByRole('main').className).not.toContain('max-shell:hidden')
+    expect(eventList()).toHaveClass('max-shell:hidden')
+  })
+
+  it('returns to the event list when the open event ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const start = new Date(Date.now() - 60_000).toISOString()
+    const end = new Date(Date.now() + 60_000).toISOString()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          apiEvent({
+            id: 'ending',
+            title: 'Ending Show',
+            startTime: start,
+            endTime: end,
+          }),
+        ]),
+      ),
+    )
+    renderHome()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Ending Show/ }))
+    expect(window.location.pathname).toBe('/events/ending')
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/events')
+    })
+    expect(screen.getByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
+    expect(screen.queryByText('Ending Show')).not.toBeInTheDocument()
   })
 })

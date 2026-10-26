@@ -105,6 +105,46 @@ afterEach(() => {
   window.history.replaceState({}, '', '/')
 })
 
+describe('first load', () => {
+  it('shows skeletons, then the events from the API', async () => {
+    const request = deferred()
+    vi.stubGlobal('fetch', vi.fn(() => request.promise))
+
+    renderApp()
+
+    const list = screen.getByRole('list')
+    expect(screen.getByText('LOADING EVENTS')).toBeInTheDocument()
+    expect(screen.getByText('Loading events')).toBeInTheDocument()
+    expect(list).toHaveAttribute('aria-busy', 'true')
+    expect(list.querySelectorAll('[aria-hidden="true"]')).toHaveLength(5)
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+
+    request.resolve(jsonResponse([apiEvent('a', 'Event A')]))
+
+    expect(await screen.findByText('Event A')).toBeInTheDocument()
+    expect(screen.queryByText('Loading events')).not.toBeInTheDocument()
+    expect(screen.getByText('Up to date')).toBeInTheDocument()
+    expect(screen.getByText('1 EVENTS FOUND')).toBeInTheDocument()
+    expect(storedEvents().map((event) => event.title)).toEqual(['Event A'])
+  })
+
+  it('shows an error when the first request fails and nothing is saved', async () => {
+    const request = deferred()
+    vi.stubGlobal('fetch', vi.fn(() => request.promise))
+
+    renderApp()
+    expect(screen.getByText('LOADING EVENTS')).toBeInTheDocument()
+
+    request.resolve(jsonResponse({ message: 'database down' }, 500))
+
+    expect(await screen.findByRole('heading', { name: "Couldn't load events" })).toBeInTheDocument()
+    expect(screen.getByText('getEvents failed (500): database down')).toBeInTheDocument()
+    expect(screen.getByText('EVENTS UNAVAILABLE')).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+})
+
 describe('event list refresh', () => {
   it('shows the API values and removes a deleted event from the screen and localStorage', async () => {
     const saved = [
@@ -225,5 +265,32 @@ describe('event list refresh', () => {
       venue: 'Innovation Lab',
       attendees: [{ name: 'Sam' }],
     })
+  })
+
+  it('keeps the loaded events and shows the saved-data banner when the next refresh fails', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse([apiEvent('a', 'Event A')]))
+      .mockResolvedValueOnce(jsonResponse({ message: 'database down' }, 500))
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderApp()
+
+    expect(await screen.findByText('Event A')).toBeInTheDocument()
+    await screen.findByText('Up to date')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const saved = localStorage.getItem(STORAGE_KEY)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(EVENT_CACHE_REFRESH_MS)
+    })
+
+    expect(await screen.findByText(/Couldn't refresh\. Showing events saved/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.getByText('Event A')).toBeInTheDocument()
+    expect(screen.queryByText('Up to date')).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(saved)
   })
 })
