@@ -94,23 +94,31 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.GET,"/api/events","/api/events/*","/api/auth/csrf").permitAll()
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/auth/csrf"
+                ).permitAll()
 
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/register",
                     "/api/auth/login",
-                    "/api/events"
+                    "/api/auth/confirm",
+                    "/api/auth/resend-verification"
                 ).permitAll()
 
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/api/auth/me"
+                    "/api/auth/me",
+                    "/api/events",
+                    "/api/events/*"
                 ).authenticated()
 
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/api/auth/logout"
+                    "/api/auth/logout",
+                    "/api/events"
                 ).authenticated()
 
                 .anyRequest().denyAll()

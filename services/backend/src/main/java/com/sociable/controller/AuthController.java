@@ -66,6 +66,17 @@ public class AuthController {
         );
     }
 
+    @PostMapping("/confirm")
+    public Map<String, String> confirmEmail(
+            @Valid @RequestBody ConfirmEmailRequest request) {
+        authService.confirmEmail(request.tokenHash());
+
+        return Map.of(
+            "message",
+            "Email verified. Please log in."
+        );
+}
+
     @PostMapping("/login")
     public UserResponse login(
         @Valid @RequestBody LoginRequest body,
@@ -262,6 +273,19 @@ public class AuthController {
     }
 }
 
+@PostMapping("/resend-verification")
+public Map<String, String> resendVerification(
+        @Valid @RequestBody ResendVerificationRequest request) {
+
+    authService.resendVerification(request.email());
+
+    return Map.of(
+            "message",
+            "If this address belongs to an account awaiting verification, "
+                    + "a verification email will be sent."
+    );
+}
+
     public record RegisterRequest(
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Size(min = 8, max = 128) String password,
@@ -274,6 +298,15 @@ public class AuthController {
     }
 }
 
+    public record ConfirmEmailRequest(
+        @NotBlank @Size(max = 512) String tokenHash
+    ) {
+         @Override
+        public String toString() {
+            return "ConfirmEmailRequest[redacted]";
+        }
+    }
+
     public record LoginRequest(
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Size(max = 128) String password
@@ -281,6 +314,15 @@ public class AuthController {
     @Override
     public String toString() {
         return "LoginRequest[redacted]";
+    }
+}
+
+public record ResendVerificationRequest(
+        @NotBlank @Email @Size(max = 254) String email
+) {
+    @Override
+    public String toString() {
+        return "ResendVerificationRequest[redacted]";
     }
 }
 
