@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { BrowserRouter } from 'react-router'
 import App from '../App'
 
 const STORAGE_KEY = 'sociable:events'
@@ -85,10 +86,21 @@ function deferred() {
   return { promise, resolve }
 }
 
+/** Same router `main.jsx` uses. Each test starts at `/`, where `App` redirects to `/events`. */
+function renderApp() {
+  window.history.replaceState({}, '', '/')
+  return render(
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.unstubAllGlobals()
+  window.history.replaceState({}, '', '/')
 })
 
 describe('event list refresh', () => {
@@ -103,7 +115,7 @@ describe('event list refresh', () => {
     const fetchMock = vi.fn(() => request.promise)
     vi.stubGlobal('fetch', fetchMock)
 
-    render(<App />)
+    renderApp()
 
     expect(await screen.findByText('Event A')).toBeInTheDocument()
     expect(screen.getByText('Event B')).toBeInTheDocument()
@@ -152,7 +164,7 @@ describe('event list refresh', () => {
     const request = deferred()
     vi.stubGlobal('fetch', vi.fn(() => request.promise))
 
-    render(<App />)
+    renderApp()
     expect(await screen.findByText('Event B')).toBeInTheDocument()
 
     request.resolve(jsonResponse({ message: 'database down' }, 500))
@@ -169,7 +181,7 @@ describe('event list refresh', () => {
     const request = deferred()
     vi.stubGlobal('fetch', vi.fn(() => request.promise))
 
-    render(<App />)
+    renderApp()
     expect(await screen.findByText('Event A')).toBeInTheDocument()
 
     request.resolve(jsonResponse([]))
