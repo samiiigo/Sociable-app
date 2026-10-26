@@ -23,6 +23,14 @@ import { SettingsPage } from './components/settings/SettingsPage'
 import { ProfilePage } from './components/profile/ProfilePage'
 import { NotFound } from './components/NotFound'
 import { getEvents } from './services/eventService'
+import { SignupPage } from './components/auth/SignupPage'
+import { ConfirmEmailPage } from './components/auth/ConfirmEmailPage'
+import { EmailVerifiedPage } from './components/auth/EmailVerifiedPage'
+import { LoginPage } from './components/auth/LoginPage'
+import { RequireAuth } from './components/auth/RequireAuth'
+import { logout } from './services/authService'
+import { notifySessionEnded } from './lib/authSession'
+import { ResendVerificationPage } from './components/auth/ResendVerificationPage'
 import {
   EVENT_CACHE_REFRESH_MS,
   readEventCache,
@@ -57,14 +65,25 @@ function RedirectToEvents() {
 export default function App() {
   return (
     <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<RedirectToEvents />} />
-        <Route path="events/:eventId?" element={<EventsRoute />} />
-        <Route path="map" element={<MapView />} />
-        <Route path="groups/:groupId?" element={<GroupsRoute />} />
-        <Route path="profile/edit?" element={<ProfileRoute />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<NotFound />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/auth/confirm" element={<ConfirmEmailPage />} />
+      <Route path="/auth/verified" element={<EmailVerifiedPage />} />
+      <Route
+      path="/auth/resend"
+      element={<ResendVerificationPage />}
+    />
+
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route index element={<RedirectToEvents />} />
+          <Route path="events/:eventId?" element={<EventsRoute />} />
+          <Route path="map" element={<MapView />} />
+          <Route path="groups/:groupId?" element={<GroupsRoute />} />
+          <Route path="profile/edit?" element={<ProfileRoute />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Route>
     </Routes>
   )
@@ -73,6 +92,8 @@ export default function App() {
 function AppShell() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
   const eventMatch = useMatch('/events/:eventId')
   const groupMatch = useMatch('/groups/:groupId')
@@ -229,6 +250,23 @@ function AppShell() {
     navigate(withSearch(eventPath(event.id), query ?? ''))
   }
 
+  async function handleLogout() {
+  if (isLoggingOut) return
+
+  setIsLoggingOut(true)
+  setLogoutError('')
+
+  try {
+    await logout()
+    abortRef.current?.abort()
+    notifySessionEnded()
+    navigate('/login', { replace: true })
+  } catch {
+    setLogoutError('Could not confirm logout. Please try again.')
+    setIsLoggingOut(false)
+  }
+}
+
   return (
     <div className="relative flex h-dvh w-full min-w-[320px] overflow-hidden bg-[var(--color-bg)]">
       <Sidebar />
@@ -242,6 +280,9 @@ function AppShell() {
         onSearchSelectEvent={handleSearchSelectEvent}
         onOpenProfile={() => navigate('/profile')}
         onOpenSettings={() => navigate('/settings')}
+        onLogout={handleLogout}
+        isLoggingOut={isLoggingOut}
+        logoutError={logoutError}
       />
 
       <div
@@ -381,7 +422,8 @@ function GroupsRoute() {
   )
 }
 
-function ProfileRoute() {
-  const { profile, setProfile } = useOutletContext()
-  return <ProfilePage initialProfile={profile} onProfileChange={setProfile} />
-}
+  function ProfileRoute() {
+    const { profile, setProfile } = useOutletContext()
+    return <ProfilePage initialProfile={profile} onProfileChange={setProfile} />
+  }
+

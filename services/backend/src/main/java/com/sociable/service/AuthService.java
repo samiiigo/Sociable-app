@@ -45,6 +45,35 @@ public class AuthService {
         }
     }
 
+
+    public void confirmEmail(String tokenHash) {
+    try {
+        authClient.confirmEmail(tokenHash);
+    } catch (SupabaseAuthClient.AuthProviderException exception) {
+        int status = exception.getStatusCode();
+
+        if (status == 429) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many attempts. Please try again later."
+            );
+        }
+
+        if (status == 400 || status == 401 ||
+                status == 403 || status == 422) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "This verification link is invalid or has expired."
+            );
+        }
+
+        throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Email verification is temporarily unavailable."
+        );
+    }
+}
+
     
     public AuthSession login(String email, String password) {
         Instant requestedAt = Instant.now();
@@ -184,6 +213,33 @@ public class AuthService {
         throw new ResponseStatusException(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "Authentication is temporarily unavailable."
+        );
+    }
+}
+
+public void resendVerification(String email) {
+    try {
+        authClient.resendVerification(email.strip());
+    } catch (SupabaseAuthClient.AuthProviderException exception) {
+        int status = exception.getStatusCode();
+
+        if (status == 429) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many attempts. Please try again later."
+            );
+        }
+
+        if (status == 400 || status == 422) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The verification email request could not be completed."
+            );
+        }
+
+        throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Email verification is temporarily unavailable."
         );
     }
 }

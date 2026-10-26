@@ -7,12 +7,13 @@ import {
 } from 'lucide-react'
 import { getProfileInitial } from '@/lib/profile'
 
-function MenuItem({ icon: Icon, label, onClick, danger = false }) {
+function MenuItem({ icon: Icon, label, onClick, danger = false, disabled = false }) {
   return (
     <button
       type="button"
       role="menuitem"
       onClick={onClick}
+      disabled={disabled}
       className={[
         'flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors',
         danger
@@ -33,6 +34,9 @@ export function ProfileMenu({
   profile = null,
   onOpenProfile,
   onOpenSettings,
+  onLogout,
+  isLoggingOut = false,
+  logoutError = '',
 }) {
   const menuId = useId()
   const rootRef = useRef(null)
@@ -142,10 +146,15 @@ export function ProfileMenu({
           <div className="border-t border-[var(--color-border)] p-1.5">
             <MenuItem
               icon={LogOut}
-              label="Log out"
+              label={isLoggingOut ? 'Logging out…' : 'Log out'}
               danger
-              onClick={() => setOpen(false)}
+              disabled={isLoggingOut}
+              onClick={onLogout}
             />
+
+            <p role="alert" className="px-2.5 text-sm text-[var(--color-text)]">
+              {logoutError}
+            </p>
           </div>
         </div>
       ) : null}

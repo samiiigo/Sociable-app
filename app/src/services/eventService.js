@@ -1,3 +1,4 @@
+import { notifySessionEnded } from '../lib/authSession'
 /**
  * Event data access layer.
  * Calls same-origin /api/* paths. The app never addresses the Spring Boot host.
@@ -86,12 +87,15 @@ async function readErrorDetail(res) {
   return text.trim().slice(0, 300)
 }
 
-/**
- * @param {Response} res
- * @param {string} action
- */
+
 async function assertOk(res, action) {
   if (res.ok) return
+
+  if (res.status === 401) {
+    notifySessionEnded()
+    throw new Error('Your session ended. Please log in again.')
+  }
+
   const detail = await readErrorDetail(res)
   throw new Error(
     `${action} failed (${res.status})${detail ? `: ${detail}` : ''}`,
