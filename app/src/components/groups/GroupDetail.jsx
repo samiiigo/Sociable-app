@@ -25,6 +25,7 @@ export function GroupDetail({
   onOpenEvent,
   onJoin,
   onLeave,
+  onDelete,
   className = '',
 }) {
   const shellClass = [
@@ -95,8 +96,20 @@ export function GroupDetail({
       ? `${group.member_count} / ${group.max_members} members`
       : `${group.member_count} member${group.member_count === 1 ? '' : 's'}`
 
+  const isOwner = viewerMembership?.role === 'owner'
+
   let primaryAction = null
-  if (isMember) {
+  if (isOwner) {
+    primaryAction = (
+      <button
+        type="button"
+        onClick={() => onDelete?.(group)}
+        className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
+      >
+        Delete group
+      </button>
+    )
+  } else if (isMember) {
     primaryAction = (
       <button
         type="button"

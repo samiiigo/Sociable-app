@@ -465,6 +465,9 @@ function EventsRoute() {
             ),
           )
         }}
+        onDeleteGroup={(groupId) => {
+          setGroups((gs) => gs.filter((g) => g.id !== groupId))
+        }}
         onCreateGroup={(event, payload) => {
           if (!event?.id || viewerGroup) return
           setRsvpEventIds((prev) => new Set(prev).add(event.id))
@@ -560,7 +563,9 @@ function GroupsRoute() {
           )
         }}
         onLeave={() => {
-          if (!selectedGroup?.viewer_membership) return
+          if (!selectedGroup?.viewer_membership || selectedGroup.viewer_membership.role === 'owner') {
+            return
+          }
           setGroups((gs) =>
             gs.map((g) =>
               g.id === selectedGroup.id
@@ -573,6 +578,12 @@ function GroupsRoute() {
                 : g,
             ),
           )
+        }}
+        onDelete={() => {
+          if (selectedGroup?.viewer_membership?.role !== 'owner') return
+          const id = selectedGroup.id
+          setGroups((gs) => gs.filter((g) => g.id !== id))
+          navigate(withSearch('/groups', groupQuery))
         }}
         className={selectedId ? undefined : 'max-shell:hidden'}
       />

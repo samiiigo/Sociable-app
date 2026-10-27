@@ -13,6 +13,7 @@ export function EventGroups({
   onCreateClick,
   onJoin,
   onLeave,
+  onDelete,
   className = '',
 }) {
   return (
@@ -61,6 +62,7 @@ export function EventGroups({
         <ul className="space-y-2">
           {groups.map((group) => {
             const isMine = viewerGroupId === group.id
+            const isOwner = isMine && group.viewer_membership?.role === 'owner'
             const full = group.status === 'full' || group.member_count >= group.max_members
             const closed = group.status === 'closed' || group.status === 'cancelled'
 
@@ -78,7 +80,7 @@ export function EventGroups({
                     {group.name}
                     {isMine ? (
                       <span className="ml-2 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent-text)]">
-                        Your group
+                        {isOwner ? 'Owner' : 'Your group'}
                       </span>
                     ) : null}
                   </p>
@@ -102,7 +104,15 @@ export function EventGroups({
                   >
                     View
                   </button>
-                  {isMine ? (
+                  {isOwner ? (
+                    <button
+                      type="button"
+                      onClick={() => onDelete?.(group.id)}
+                      className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold tracking-[0.2px] text-[var(--color-muted)]"
+                    >
+                      Delete
+                    </button>
+                  ) : isMine ? (
                     <button
                       type="button"
                       onClick={() => onLeave?.(group.id)}

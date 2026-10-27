@@ -38,6 +38,7 @@ export function EventDetails({
   onSelectGroup,
   onJoinGroup,
   onLeaveGroup,
+  onDeleteGroup,
   onCreateGroup,
   className = '',
 }) {
@@ -264,6 +265,7 @@ export function EventDetails({
           onCreateClick={() => setCreateOpen(true)}
           onJoin={onJoinGroup}
           onLeave={onLeaveGroup}
+          onDelete={onDeleteGroup}
         />
 
         {onExploreMap && event.latitude != null && event.longitude != null ? (
