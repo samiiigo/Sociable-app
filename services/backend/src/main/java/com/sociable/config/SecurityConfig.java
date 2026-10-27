@@ -12,22 +12,77 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import java.util.List;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfFilter;
+import jakarta.servlet.DispatcherType;
+import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
+import org.springframework.web.util.HttpSessionMutexListener;
+import com.sociable.service.AuthService;
 
 @Configuration
 public class SecurityConfig {
 
+    
+    @Bean
+    public ServletListenerRegistrationBean<HttpSessionMutexListener>
+        sessionMutexListener() {
+
+        return new ServletListenerRegistrationBean<>(
+            new HttpSessionMutexListener()
+    );
+}
+
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+            return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository() {
+            return new HttpSessionCsrfTokenRepository();
+    }
+
+    @Bean
+    public SessionAuthenticationStrategy sessionAuthenticationStrategy(
+            CsrfTokenRepository csrfTokenRepository) {
+
+        return new CompositeSessionAuthenticationStrategy(
+                List.of(
+                    new ChangeSessionIdAuthenticationStrategy(),
+                    new CsrfAuthenticationStrategy(csrfTokenRepository)
+                )
+        );  
+    }
+    
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            CorsConfigurationSource corsConfigurationSource) throws Exception {
+            CorsConfigurationSource corsConfigurationSource, 
+            SecurityContextRepository contextRepository,
+            CsrfTokenRepository csrfTokenRepository,
+            AuthService authService) throws Exception {
 
         http
             .cors(cors ->
                 cors.configurationSource(corsConfigurationSource)
             )
-            .csrf(AbstractHttpConfigurer::disable)
+            .csrf(csrf -> csrf
+            .csrfTokenRepository(csrfTokenRepository)
+            )
+            .securityContext(context -> context
+            .securityContextRepository(contextRepository)
+            .requireExplicitSave(true)
+            )
+            .addFilterAfter(
+            new SessionExpiryFilter(authService), CsrfFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
@@ -38,10 +93,10 @@ public class SecurityConfig {
                 )
             )
             .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/api/events",
-                    "/api/events/*",
                     "/api/auth/csrf"
                 ).permitAll()
 
@@ -49,17 +104,21 @@ public class SecurityConfig {
                     HttpMethod.POST,
                     "/api/auth/register",
                     "/api/auth/login",
-                    "/api/events"
+                    "/api/auth/confirm",
+                    "/api/auth/resend-verification"
                 ).permitAll()
 
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/api/auth/me"
+                    "/api/auth/me",
+                    "/api/events",
+                    "/api/events/*"
                 ).authenticated()
 
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/api/auth/logout"
+                    "/api/auth/logout",
+                    "/api/events"
                 ).authenticated()
 
                 .anyRequest().denyAll()

@@ -18,11 +18,13 @@ import java.util.function.Supplier;
 public class SupabaseAuthClient {
 
     private final RestClient client;
+    private final String confirmationUrl;
 
     public SupabaseAuthClient(
             @Value("${supabase.url}") String supabaseUrl,
-            @Value("${supabase.publishable-key}") String publishableKey) {
-
+            @Value("${supabase.publishable-key}") String publishableKey, 
+            @Value("${app.auth-confirmation-url}") String confirmationUrl) {
+            this.confirmationUrl = confirmationUrl;
         if (publishableKey.isBlank()) {
             throw new IllegalStateException(
                     "SUPABASE_PUBLISHABLE_KEY must be configured"
@@ -45,12 +47,43 @@ public class SupabaseAuthClient {
                 .build();
     }
 
-    public JsonNode register(String email, String password) {
-        return post("/signup", Map.of(
-                "email", email,
-                "password", password
-        ));
-    }
+    public JsonNode register(
+        String email,
+        String password,
+        String firstName,
+        String lastName) {
+
+    return post(
+            "/signup?redirect_to={destination}",
+            Map.of(
+                    "email", email,
+                    "password", password,
+                    "data", Map.of(
+                            "first_name", firstName,
+                            "last_name", lastName
+                    )
+            ),
+            Map.of("destination", confirmationUrl)
+    );
+}
+
+    public void resendVerification(String email) {
+    post(
+            "/resend?redirect_to={destination}",
+            Map.of(
+                    "type", "signup",
+                    "email", email
+            ),
+            Map.of("destination", confirmationUrl)
+    );
+}
+
+    public void confirmEmail(String tokenHash) {
+    post("/verify", Map.of(
+            "token_hash", tokenHash,
+            "type", "signup"
+    ));
+}
 
     public JsonNode login(String email, String password) {
         return post("/token?grant_type=password", Map.of(
@@ -77,10 +110,18 @@ public class SupabaseAuthClient {
         });
     }
 
-    private JsonNode post(String path, Map<String, String> body) {
+    private JsonNode post(String path, Map<String, ?> body) {
+    return post(path, body, Map.of());
+    }
+
+    private JsonNode post(
+            String path,
+            Map<String, ?> body,
+            Map<String, ?> uriVariables) {
+
         return execute(() -> {
             JsonNode response = client.post()
-                    .uri(path)
+                    .uri(path, uriVariables)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
@@ -92,7 +133,7 @@ public class SupabaseAuthClient {
 
             return response;
         });
-    }
+}
 
     private <T> T execute(Supplier<T> request) {
         try {

@@ -12,6 +12,17 @@ import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.CannotCreateTransactionException;
+import com.sociable.service.AuthService;
+import com.sociable.model.AuthSession;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+
+import java.time.Instant;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -32,6 +43,44 @@ class EventControllerTest {
 
     @MockBean
     private EventService eventService;
+    @MockBean
+    private AuthService authService;
+
+    private MockHttpSession signedInSession() {
+    UUID userId = UUID.randomUUID();
+
+    AuthSession authSession = new AuthSession(
+            userId,
+            "test@example.com",
+            "test-access-token",
+            "test-refresh-token",
+            Instant.now().plusSeconds(3600)
+    );
+
+    var authentication =
+            UsernamePasswordAuthenticationToken.authenticated(
+                    userId.toString(),
+                    null,
+                    List.of()
+            );
+
+    var context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(authentication);
+
+    MockHttpSession session = new MockHttpSession();
+
+    session.setAttribute(
+            AuthSession.class.getName(),
+            authSession
+    );
+
+    session.setAttribute(
+            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+            context
+    );
+
+    return session;
+}
 
     private Event sampleEvent() {
         return Event.builder()
@@ -47,7 +96,9 @@ class EventControllerTest {
     void getEvents_returns200WithEvents() throws Exception {
         when(eventService.getAllEvents()).thenReturn(List.of(sampleEvent()));
 
-        mockMvc.perform(get("/api/events"))
+        mockMvc.perform(get("/api/events")
+                .session(signedInSession())
+    )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
@@ -56,7 +107,9 @@ class EventControllerTest {
     void getEvents_returns200WithEmptyList_whenNoEventsExist() throws Exception {
         when(eventService.getAllEvents()).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/events"))
+        mockMvc.perform(get("/api/events")
+                .session(signedInSession())
+    )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -65,7 +118,9 @@ class EventControllerTest {
     void getEvents_returns503_whenDatabaseFails() throws Exception {
         when(eventService.getAllEvents()).thenThrow(new DataRetrievalFailureException("DB error"));
 
-        mockMvc.perform(get("/api/events"))
+        mockMvc.perform(get("/api/events")
+                .session(signedInSession())
+    )
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.status").value(503));
     }
@@ -74,7 +129,9 @@ class EventControllerTest {
     void getEvents_returns503_whenDatabaseConnectionFails() throws Exception {
         when(eventService.getAllEvents()).thenThrow(new CannotCreateTransactionException("Connection refused"));
 
-        mockMvc.perform(get("/api/events"))
+        mockMvc.perform(get("/api/events")
+                .session(signedInSession())
+    )
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.status").value(503));
     }
@@ -86,7 +143,9 @@ class EventControllerTest {
         Event event = sampleEvent();
         when(eventService.getEventById(event.getId())).thenReturn(Optional.of(event));
 
-        mockMvc.perform(get("/api/events/{id}", event.getId()))
+        mockMvc.perform(get("/api/events/{id}", event.getId())
+                .session(signedInSession())
+    )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Test Event"));
     }
@@ -96,13 +155,17 @@ class EventControllerTest {
         UUID id = UUID.randomUUID();
         when(eventService.getEventById(id)).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/events/{id}", id))
+        mockMvc.perform(get("/api/events/{id}", id)
+                .session(signedInSession())
+    )
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void getEventById_returns400_whenIdIsNotValidUUID() throws Exception {
-        mockMvc.perform(get("/api/events/not-a-uuid"))
+        mockMvc.perform(get("/api/events/not-a-uuid")
+                .session(signedInSession())
+    )
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }
@@ -114,6 +177,10 @@ class EventControllerTest {
         when(eventService.createEvent(any())).thenReturn(sampleEvent());
 
         mockMvc.perform(post("/api/events")
+                        .session(signedInSession())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        // Keep the existing content and assertions.
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -127,6 +194,9 @@ class EventControllerTest {
     @Test
     void createEvent_returns400_whenTitleIsMissing() throws Exception {
         mockMvc.perform(post("/api/events")
+                        .session(signedInSession())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -140,7 +210,10 @@ class EventControllerTest {
 
     @Test
     void createEvent_returns400_whenStartTimeIsMissing() throws Exception {
-        mockMvc.perform(post("/api/events")
+        mockMvc.perform(post("/api/events")  
+                        .session(signedInSession())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -155,9 +228,55 @@ class EventControllerTest {
     @Test
     void createEvent_returns400_whenBodyIsMalformed() throws Exception {
         mockMvc.perform(post("/api/events")
+                        .session(signedInSession())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{broken"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }
+
+        @Test
+    void getEvents_returns401_whenSignedOut() throws Exception {
+        mockMvc.perform(get("/api/events"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    void createEvent_returns401_whenSignedOutWithValidCsrf() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                "title": "Test Event",
+                                "startTime": "2026-10-01T10:00:00Z"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    void createEvent_returns403_whenCsrfIsMissing() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .session(signedInSession())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                "title": "Test Event",
+                                "startTime": "2026-10-01T10:00:00Z"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(eventService);
+    }
+
+
+
 }
