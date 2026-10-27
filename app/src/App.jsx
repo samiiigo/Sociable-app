@@ -519,6 +519,7 @@ function GroupsRoute() {
     <>
       <GroupList
         groups={groups}
+        events={events}
         query={groupQuery}
         selectedId={selectedId}
         onSelect={(id) => navigate(withSearch(groupPath(id), groupQuery))}
