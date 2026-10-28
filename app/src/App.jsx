@@ -38,7 +38,7 @@ import {
 } from '@/lib/eventCache'
 import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
 import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
-import { getProfile } from '@/lib/profile'
+import { DEFAULT_PROFILE } from '@/lib/profile'
 
 function eventPath(id) {
   return `/events/${encodeURIComponent(id)}`
@@ -121,7 +121,7 @@ function AppShell() {
   )
   const [loadError, setLoadError] = useState(null)
   const [now, setNow] = useState(() => Date.now())
-  const [profile, setProfile] = useState(() => getProfile())
+  const [profile, setProfile] = useState(() => DEFAULT_PROFILE)
   const abortRef = useRef(null)
   const eventsRef = useRef(events)
   const savedAtRef = useRef(savedAt)
