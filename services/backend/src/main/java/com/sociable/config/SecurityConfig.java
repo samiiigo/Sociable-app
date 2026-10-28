@@ -123,6 +123,8 @@ public class SecurityConfig {
 
                 .requestMatchers(HttpMethod.POST, "/api/events/*/rsvp").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/events/*/rsvp").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/events/*/groups").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/events/*/groups").authenticated()
 
                 .requestMatchers(
                     HttpMethod.POST,
