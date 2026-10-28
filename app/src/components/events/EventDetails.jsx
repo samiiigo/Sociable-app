@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowRight, Calendar, Compass, ExternalLink, MapPin, Ticket, Users } from 'lucide-react'
 import {
   formatEventDate,
@@ -6,6 +7,8 @@ import {
 } from '@/lib/format'
 import { HappeningNowTag } from './EventCard'
 import { isHappeningNow } from '@/lib/eventTime'
+import { EventGroups } from '@/components/groups/EventGroups'
+import { CreateGroupModal } from '@/components/groups/CreateGroupModal'
 
 /** http(s) page URL, or null when the value cannot be opened as a web page. */
 function eventPageUrl(value) {
@@ -24,7 +27,22 @@ function eventPageUrl(value) {
  * Pass the selected event; when null, shows the empty “select an event” state.
  * `onBack` shows a “← Events” control below the shell breakpoint (master-detail).
  */
-export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = '' }) {
+export function EventDetails({
+  event,
+  onExploreMap,
+  onRsvp,
+  onBack,
+  groups = [],
+  viewerRsvp = false,
+  viewerGroupId = null,
+  onSelectGroup,
+  onJoinGroup,
+  onLeaveGroup,
+  onDeleteGroup,
+  onCreateGroup,
+  className = '',
+}) {
+  const [createOpen, setCreateOpen] = useState(false)
   const shellClass = [
     'flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-[var(--color-bg-deep)]',
     className,
@@ -152,9 +170,14 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
             <button
               type="button"
               onClick={() => onRsvp?.(event)}
-              className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+              className={[
+                'inline-flex w-full shrink-0 items-center justify-center rounded-[12px] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] sm:w-auto sm:py-2.5',
+                viewerRsvp
+                  ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
+                  : 'bg-[var(--color-text)] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)]',
+              ].join(' ')}
             >
-              RSVP
+              {viewerRsvp ? 'Cancel RSVP' : 'RSVP'}
             </button>
             {sourceUrl ? (
               <a
@@ -234,6 +257,17 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
           </div>
         </div>
 
+        <EventGroups
+          groups={groups}
+          viewerRsvp={viewerRsvp}
+          viewerGroupId={viewerGroupId}
+          onSelectGroup={onSelectGroup}
+          onCreateClick={() => setCreateOpen(true)}
+          onJoin={onJoinGroup}
+          onLeave={onLeaveGroup}
+          onDelete={onDeleteGroup}
+        />
+
         {onExploreMap && event.latitude != null && event.longitude != null ? (
           <button
             type="button"
@@ -246,6 +280,16 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
           </button>
         ) : null}
       </div>
+
+      <CreateGroupModal
+        open={createOpen}
+        eventTitle={event.title}
+        onClose={() => setCreateOpen(false)}
+        onCreate={(payload) => {
+          onCreateGroup?.(event, payload)
+          setCreateOpen(false)
+        }}
+      />
     </section>
   )
 }

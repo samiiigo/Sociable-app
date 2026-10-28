@@ -27,6 +27,7 @@ export function EventList({
   savedAt = null,
   loadError = null,
   onRefresh,
+  groupLabelsByEventId = {},
   className = '',
 }) {
   const hasQueryOrFilter = activeFilters.length > 0 || Boolean(searchQuery.trim())
@@ -166,6 +167,7 @@ export function EventList({
                   event={event}
                   selected={event.id === selectedId}
                   onSelect={onSelect}
+                  viewerGroupName={groupLabelsByEventId[event.id] ?? null}
                 />
               </li>
             ))}

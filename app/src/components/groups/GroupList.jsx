@@ -4,9 +4,19 @@ import { matchesQuery } from '@/lib/format'
 
 const FILTERS = ['Nearby', 'Creative', 'Tech', 'Social', 'Wellness']
 
+function eventTitleForGroup(group, eventsById) {
+  return (
+    group.event?.title ||
+    group.event_title ||
+    (group.event_id ? eventsById.get(group.event_id)?.title : null) ||
+    null
+  )
+}
+
 /** Searchable sidebar list of groups; selects one for the detail pane. */
 export function GroupList({
   groups = [],
+  events = [],
   query,
   selectedId,
   onSelect,
@@ -15,9 +25,16 @@ export function GroupList({
   onClearFilters,
   className = '',
 }) {
+  const eventsById = new Map(events.map((event) => [event.id, event]))
   const filtered = groups.filter((g) => {
-    const matches =
-      matchesQuery(query, [g.name, g.description, g.category, ...(g.interests || [])])
+    const eventTitle = eventTitleForGroup(g, eventsById)
+    const matches = matchesQuery(query, [
+      g.name,
+      g.description,
+      g.category,
+      eventTitle,
+      ...(g.interests || []),
+    ])
     if (!matches) return false
     if (!activeFilter) return true
     const hay = [g.category, ...(g.interests || [])].filter(Boolean).join(' ').toLowerCase()
@@ -106,6 +123,7 @@ export function GroupList({
           <ul className="space-y-2 pt-2">
             {filtered.map((group) => {
               const selected = group.id === selectedId
+              const eventTitle = eventTitleForGroup(group, eventsById)
               return (
                 <li key={group.id}>
                   <button
@@ -132,10 +150,17 @@ export function GroupList({
                       <p className="mt-1 line-clamp-2 text-[12px] leading-4 text-[var(--color-muted)]">
                         {group.description || 'No description'}
                       </p>
-                      <p className="mt-2 truncate text-[11px] text-[var(--color-faint)]">
-                        {group.member_count} member{group.member_count === 1 ? '' : 's'}
-                        {group.category ? ` · ${group.category}` : ''}
-                      </p>
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
+                        {eventTitle ? (
+                          <span className="max-w-full truncate rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent-text)]">
+                            {eventTitle}
+                          </span>
+                        ) : null}
+                        <p className="truncate text-[11px] text-[var(--color-faint)]">
+                          {group.member_count} member{group.member_count === 1 ? '' : 's'}
+                          {group.category ? ` · ${group.category}` : ''}
+                        </p>
+                      </div>
                     </div>
                   </button>
                 </li>
