@@ -77,6 +77,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
   const [previewUrl, setPreviewUrl] = useState(null)
   const [errors, setErrors] = useState({})
   const [avatarError, setAvatarError] = useState(null)
+  const [saveError, setSaveError] = useState(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -157,6 +158,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
 
     if (!fieldResult.ok || nextAvatarError) return
 
+    setSaveError(null)
     setSaving(true)
     try {
       let nextAvatarUrl = avatarUrl
@@ -164,7 +166,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
         nextAvatarUrl = await readFileAsDataUrl(pendingFile)
       }
 
-      onSave({
+      await onSave({
         ...profile,
         username: fieldResult.values.username,
         full_name: fieldResult.values.full_name,
@@ -172,8 +174,8 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
         interests: fieldResult.values.interests,
         avatar_url: nextAvatarUrl,
       })
-    } catch {
-      setAvatarError('Could not save profile picture. Try a smaller image.')
+    } catch (error) {
+      setSaveError(error?.message || 'Could not save profile. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -208,12 +210,13 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
             Profile picture
           </p>
           <p className="text-[12px] leading-4 text-[var(--color-faint)]">
-            JPEG, PNG, or WebP · max 5 MB
+            Photo updates are not available yet.
           </p>
           <div className="mt-1 flex flex-wrap gap-2">
             <input
               ref={fileInputRef}
               type="file"
+              disabled
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
               onChange={handleAvatarPick}
@@ -221,6 +224,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
             />
             <button
               type="button"
+              disabled
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1.5 rounded-[10px] bg-[var(--color-surface)] px-3 py-2 text-[12px] font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-2)]"
             >
@@ -230,6 +234,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
             {displayAvatar ? (
               <button
                 type="button"
+                disabled
                 onClick={handleRemoveAvatar}
                 className="flex items-center gap-1.5 rounded-[10px] px-3 py-2 text-[12px] font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
               >
@@ -370,6 +375,12 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
           </p>
         ) : null}
       </div>
+
+      {saveError ? (
+        <p role="alert" className="text-[12px] text-red-400">
+          {saveError}
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] pt-5">
         <button
