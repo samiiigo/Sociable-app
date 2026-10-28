@@ -13,7 +13,7 @@ async function request(path, options = {}) {
     if (response.status === 401) notifySessionEnded()
     throw new Error(response.status === 401 ? 'Please sign in again.'
       : response.status === 403 ? 'Your security check failed. Please try again.'
-        : data?.message || 'Could not load or create the group. Please try again.')
+        : data?.message || 'Could not complete the group request. Please try again.')
   }
   return data
 }
@@ -27,18 +27,35 @@ export async function getEventGroups(eventId, { signal } = {}) {
 }
 
 export async function createEventGroup(eventId, { name, description, max_members }) {
+  const headers = await mutationHeaders()
+  const group = await request(path(eventId), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ name, description, max_members }),
+  })
+  if (!group?.id || group.event_id !== eventId) {
+    throw new Error('Could not confirm creation. Refresh groups before trying again.')
+  }
+  return group
+}
+
+async function mutationHeaders() {
   const csrf = await request('/api/auth/csrf')
   if (typeof csrf?.headerName !== 'string' || !csrf.headerName
       || typeof csrf?.token !== 'string' || !csrf.token) {
     throw new Error('Could not prepare your request. Please try again.')
   }
-  const group = await request(path(eventId), {
+  return { [csrf.headerName]: csrf.token }
+}
+
+export async function joinEventGroup(groupId) {
+  const headers = await mutationHeaders()
+  const group = await request(`/api/groups/${encodeURIComponent(groupId)}/join`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
-    body: JSON.stringify({ name, description, max_members }),
+    headers,
   })
-  if (!group?.id || group.event_id !== eventId) {
-    throw new Error('Could not confirm creation. Refresh groups before trying again.')
+  if (group?.id !== groupId || !group.viewer_membership) {
+    throw new Error('Could not confirm membership. Refresh groups before trying again.')
   }
   return group
 }

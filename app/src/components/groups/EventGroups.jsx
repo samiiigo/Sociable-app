@@ -16,6 +16,8 @@ export function EventGroups({
   onDelete,
   creationOnly = false,
   createDisabled = false,
+  joinDisabled = false,
+  joiningGroupId = null,
   hideEmpty = false,
   className = '',
 }) {
@@ -53,7 +55,7 @@ export function EventGroups({
 
       {!viewerRsvp ? (
         <p className="mb-3 text-[12px] leading-5 text-[var(--color-faint)]">
-          {creationOnly ? 'RSVP to this event before you can create a group.' : 'RSVP to this event before you can create or join a group.'}
+          {creationOnly && !onJoin ? 'RSVP to this event before you can create a group.' : 'RSVP to this event before you can create or join a group.'}
         </p>
       ) : null}
 
@@ -100,6 +102,14 @@ export function EventGroups({
                   </p>
                 </button>
 
+                {creationOnly && onJoin && !isMine ? (
+                  <button type="button" onClick={() => onJoin(group.id)}
+                    disabled={joinDisabled || !viewerRsvp || Boolean(viewerGroupId) || full || closed}
+                    aria-label={`Join ${group.name}`}
+                    className="rounded-[10px] bg-[var(--color-text)] px-3 py-2 text-[11px] font-semibold text-[var(--color-bg)] disabled:cursor-not-allowed disabled:opacity-45">
+                    {joiningGroupId === group.id ? 'Joining…' : full ? 'Full' : closed ? 'Closed' : 'Join'}
+                  </button>
+                ) : null}
                 {!creationOnly ? <div className="flex shrink-0 gap-2">
                   <button
                     type="button"
