@@ -354,7 +354,6 @@ function EventsRoute() {
     refreshEvents,
     now,
     groups,
-    setGroups,
     setRsvpEventIds,
     rsvpCounts,
     updateRsvpCount,
@@ -366,10 +365,6 @@ function EventsRoute() {
   const selectedEvent =
     selectedFromList && !isEventOver(selectedFromList, now) ? selectedFromList : null
 
-  const eventGroups = useMemo(
-    () => (selectedId ? groups.filter((g) => g.event_id === selectedId) : []),
-    [groups, selectedId],
-  )
   const groupLabelsByEventId = useMemo(() => {
     const labels = {}
     for (const g of groups) {
@@ -387,7 +382,6 @@ function EventsRoute() {
     })
   })
   const viewerRsvp = rsvp.ready && rsvp.going
-  const viewerGroup = eventGroups.find((g) => g.viewer_membership) ?? null
 
   useEffect(() => {
     if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
@@ -419,69 +413,11 @@ function EventsRoute() {
       />
       <EventDetails
         event={selectedEvent}
-        groups={eventGroups}
         viewerRsvp={viewerRsvp}
         rsvp={rsvp}
-        viewerGroupId={viewerGroup?.id ?? null}
         onExploreMap={() => navigate('/map')}
         onBack={() => navigate(withSearch('/events', searchQuery))}
-        onSelectGroup={(id) => navigate(withSearch(groupPath(id), searchQuery))}
         onRsvp={rsvp.toggle}
-        onJoinGroup={(groupId) => {
-          if (!selectedId || !viewerRsvp || viewerGroup) return
-          setGroups((gs) =>
-            gs.map((g) =>
-              g.id === groupId
-                ? {
-                    ...g,
-                    viewer_membership: { role: 'member' },
-                    member_count: (g.member_count || 0) + 1,
-                    members: [
-                      ...(g.members || []),
-                      { id: 'me', display_name: 'You', role: 'member' },
-                    ],
-                  }
-                : g,
-            ),
-          )
-        }}
-        onLeaveGroup={(groupId) => {
-          setGroups((gs) =>
-            gs.map((g) =>
-              g.id === groupId && g.viewer_membership
-                ? {
-                    ...g,
-                    viewer_membership: null,
-                    member_count: Math.max(0, (g.member_count || 1) - 1),
-                    members: (g.members || []).filter((m) => m.id !== 'me'),
-                  }
-                : g,
-            ),
-          )
-        }}
-        onDeleteGroup={(groupId) => {
-          setGroups((gs) => gs.filter((g) => g.id !== groupId))
-        }}
-        onCreateGroup={(event, payload) => {
-          if (!event?.id || !viewerRsvp || viewerGroup) return
-          const id = `local-${Date.now()}`
-          setGroups((gs) => [
-            {
-              id,
-              event_id: event.id,
-              name: payload.name,
-              description: payload.description,
-              max_members: payload.max_members,
-              member_count: 1,
-              status: 'open',
-              viewer_membership: { role: 'owner' },
-              members: [{ id: 'me', display_name: 'You', role: 'owner' }],
-              event,
-            },
-            ...gs,
-          ])
-          navigate(withSearch(groupPath(id), searchQuery))
-        }}
         className={selectedId ? undefined : 'max-shell:hidden'}
       />
     </>

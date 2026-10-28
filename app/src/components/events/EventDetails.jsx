@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ArrowRight, Calendar, Compass, ExternalLink, MapPin, Ticket, Users } from 'lucide-react'
 import {
   formatEventDate,
@@ -7,8 +6,7 @@ import {
 } from '@/lib/format'
 import { HappeningNowTag } from './EventCard'
 import { isHappeningNow } from '@/lib/eventTime'
-import { EventGroups } from '@/components/groups/EventGroups'
-import { CreateGroupModal } from '@/components/groups/CreateGroupModal'
+import { EventGroupCreation } from './EventGroupCreation'
 
 /** http(s) page URL, or null when the value cannot be opened as a web page. */
 function eventPageUrl(value) {
@@ -32,18 +30,10 @@ export function EventDetails({
   onExploreMap,
   onRsvp,
   onBack,
-  groups = [],
   viewerRsvp = false,
   rsvp,
-  viewerGroupId = null,
-  onSelectGroup,
-  onJoinGroup,
-  onLeaveGroup,
-  onDeleteGroup,
-  onCreateGroup,
   className = '',
 }) {
-  const [createOpen, setCreateOpen] = useState(false)
   const shellClass = [
     'flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-[var(--color-bg-deep)]',
     className,
@@ -274,16 +264,8 @@ export function EventDetails({
           </div>
         </div>
 
-        <EventGroups
-          groups={groups}
-          viewerRsvp={viewerRsvp}
-          viewerGroupId={viewerGroupId}
-          onSelectGroup={onSelectGroup}
-          onCreateClick={() => setCreateOpen(true)}
-          onJoin={onJoinGroup}
-          onLeave={onLeaveGroup}
-          onDelete={onDeleteGroup}
-        />
+        <EventGroupCreation key={event.id} event={event} viewerRsvp={viewerRsvp}
+          rsvpBusy={rsvp?.loading || rsvp?.saving || !rsvp?.ready} />
 
         {onExploreMap && event.latitude != null && event.longitude != null ? (
           <button
@@ -298,15 +280,6 @@ export function EventDetails({
         ) : null}
       </div>
 
-      <CreateGroupModal
-        open={createOpen}
-        eventTitle={event.title}
-        onClose={() => setCreateOpen(false)}
-        onCreate={(payload) => {
-          onCreateGroup?.(event, payload)
-          setCreateOpen(false)
-        }}
-      />
     </section>
   )
 }

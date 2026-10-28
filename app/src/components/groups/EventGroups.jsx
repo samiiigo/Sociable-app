@@ -14,6 +14,9 @@ export function EventGroups({
   onJoin,
   onLeave,
   onDelete,
+  creationOnly = false,
+  createDisabled = false,
+  hideEmpty = false,
   className = '',
 }) {
   return (
@@ -33,7 +36,7 @@ export function EventGroups({
         <button
           type="button"
           onClick={onCreateClick}
-          disabled={!viewerRsvp || Boolean(viewerGroupId)}
+          disabled={createDisabled || !viewerRsvp || Boolean(viewerGroupId)}
           title={
             !viewerRsvp
               ? 'RSVP to this event first'
@@ -50,15 +53,15 @@ export function EventGroups({
 
       {!viewerRsvp ? (
         <p className="mb-3 text-[12px] leading-5 text-[var(--color-faint)]">
-          RSVP to this event before you can create or join a group.
+          {creationOnly ? 'RSVP to this event before you can create a group.' : 'RSVP to this event before you can create or join a group.'}
         </p>
       ) : null}
 
-      {groups.length === 0 ? (
+      {groups.length === 0 ? (hideEmpty ? null : (
         <p className="text-center text-[13px] text-[var(--color-faint)]">
           No groups yet — be the first to create one.
         </p>
-      ) : (
+      )) : (
         <ul className="space-y-2">
           {groups.map((group) => {
             const isMine = viewerGroupId === group.id
@@ -74,6 +77,7 @@ export function EventGroups({
                 <button
                   type="button"
                   onClick={() => onSelectGroup?.(group.id)}
+                  disabled={creationOnly}
                   className="min-w-0 flex-1 text-left"
                 >
                   <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
@@ -96,7 +100,7 @@ export function EventGroups({
                   </p>
                 </button>
 
-                <div className="flex shrink-0 gap-2">
+                {!creationOnly ? <div className="flex shrink-0 gap-2">
                   <button
                     type="button"
                     onClick={() => onSelectGroup?.(group.id)}
@@ -141,7 +145,7 @@ export function EventGroups({
                       Join
                     </button>
                   )}
-                </div>
+                </div> : null}
               </li>
             )
           })}
