@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Uses the existing datasource and tables, sharing Spring's transaction with JPA. */
@@ -14,6 +15,48 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EventGroupRepository {
     private final JdbcTemplate jdbc;
+
+    public record JoinTarget(UUID id, UUID eventId, int maxMembers, String status) {}
+
+    public Optional<UUID> findEventId(UUID groupId) {
+        return jdbc.queryForList("SELECT event_id FROM public.event_groups WHERE id = ?",
+                UUID.class, groupId).stream().findFirst();
+    }
+
+    public Optional<JoinTarget> lockJoinTarget(UUID groupId, UUID eventId) {
+        return jdbc.query("""
+                SELECT id, event_id, max_members, status FROM public.event_groups
+                WHERE id = ? AND event_id = ? FOR UPDATE
+                """, (row, index) -> new JoinTarget(row.getObject("id", UUID.class),
+                row.getObject("event_id", UUID.class), row.getInt("max_members"), row.getString("status")),
+                groupId, eventId).stream().findFirst();
+    }
+
+    public Optional<UUID> findActiveGroup(UUID eventId, UUID userId) {
+        return jdbc.queryForList("""
+                SELECT group_id FROM public.event_group_members
+                WHERE event_id = ? AND user_id = ? AND left_at IS NULL
+                """, UUID.class, eventId, userId).stream().findFirst();
+    }
+
+    public int countActiveMembers(UUID groupId) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*)::integer FROM public.event_group_members
+                WHERE group_id = ? AND left_at IS NULL
+                """, Integer.class, groupId);
+    }
+
+    public void insertMember(UUID groupId, UUID eventId, UUID userId) {
+        jdbc.update("""
+                INSERT INTO public.event_group_members (group_id, event_id, user_id, role)
+                VALUES (?, ?, ?, 'member')
+                """, groupId, eventId, userId);
+    }
+
+    public void updateMemberCount(UUID groupId, int count, String status) {
+        jdbc.update("UPDATE public.event_groups SET member_count = ?, status = ? WHERE id = ?",
+                count, status, groupId);
+    }
 
     public boolean lockRsvp(UUID eventId, UUID userId) {
         return !jdbc.queryForList("""
