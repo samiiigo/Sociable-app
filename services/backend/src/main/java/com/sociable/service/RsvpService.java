@@ -1,6 +1,7 @@
 package com.sociable.service;
 
 import com.sociable.dto.RsvpPage;
+import com.sociable.dto.RsvpCount;
 import com.sociable.dto.RsvpStatus;
 import com.sociable.model.Event;
 import com.sociable.repository.EventRepository;
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -28,6 +31,11 @@ public class RsvpService {
     private final ProfileRepository profileRepository;
     private final List<RsvpPolicy> policies;
     private final ApplicationEventPublisher eventPublisher;
+
+    public Map<UUID, Long> getCounts() {
+        return rsvpRepository.countByEvent().stream()
+                .collect(Collectors.toMap(RsvpCount::eventId, RsvpCount::total));
+    }
 
     @Transactional
     public void rsvp(UUID eventId, UUID userId) {

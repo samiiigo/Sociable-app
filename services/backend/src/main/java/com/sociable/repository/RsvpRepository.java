@@ -1,6 +1,7 @@
 package com.sociable.repository;
 
 import com.sociable.dto.RsvpAttendee;
+import com.sociable.dto.RsvpCount;
 import com.sociable.model.EventRsvp;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,8 +11,12 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.UUID;
+import java.util.List;
 
 public interface RsvpRepository extends Repository<EventRsvp, UUID> {
+    @Query("SELECT new com.sociable.dto.RsvpCount(r.eventId, COUNT(r)) FROM EventRsvp r GROUP BY r.eventId")
+    List<RsvpCount> countByEvent();
+
     boolean existsByEventIdAndUserId(UUID eventId, UUID userId);
 
     // A database-enforced conflict target makes concurrent retries idempotent.
