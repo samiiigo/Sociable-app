@@ -1,5 +1,6 @@
 import { SlidersHorizontal, Users } from 'lucide-react'
 import { EmptyState } from '../EmptyState'
+import { GroupCard } from './GroupCard'
 import { matchesQuery } from '@/lib/format'
 
 const FILTERS = ['Nearby', 'Creative', 'Tech', 'Social', 'Wellness']
@@ -145,43 +146,8 @@ export function GroupList({
               const eventTitle = eventTitleForGroup(group, eventsById)
               return (
                 <li key={group.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelect(group.id)}
-                    className={[
-                      'flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border p-3 text-left transition-colors duration-200',
-                      selected
-                        ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-card)] hover:bg-[var(--color-surface)]',
-                    ].join(' ')}
-                  >
-                    <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-[var(--color-surface-2)] text-sm font-semibold text-[var(--color-accent-text)]">
-                      {group.image_url ? (
-                        <img src={group.image_url} alt="" className="size-full object-cover" />
-                      ) : (
-                        group.name?.[0]?.toUpperCase()
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
-                        {group.name}
-                      </p>
-                      <p className="mt-1 line-clamp-2 text-[12px] leading-4 text-[var(--color-muted)]">
-                        {group.description || 'No description'}
-                      </p>
-                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-                        {eventTitle ? (
-                          <span className="max-w-full truncate rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent-text)]">
-                            {eventTitle}
-                          </span>
-                        ) : null}
-                        <p className="truncate text-[11px] text-[var(--color-faint)]">
-                          {group.member_count} member{group.member_count === 1 ? '' : 's'}
-                          {group.category ? ` · ${group.category}` : ''}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
+                  <GroupCard group={group} eventTitle={eventTitle ?? ''}
+                    selected={selected} onSelect={onSelect} />
                 </li>
               )
             })}

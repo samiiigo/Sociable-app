@@ -514,7 +514,11 @@ function GroupsRoute() {
         events={events}
         query={groupQuery}
         selectedId={selectedId}
-        onSelect={(id) => { if (!busy) navigate(withSearch(groupPath(id), groupQuery)) }}
+        onSelect={(id) => {
+          if (busy) return
+          navigate(withSearch(groupPath(id), groupQuery))
+          refreshGroups()
+        }}
         activeFilter={groupFilter}
         onFilter={setGroupFilter}
         onClearFilters={clearGroupFilters}
