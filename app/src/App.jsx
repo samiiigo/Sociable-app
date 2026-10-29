@@ -112,7 +112,6 @@ function AppShell() {
   const groupQuery = onGroups ? urlSearch : ''
   const [activeFilters, setActiveFilters] = useState([])
   const [eventSort, setEventSort] = useState('upcoming')
-  const [groupFilter, setGroupFilter] = useState(null)
   const cacheSeed = useRef(undefined)
   if (cacheSeed.current === undefined) {
     const cache = readEventCache()
@@ -243,8 +242,7 @@ function AppShell() {
     writeSearch('')
   }
 
-  function clearGroupFilters() {
-    setGroupFilter(null)
+  function clearGroupSearch() {
     writeSearch('', { replace: true })
   }
 
@@ -345,9 +343,7 @@ function AppShell() {
               updateRsvpCount,
               setRsvpEventIds,
               groupQuery,
-              groupFilter,
-              setGroupFilter,
-              clearGroupFilters,
+              clearGroupSearch,
               profile,
               setProfile,
             }}
@@ -462,9 +458,7 @@ function GroupsRoute() {
     events,
     groups,
     groupQuery,
-    groupFilter,
-    setGroupFilter,
-    clearGroupFilters,
+    clearGroupSearch,
     setGroups,
     groupsLoading,
     groupsError,
@@ -527,9 +521,7 @@ function GroupsRoute() {
           navigate(withSearch(groupPath(id), groupQuery))
           refreshGroups()
         }}
-        activeFilter={groupFilter}
-        onFilter={setGroupFilter}
-        onClearFilters={clearGroupFilters}
+        onClearSearch={clearGroupSearch}
         onExploreEvents={() => navigate('/events')}
         onRetry={() => {
           setActionError('')

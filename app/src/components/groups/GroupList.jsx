@@ -1,9 +1,7 @@
-import { SlidersHorizontal, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { EmptyState } from '../EmptyState'
 import { GroupCard } from './GroupCard'
 import { matchesQuery } from '@/lib/format'
-
-const FILTERS = ['Nearby', 'Creative', 'Tech', 'Social', 'Wellness']
 
 function eventTitleForGroup(group, eventsById) {
   return (
@@ -24,9 +22,7 @@ export function GroupList({
   query,
   selectedId,
   onSelect,
-  activeFilter,
-  onFilter,
-  onClearFilters,
+  onClearSearch,
   onExploreEvents,
   onRetry,
   className = '',
@@ -41,10 +37,7 @@ export function GroupList({
       eventTitle,
       ...(g.interests || []),
     ])
-    if (!matches) return false
-    if (!activeFilter) return true
-    const hay = [g.category, ...(g.interests || [])].filter(Boolean).join(' ').toLowerCase()
-    return hay.includes(activeFilter.toLowerCase())
+    return matches
   })
 
   return (
@@ -61,41 +54,6 @@ export function GroupList({
         <h1 className="font-serif text-[26px] leading-8 tracking-[-0.7px] text-[var(--color-text)] sm:text-[32px] sm:leading-10 sm:tracking-[-0.8px]">
           Groups
         </h1>
-
-        <div className="no-scrollbar min-w-0 overflow-x-auto">
-          <div className="flex w-max items-center gap-2">
-            <button
-              type="button"
-              aria-label="Filters"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-text)] text-[var(--color-bg)]"
-            >
-              <SlidersHorizontal className="size-3.5" strokeWidth={2} />
-            </button>
-            {FILTERS.map((label) => {
-              const selected = activeFilter === label
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => onFilter?.(selected ? null : label)}
-                  className={[
-                    'shrink-0 rounded-full px-3 py-1',
-                    selected ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-surface)]',
-                  ].join(' ')}
-                >
-                  <span
-                    className={[
-                      'whitespace-nowrap text-[12px] font-medium leading-4 tracking-[0.48px]',
-                      selected ? 'text-white' : 'text-[var(--color-muted)]',
-                    ].join(' ')}
-                  >
-                    {label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
 
         <div className="flex min-w-0 items-center justify-between gap-2 pt-1">
           <span className="truncate text-[11px] font-medium uppercase leading-[16.5px] tracking-[0.55px] text-[var(--color-faint)]">
@@ -135,10 +93,10 @@ export function GroupList({
             message={
               groups.length === 0
                 ? "You haven't joined any groups yet. Explore events."
-                : 'Try clearing your filters or searching a different interest.'
+                : 'Try searching for a different group.'
             }
-            primaryLabel={groups.length === 0 ? 'Explore Events' : 'Clear Filters'}
-            onPrimary={groups.length === 0 ? onExploreEvents : onClearFilters}
+            primaryLabel={groups.length === 0 ? 'Explore Events' : 'Clear Search'}
+            onPrimary={groups.length === 0 ? onExploreEvents : onClearSearch}
           />
         ) : (
           <ul className="space-y-2 pt-2">
