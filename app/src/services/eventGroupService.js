@@ -12,13 +12,31 @@ async function request(path, options = {}) {
   if (!response.ok) {
     if (response.status === 401) notifySessionEnded()
     throw new Error(response.status === 401 ? 'Please sign in again.'
-      : response.status === 403 ? 'Your security check failed. Please try again.'
+      : response.status === 403 ? data?.message || 'You do not have permission, or your security check expired. Refresh and try again.'
         : data?.message || 'Could not complete the group request. Please try again.')
   }
   return data
 }
 
 const path = (eventId) => `/api/events/${encodeURIComponent(eventId)}/groups`
+
+export async function getMyGroups({ signal } = {}) {
+  const groups = await request('/api/groups?mine=true', { signal })
+  if (!Array.isArray(groups)) throw new Error('The server returned an invalid group list.')
+  return groups
+}
+
+export async function leaveEventGroup(groupId) {
+  return request(`/api/groups/${encodeURIComponent(groupId)}/leave`, {
+    method: 'POST', headers: await mutationHeaders(),
+  })
+}
+
+export async function deleteEventGroup(groupId) {
+  return request(`/api/groups/${encodeURIComponent(groupId)}`, {
+    method: 'DELETE', headers: await mutationHeaders(),
+  })
+}
 
 export async function getEventGroups(eventId, { signal } = {}) {
   const groups = await request(path(eventId), { signal })

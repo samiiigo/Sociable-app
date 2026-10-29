@@ -34,6 +34,14 @@ export async function getRsvpCounts({ signal } = {}) {
   return data
 }
 
+export async function getMyRsvps({ signal } = {}) {
+  const data = await request('/api/rsvps?mine=true', { signal })
+  if (!Array.isArray(data) || data.some((eventId) => typeof eventId !== 'string' || !eventId)) {
+    throw new Error('The server returned an invalid RSVP list.')
+  }
+  return data
+}
+
 export async function getRsvpStatus(eventId, { signal } = {}) {
   const data = await request(`${eventPath(eventId)}/rsvp`, { signal })
   if (data?.eventId !== eventId || typeof data?.going !== 'boolean') {

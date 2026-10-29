@@ -19,6 +19,9 @@ public interface RsvpRepository extends Repository<EventRsvp, UUID> {
 
     boolean existsByEventIdAndUserId(UUID eventId, UUID userId);
 
+    @Query("SELECT r.eventId FROM EventRsvp r WHERE r.userId = :userId ORDER BY r.createdAt DESC")
+    List<UUID> findEventIdsByUserId(@Param("userId") UUID userId);
+
     // A database-enforced conflict target makes concurrent retries idempotent.
     @Modifying
     @Query(value = """
