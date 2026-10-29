@@ -88,7 +88,7 @@ export function EventGroups({
                     {group.name}
                     {isMine ? (
                       <span className="ml-2 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent-text)]">
-                        {isOwner ? 'Owner' : 'Your group'}
+                        {isOwner ? 'Admin' : 'Your group'}
                       </span>
                     ) : null}
                   </p>

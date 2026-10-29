@@ -23,7 +23,17 @@ const path = (eventId) => `/api/events/${encodeURIComponent(eventId)}/groups`
 export async function getMyGroups({ signal } = {}) {
   const groups = await request('/api/groups?mine=true', { signal })
   if (!Array.isArray(groups)) throw new Error('The server returned an invalid group list.')
-  return groups
+  return groups.filter((group) => Boolean(group?.viewer_membership))
+}
+
+export async function getGroupMembers(groupId, { signal } = {}) {
+  const members = await request(`/api/groups/${encodeURIComponent(groupId)}/members`, { signal })
+  if (!Array.isArray(members)
+      || members.some((member) => typeof member?.user_id !== 'string' || !member.user_id
+        || !['owner', 'member'].includes(member.role))) {
+    throw new Error('The server returned an invalid group roster.')
+  }
+  return members
 }
 
 export async function leaveEventGroup(groupId) {

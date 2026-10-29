@@ -1,5 +1,6 @@
 import { ArrowRight, Calendar, Compass, MapPin, Users } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
+import { GroupMemberSkeleton } from './GroupMemberSkeleton'
 
 function memberLabel(member) {
   return (
@@ -17,7 +18,10 @@ function memberLabel(member) {
 export function GroupDetail({
   group,
   event = null,
-  members = [],
+  members = null,
+  membersLoading = false,
+  membersError = '',
+  onMembersRetry,
   viewerRsvp = false,
   viewerMembership = null,
   onExploreMap,
@@ -40,7 +44,9 @@ export function GroupDetail({
     .join(' ')
 
   if (!group) {
-    if (loading || error || missingGroup) {
+    // The unselected pane stays useful while the initial group list loads.
+    // Loading and missing states only belong here when the URL targets a group.
+    if (missingGroup) {
       return <main className={shellClass}>
         <div className="space-y-4 p-6">
           {onBack ? <button type="button" onClick={onBack} className="text-[var(--color-accent-text)]">Back to groups</button> : null}
@@ -222,7 +228,7 @@ export function GroupDetail({
               </h2>
               <p className="mt-1 text-[13px] text-[var(--color-muted)]">
                 {capacityLabel}
-                {viewerMembership?.role === 'owner' ? ' · Owner' : ''}
+                {viewerMembership?.role === 'owner' ? ' · Admin' : ''}
                 {full && !closed ? ' · Full' : ''}
                 {closed ? ' · Closed' : ''}
               </p>
@@ -302,6 +308,24 @@ export function GroupDetail({
             <p className="text-center text-[13px] text-[var(--color-faint)]">
               Join this group to see who&apos;s going with you.
             </p>
+          ) : membersLoading ? (
+            <div role="status" aria-label="Loading group members" aria-busy="true">
+              <span className="sr-only">Loading members…</span>
+              <ul className="flex flex-wrap items-center gap-3">
+                {[0, 1, 2].map((item) => <GroupMemberSkeleton key={item} />)}
+              </ul>
+            </div>
+          ) : membersError ? (
+            <div className="flex flex-col items-center gap-2 text-center">
+              <p role="alert" className="text-[13px] text-red-400">{membersError}</p>
+              <button
+                type="button"
+                onClick={onMembersRetry}
+                className="text-[12px] font-semibold text-[var(--color-accent-text)]"
+              >
+                Retry
+              </button>
+            </div>
           ) : members == null ? (
             <p className="text-center text-[13px] text-[var(--color-faint)]">Member names are not available yet.</p>
           ) : members.length === 0 ? (
@@ -309,7 +333,8 @@ export function GroupDetail({
           ) : (
             <ul className="flex flex-wrap items-center gap-3">
               {members.map((m) => {
-                const label = memberLabel(m)
+                const isViewer = viewerMembership?.role === 'owner' && m.role === 'owner'
+                const label = isViewer ? 'You' : memberLabel(m)
                 return (
                   <li
                     key={m.id || m.user_id}
@@ -323,9 +348,9 @@ export function GroupDetail({
                       )}
                     </span>
                     <span className="text-[13px] text-[var(--color-text)]">{label}</span>
-                    {m.role === 'owner' ? (
+                    {m.role === 'owner' && !isViewer ? (
                       <span className="text-[10px] font-medium uppercase tracking-[0.4px] text-[var(--color-accent-text)]">
-                        Owner
+                        Admin
                       </span>
                     ) : null}
                   </li>

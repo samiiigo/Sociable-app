@@ -62,7 +62,7 @@ export function EventGroupCreation({
       const joined = await joinEventGroup(groupId)
       if (version.current === started) {
         setGroups((previous) => previous.map((group) => group.id === joined.id ? joined : group))
-        onMembershipChange?.(joined)
+        onMembershipChange?.(joined, { open: true })
       }
     } catch (failure) {
       if (version.current === started) setJoinError(failure.message)
@@ -109,7 +109,7 @@ export function EventGroupCreation({
       onCreate={async (payload) => {
         const created = await createEventGroup(event.id, payload)
         setGroups((previous) => [created, ...previous.filter((group) => group.id !== created.id)])
-        onMembershipChange?.(created)
+        onMembershipChange?.(created, { open: true })
       }} /> : null}
   </div>
 }
