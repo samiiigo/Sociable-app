@@ -16,6 +16,10 @@ function eventTitleForGroup(group, eventsById) {
 /** Searchable sidebar list of groups; selects one for the detail pane. */
 export function GroupList({
   groups = [],
+  loading = false,
+  busy = false,
+  error = '',
+  onRefresh,
   events = [],
   query,
   selectedId,
@@ -107,7 +111,14 @@ export function GroupList({
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto px-4 pb-6 sm:px-6 sm:pb-8">
-        {filtered.length === 0 ? (
+        {onRefresh ? <button type="button" onClick={onRefresh} disabled={loading || busy}
+          className="mb-3 text-left text-[12px] text-[var(--color-accent-text)] disabled:opacity-50">Refresh groups</button> : null}
+        {error ? <p role="alert" className="mb-3 text-[13px] text-red-400">{error}</p> : null}
+        {loading && groups.length === 0 ? (
+          <div role="status" aria-label="Loading groups" className="space-y-3">
+            {[0, 1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-[14px] bg-[var(--color-surface)]" />)}
+          </div>
+        ) : error && groups.length === 0 ? null : filtered.length === 0 ? (
           <EmptyState
             icon={Users}
             title={groups.length === 0 ? 'No groups yet' : 'No groups found'}

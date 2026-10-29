@@ -18,6 +18,8 @@ export function EventGroups({
   createDisabled = false,
   joinDisabled = false,
   joiningGroupId = null,
+  removingGroupId = null,
+  actionDisabled = false,
   hideEmpty = false,
   className = '',
 }) {
@@ -102,6 +104,21 @@ export function EventGroups({
                   </p>
                 </button>
 
+                {creationOnly && isMine && (isOwner ? onDelete : onLeave) ? (
+                  <button type="button" onClick={() => (isOwner ? onDelete : onLeave)(group.id)}
+                    disabled={actionDisabled}
+                    aria-label={`${isOwner ? 'Delete' : 'Leave'} ${group.name}`}
+                    className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-45">
+                    {removingGroupId === group.id ? 'Working…' : (isOwner ? 'Delete group' : 'Leave group')}
+                  </button>
+                ) : null}
+                {creationOnly && isOwner && onLeave ? (
+                  <button type="button" onClick={() => onLeave(group.id)} disabled={actionDisabled}
+                    aria-label={`Leave ${group.name}`}
+                    className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-45">
+                    {removingGroupId === group.id ? 'Working…' : 'Leave group'}
+                  </button>
+                ) : null}
                 {creationOnly && onJoin && !isMine ? (
                   <button type="button" onClick={() => onJoin(group.id)}
                     disabled={joinDisabled || !viewerRsvp || Boolean(viewerGroupId) || full || closed}
@@ -118,10 +135,17 @@ export function EventGroups({
                   >
                     View
                   </button>
+                  {isOwner && onLeave ? (
+                    <button type="button" onClick={() => onLeave(group.id)} disabled={actionDisabled}
+                      className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold text-[var(--color-muted)] disabled:opacity-45">
+                      Leave
+                    </button>
+                  ) : null}
                   {isOwner ? (
                     <button
                       type="button"
                       onClick={() => onDelete?.(group.id)}
+                      disabled={actionDisabled || !onDelete}
                       className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold tracking-[0.2px] text-[var(--color-muted)]"
                     >
                       Delete
@@ -130,6 +154,7 @@ export function EventGroups({
                     <button
                       type="button"
                       onClick={() => onLeave?.(group.id)}
+                      disabled={actionDisabled || !onLeave}
                       className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold tracking-[0.2px] text-[var(--color-muted)]"
                     >
                       Leave

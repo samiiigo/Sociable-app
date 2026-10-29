@@ -23,6 +23,7 @@ import { SettingsPage } from './components/settings/SettingsPage'
 import { ProfilePage } from './components/profile/ProfilePage'
 import { NotFound } from './components/NotFound'
 import { getEvents } from './services/eventService'
+import { getMyGroups, leaveEventGroup, deleteEventGroup } from './services/eventGroupService'
 import { SignupPage } from './components/auth/SignupPage'
 import { ConfirmEmailPage } from './components/auth/ConfirmEmailPage'
 import { EmailVerifiedPage } from './components/auth/EmailVerifiedPage'
@@ -131,7 +132,7 @@ function AppShell() {
   eventsRef.current = events
   savedAtRef.current = savedAt
 
-  /** Groups remain a local prototype; RSVP IDs mirror confirmed API responses. */
+  /** Confirmed group summaries and RSVP IDs from the API. */
   const [groups, setGroups] = useState([])
   const [rsvpEventIds, setRsvpEventIds] = useState(() => new Set())
 
@@ -355,6 +356,7 @@ function EventsRoute() {
     now,
     groups,
     setRsvpEventIds,
+    setGroups,
     rsvpCounts,
     updateRsvpCount,
   } = useOutletContext()
@@ -374,6 +376,7 @@ function EventsRoute() {
   }, [groups])
   const rsvp = useEventRsvp(selectedEvent?.id ?? null, (id, going, total) => {
     updateRsvpCount(id, total)
+    if (!going) setGroups((previous) => previous.filter((group) => group.event_id !== id))
     setRsvpEventIds((previous) => {
       const next = new Set(previous)
       if (going) next.add(id)
@@ -433,28 +436,70 @@ function GroupsRoute() {
     setGroupFilter,
     clearGroupFilters,
     setGroups,
-    rsvpEventIds,
   } = useOutletContext()
   const { groupId } = useParams()
   const navigate = useNavigate()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError('')
+    getMyGroups({ signal: controller.signal }).then((data) => {
+      if (!controller.signal.aborted) setGroups(data)
+    }).catch((failure) => {
+      if (!controller.signal.aborted) setError(failure.message)
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [attempt, setGroups])
+
+  async function removeGroup(group, action) {
+    if (!group || pending.current || loading) return
+    pending.current = true
+    setBusy(true)
+    setError('')
+    try {
+      await action(group.id)
+      // Both leaving and deleting remove this group from the viewer's list.
+      setGroups((previous) => previous.filter((item) => item.id !== group.id))
+      if (mounted.current) navigate(withSearch('/groups', groupQuery))
+    } catch (failure) {
+      if (mounted.current) setError(failure.message)
+    } finally {
+      pending.current = false
+      if (mounted.current) setBusy(false)
+    }
+  }
   const selectedId = groupId ?? null
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? null
   const linkedEvent =
     selectedGroup?.event ||
     events.find((e) => e.id === selectedGroup?.event_id) ||
     null
-  const viewerRsvp = selectedGroup?.event_id
-    ? rsvpEventIds.has(selectedGroup.event_id)
-    : Boolean(selectedGroup?.viewer_membership)
+  const viewerRsvp = Boolean(selectedGroup?.viewer_membership)
 
   return (
     <>
       <GroupList
         groups={groups}
+        loading={loading}
+        error={error}
+        onRefresh={() => setAttempt((value) => value + 1)}
+        busy={busy}
         events={events}
         query={groupQuery}
         selectedId={selectedId}
-        onSelect={(id) => navigate(withSearch(groupPath(id), groupQuery))}
+        onSelect={(id) => { if (!busy) navigate(withSearch(groupPath(id), groupQuery)) }}
         activeFilter={groupFilter}
         onFilter={setGroupFilter}
         onClearFilters={clearGroupFilters}
@@ -463,57 +508,19 @@ function GroupsRoute() {
       <GroupDetail
         group={selectedGroup}
         event={linkedEvent}
-        members={selectedGroup?.viewer_membership ? selectedGroup.members || [] : []}
+        members={null}
+        busy={busy || loading}
+        error={error}
+        loading={loading}
+        missingGroup={Boolean(groupId)}
+        onRefresh={() => setAttempt((value) => value + 1)}
         viewerRsvp={viewerRsvp}
         viewerMembership={selectedGroup?.viewer_membership ?? null}
         onExploreMap={() => navigate('/map')}
         onBack={() => navigate(withSearch('/groups', groupQuery))}
         onOpenEvent={(event) => navigate(eventPath(event.id))}
-        onJoin={() => {
-          if (!selectedGroup || !viewerRsvp || selectedGroup.viewer_membership) return
-          const alreadyInEvent = groups.some(
-            (g) => g.event_id === selectedGroup.event_id && g.viewer_membership,
-          )
-          if (alreadyInEvent) return
-          setGroups((gs) =>
-            gs.map((g) =>
-              g.id === selectedGroup.id
-                ? {
-                    ...g,
-                    viewer_membership: { role: 'member' },
-                    member_count: (g.member_count || 0) + 1,
-                    members: [
-                      ...(g.members || []),
-                      { id: 'me', display_name: 'You', role: 'member' },
-                    ],
-                  }
-                : g,
-            ),
-          )
-        }}
-        onLeave={() => {
-          if (!selectedGroup?.viewer_membership || selectedGroup.viewer_membership.role === 'owner') {
-            return
-          }
-          setGroups((gs) =>
-            gs.map((g) =>
-              g.id === selectedGroup.id
-                ? {
-                    ...g,
-                    viewer_membership: null,
-                    member_count: Math.max(0, (g.member_count || 1) - 1),
-                    members: (g.members || []).filter((m) => m.id !== 'me'),
-                  }
-                : g,
-            ),
-          )
-        }}
-        onDelete={() => {
-          if (selectedGroup?.viewer_membership?.role !== 'owner') return
-          const id = selectedGroup.id
-          setGroups((gs) => gs.filter((g) => g.id !== id))
-          navigate(withSearch('/groups', groupQuery))
-        }}
+        onLeave={(group) => removeGroup(group, leaveEventGroup)}
+        onDelete={(group) => removeGroup(group, deleteEventGroup)}
         className={selectedId ? undefined : 'max-shell:hidden'}
       />
     </>
