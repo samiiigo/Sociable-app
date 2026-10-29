@@ -109,7 +109,7 @@ export function EventGroupCreation({
       onCreate={async (payload) => {
         const created = await createEventGroup(event.id, payload)
         setGroups((previous) => [created, ...previous.filter((group) => group.id !== created.id)])
-        onMembershipChange?.(created)
+        onMembershipChange?.(created, { open: true })
       }} /> : null}
   </div>
 }
