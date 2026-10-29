@@ -34,9 +34,9 @@ export function GroupCard({ group, eventTitle = '', selected = false, onSelect }
           <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
             {group.name}
           </p>
-          {role ? (
+          {role === 'owner' ? (
             <span className="shrink-0 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-accent-text)]">
-              {role === 'owner' ? 'Owner' : 'Joined'}
+              Admin
             </span>
           ) : null}
         </div>

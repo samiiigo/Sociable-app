@@ -48,7 +48,7 @@ public class EventGroupLifecycleService {
     public void delete(UUID groupId, UUID userId) {
         lockMembership(groupId, userId);
         if (!groups.findRole(groupId, userId).filter("owner"::equals).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the current owner can delete this group");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the current admin can delete this group");
         }
         groups.clearGroupMemberships(groupId);
         if (groups.deleteIfEmpty(groupId) != 1) {

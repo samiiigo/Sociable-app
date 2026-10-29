@@ -225,7 +225,7 @@ export function GroupDetail({
               </h2>
               <p className="mt-1 text-[13px] text-[var(--color-muted)]">
                 {capacityLabel}
-                {viewerMembership?.role === 'owner' ? ' · Owner' : ''}
+                {viewerMembership?.role === 'owner' ? ' · Admin' : ''}
                 {full && !closed ? ' · Full' : ''}
                 {closed ? ' · Closed' : ''}
               </p>
@@ -344,7 +344,7 @@ export function GroupDetail({
                     <span className="text-[13px] text-[var(--color-text)]">{label}</span>
                     {m.role === 'owner' && !isViewer ? (
                       <span className="text-[10px] font-medium uppercase tracking-[0.4px] text-[var(--color-accent-text)]">
-                        Owner
+                        Admin
                       </span>
                     ) : null}
                   </li>
