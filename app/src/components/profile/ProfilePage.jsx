@@ -96,14 +96,20 @@ function ProfileView({ profile, saved }) {
 export function ProfilePage({ initialProfile, onProfileChange } = {}) {
   const navigate = useNavigate()
   const editing = Boolean(useMatch('/profile/edit'))
-  const [profile, setProfile] = useState(() => initialProfile ?? getProfile())
+  const [profile, setProfile] = useState(() => initialProfile ?? DEFAULT_PROFILE)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const profileId =
+    initialProfile?.id !== 'local-user'
+      ? (initialProfile?.id ?? configuredProfileId)
+      : configuredProfileId
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setLoadError(null)
-    setEditing(false)
     setSaved(false)
 
     getProfile(profileId)

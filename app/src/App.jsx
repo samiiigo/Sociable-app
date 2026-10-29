@@ -38,7 +38,9 @@ import {
 } from '@/lib/eventCache'
 import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
 import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
-import { getProfile } from '@/lib/profile'
+import { DEFAULT_PROFILE } from '@/lib/profile'
+import { useEventRsvp } from './hooks/useEventRsvp'
+import { useRsvpCounts } from './hooks/useRsvpCounts'
 
 function eventPath(id) {
   return `/events/${encodeURIComponent(id)}`
@@ -115,20 +117,21 @@ function AppShell() {
       : null
   }
   const [events, setEvents] = useState(() => cacheSeed.current?.events ?? [])
+  const { counts: rsvpCounts, updateCount: updateRsvpCount } = useRsvpCounts(events)
   const [savedAt, setSavedAt] = useState(() => cacheSeed.current?.savedAt ?? null)
   const [fetchStatus, setFetchStatus] = useState(() =>
     cacheSeed.current ? 'refreshing' : 'loading',
   )
   const [loadError, setLoadError] = useState(null)
   const [now, setNow] = useState(() => Date.now())
-  const [profile, setProfile] = useState(() => getProfile())
+  const [profile, setProfile] = useState(() => DEFAULT_PROFILE)
   const abortRef = useRef(null)
   const eventsRef = useRef(events)
   const savedAtRef = useRef(savedAt)
   eventsRef.current = events
   savedAtRef.current = savedAt
 
-  /** Local UI state for group RSVP design until APIs exist. */
+  /** Groups remain a local prototype; RSVP IDs mirror confirmed API responses. */
   const [groups, setGroups] = useState([])
   const [rsvpEventIds, setRsvpEventIds] = useState(() => new Set())
 
@@ -315,6 +318,8 @@ function AppShell() {
               groups,
               setGroups,
               rsvpEventIds,
+              rsvpCounts,
+              updateRsvpCount,
               setRsvpEventIds,
               groupQuery,
               groupFilter,
@@ -349,9 +354,9 @@ function EventsRoute() {
     refreshEvents,
     now,
     groups,
-    setGroups,
-    rsvpEventIds,
     setRsvpEventIds,
+    rsvpCounts,
+    updateRsvpCount,
   } = useOutletContext()
   const { eventId } = useParams()
   const navigate = useNavigate()
@@ -360,10 +365,6 @@ function EventsRoute() {
   const selectedEvent =
     selectedFromList && !isEventOver(selectedFromList, now) ? selectedFromList : null
 
-  const eventGroups = useMemo(
-    () => (selectedId ? groups.filter((g) => g.event_id === selectedId) : []),
-    [groups, selectedId],
-  )
   const groupLabelsByEventId = useMemo(() => {
     const labels = {}
     for (const g of groups) {
@@ -371,8 +372,16 @@ function EventsRoute() {
     }
     return labels
   }, [groups])
-  const viewerRsvp = selectedId ? rsvpEventIds.has(selectedId) : false
-  const viewerGroup = eventGroups.find((g) => g.viewer_membership) ?? null
+  const rsvp = useEventRsvp(selectedEvent?.id ?? null, (id, going, total) => {
+    updateRsvpCount(id, total)
+    setRsvpEventIds((previous) => {
+      const next = new Set(previous)
+      if (going) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  })
+  const viewerRsvp = rsvp.ready && rsvp.going
 
   useEffect(() => {
     if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
@@ -399,96 +408,16 @@ function EventsRoute() {
         loadError={loadError}
         onRefresh={refreshEvents}
         groupLabelsByEventId={groupLabelsByEventId}
+        rsvpCounts={rsvpCounts}
         className={selectedId ? 'max-shell:hidden' : undefined}
       />
       <EventDetails
         event={selectedEvent}
-        groups={eventGroups}
         viewerRsvp={viewerRsvp}
-        viewerGroupId={viewerGroup?.id ?? null}
+        rsvp={rsvp}
         onExploreMap={() => navigate('/map')}
         onBack={() => navigate(withSearch('/events', searchQuery))}
-        onSelectGroup={(id) => navigate(withSearch(groupPath(id), searchQuery))}
-        onRsvp={() => {
-          if (!selectedId) return
-          const leaving = rsvpEventIds.has(selectedId)
-          setRsvpEventIds((prev) => {
-            const next = new Set(prev)
-            if (leaving) next.delete(selectedId)
-            else next.add(selectedId)
-            return next
-          })
-          if (leaving) {
-            setGroups((gs) =>
-              gs.map((g) =>
-                g.event_id === selectedId && g.viewer_membership
-                  ? {
-                      ...g,
-                      viewer_membership: null,
-                      member_count: Math.max(0, (g.member_count || 1) - 1),
-                      members: (g.members || []).filter((m) => m.id !== 'me'),
-                    }
-                  : g,
-              ),
-            )
-          }
-        }}
-        onJoinGroup={(groupId) => {
-          if (!selectedId || !viewerRsvp || viewerGroup) return
-          setGroups((gs) =>
-            gs.map((g) =>
-              g.id === groupId
-                ? {
-                    ...g,
-                    viewer_membership: { role: 'member' },
-                    member_count: (g.member_count || 0) + 1,
-                    members: [
-                      ...(g.members || []),
-                      { id: 'me', display_name: 'You', role: 'member' },
-                    ],
-                  }
-                : g,
-            ),
-          )
-        }}
-        onLeaveGroup={(groupId) => {
-          setGroups((gs) =>
-            gs.map((g) =>
-              g.id === groupId && g.viewer_membership
-                ? {
-                    ...g,
-                    viewer_membership: null,
-                    member_count: Math.max(0, (g.member_count || 1) - 1),
-                    members: (g.members || []).filter((m) => m.id !== 'me'),
-                  }
-                : g,
-            ),
-          )
-        }}
-        onDeleteGroup={(groupId) => {
-          setGroups((gs) => gs.filter((g) => g.id !== groupId))
-        }}
-        onCreateGroup={(event, payload) => {
-          if (!event?.id || viewerGroup) return
-          setRsvpEventIds((prev) => new Set(prev).add(event.id))
-          const id = `local-${Date.now()}`
-          setGroups((gs) => [
-            {
-              id,
-              event_id: event.id,
-              name: payload.name,
-              description: payload.description,
-              max_members: payload.max_members,
-              member_count: 1,
-              status: 'open',
-              viewer_membership: { role: 'owner' },
-              members: [{ id: 'me', display_name: 'You', role: 'owner' }],
-              event,
-            },
-            ...gs,
-          ])
-          navigate(withSearch(groupPath(id), searchQuery))
-        }}
+        onRsvp={rsvp.toggle}
         className={selectedId ? undefined : 'max-shell:hidden'}
       />
     </>

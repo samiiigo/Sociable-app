@@ -116,6 +116,18 @@ public class SecurityConfig {
                 ).authenticated()
 
                 .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/events/*/rsvp",
+                    "/api/events/*/rsvps"
+                ).authenticated()
+
+                .requestMatchers(HttpMethod.POST, "/api/events/*/rsvp").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/events/*/rsvp").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/events/*/groups").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/events/*/groups").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/groups/*/join").authenticated()
+
+                .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/logout",
                     "/api/events"
@@ -153,7 +165,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(frontendOrigin));
         configuration.setAllowedMethods(
-            List.of("GET", "POST", "PATCH", "OPTIONS")
+            List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS")
         );
         configuration.setAllowedHeaders(
             List.of("Content-Type", "X-CSRF-TOKEN")

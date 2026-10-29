@@ -14,6 +14,7 @@ export function RequireAuth() {
   useEffect(() => {
     let controller
     let sessionEnded = false
+    let authenticated = false
 
     function endSession() {
         sessionEnded = true
@@ -23,13 +24,14 @@ export function RequireAuth() {
     }
 
     async function checkSession() {
-        if (sessionEnded) return
+        // Focus and visibility can fire together. Share the pending check.
+        if (sessionEnded || controller) return
 
-        controller?.abort()
         const currentRequest = new AbortController()
         controller = currentRequest
 
-        setStatus('loading')
+        // Revalidation must not unmount the authenticated route tree.
+        if (!authenticated) setStatus('loading')
 
         try {
         const user = await getCurrentUser({
@@ -39,14 +41,17 @@ export function RequireAuth() {
         if (currentRequest.signal.aborted || sessionEnded) return
 
         if (user) {
+            authenticated = true
             setStatus('authenticated')
         } else {
             endSession()
         }
         } catch {
-        if (!currentRequest.signal.aborted && !sessionEnded) {
+        if (!currentRequest.signal.aborted && !sessionEnded && !authenticated) {
             setStatus('error')
         }
+        } finally {
+            if (controller === currentRequest) controller = null
         }
     }
 
@@ -70,6 +75,7 @@ export function RequireAuth() {
     checkSession()
 
     return () => {
+        sessionEnded = true
         controller?.abort()
         window.removeEventListener(SESSION_ENDED_EVENT, endSession)
         window.removeEventListener('storage', handleStorage)
