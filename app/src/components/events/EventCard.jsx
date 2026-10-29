@@ -16,6 +16,9 @@ export function EventCard({
     .filter(Boolean)
     .join(' · ')
   const happening = isHappeningNow(event)
+  const groupLabel = viewerGroupName && viewerGroupName.length > 12
+    ? `${viewerGroupName.slice(0, 10)}...`
+    : viewerGroupName
 
   return (
     <button
@@ -46,22 +49,21 @@ export function EventCard({
           {when || 'Time TBD'}
           {location ? ` · ${location}` : ''}
         </p>
-        <div className="mt-2 min-w-0">
-          <p className="truncate text-[11px] text-[var(--color-faint)]">
+        <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-[11px] text-[var(--color-faint)]">
             {rsvpCount == null ? 'RSVP count unavailable' : `${rsvpCount} going`}
             {event.category ? ` · ${event.category}` : ''}
           </p>
           {viewerRsvp || viewerGroupName ? (
-            <div className="mt-1.5 flex min-w-0 items-center justify-end gap-1.5">
-              {viewerRsvp ? (
-                <span className="shrink-0 rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-cyan)]">
-                  RSVP&apos;d
-                </span>
-              ) : null}
+            <div className="ml-auto flex min-w-0 shrink-0 items-center justify-end">
               {viewerGroupName ? (
                 <span title={viewerGroupName}
                   className="max-w-[148px] truncate rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-accent-text)]">
-                  Group · {viewerGroupName}
+                  {groupLabel}
+                </span>
+              ) : viewerRsvp ? (
+                <span className="shrink-0 rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-cyan)]">
+                  Going
                 </span>
               ) : null}
             </div>
