@@ -26,6 +26,7 @@ export function GroupList({
   activeFilter,
   onFilter,
   onClearFilters,
+  onRetry,
   className = '',
 }) {
   const eventsById = new Map(events.map((event) => [event.id, event]))
@@ -110,7 +111,17 @@ export function GroupList({
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto px-4 pb-6 sm:px-6 sm:pb-8">
-        {error ? <p role="alert" className="mb-3 text-[13px] text-red-400">{error}</p> : null}
+        {error ? (
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p role="alert" className="text-[13px] text-red-400">{error}</p>
+            {onRetry ? (
+              <button type="button" disabled={loading || busy} onClick={onRetry}
+                className="shrink-0 rounded-[10px] border border-[var(--color-border)] px-3 py-1.5 text-[12px] font-semibold text-[var(--color-text)] disabled:opacity-45">
+                Retry
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {loading && groups.length === 0 ? (
           <div role="status" aria-label="Loading groups" className="space-y-3">
             {[0, 1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-[14px] bg-[var(--color-surface)]" />)}

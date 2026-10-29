@@ -23,7 +23,7 @@ import { SettingsPage } from './components/settings/SettingsPage'
 import { ProfilePage } from './components/profile/ProfilePage'
 import { NotFound } from './components/NotFound'
 import { getEvents } from './services/eventService'
-import { getMyGroups, leaveEventGroup, deleteEventGroup } from './services/eventGroupService'
+import { leaveEventGroup, deleteEventGroup } from './services/eventGroupService'
 import { SignupPage } from './components/auth/SignupPage'
 import { ConfirmEmailPage } from './components/auth/ConfirmEmailPage'
 import { EmailVerifiedPage } from './components/auth/EmailVerifiedPage'
@@ -42,6 +42,7 @@ import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { useEventRsvp } from './hooks/useEventRsvp'
 import { useRsvpCounts } from './hooks/useRsvpCounts'
+import { useMyGroups } from './hooks/useMyGroups'
 import { getMyRsvps } from './services/rsvpService'
 
 function eventPath(id) {
@@ -134,16 +135,17 @@ function AppShell() {
   savedAtRef.current = savedAt
 
   /** Confirmed group summaries and RSVP IDs from the API. */
-  const [groups, setGroups] = useState([])
+  const {
+    groups,
+    setGroups,
+    loading: groupsLoading,
+    error: groupsError,
+    refreshGroups,
+  } = useMyGroups()
   const [rsvpEventIds, setRsvpEventIds] = useState(() => new Set())
 
   useEffect(() => {
     const controller = new AbortController()
-    getMyGroups({ signal: controller.signal })
-      .then((mine) => {
-        if (!controller.signal.aborted) setGroups(mine)
-      })
-      .catch(() => {})
     getMyRsvps({ signal: controller.signal })
       .then((eventIds) => {
         if (!controller.signal.aborted) setRsvpEventIds(new Set(eventIds))
@@ -334,6 +336,9 @@ function AppShell() {
               now,
               groups,
               setGroups,
+              groupsLoading,
+              groupsError,
+              refreshGroups,
               rsvpEventIds,
               rsvpCounts,
               updateRsvpCount,
@@ -459,11 +464,13 @@ function GroupsRoute() {
     setGroupFilter,
     clearGroupFilters,
     setGroups,
+    groupsLoading,
+    groupsError,
+    refreshGroups,
   } = useOutletContext()
   const { groupId } = useParams()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const mounted = useRef(false)
@@ -471,32 +478,18 @@ function GroupsRoute() {
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    setError('')
-    getMyGroups({ signal: controller.signal }).then((data) => {
-      if (!controller.signal.aborted) setGroups(data)
-    }).catch((failure) => {
-      if (!controller.signal.aborted) setError(failure.message)
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false)
-    })
-    return () => controller.abort()
-  }, [setGroups])
-
   async function removeGroup(group, action) {
-    if (!group || pending.current || loading) return
+    if (!group || pending.current || groupsLoading) return
     pending.current = true
     setBusy(true)
-    setError('')
+    setActionError('')
     try {
       await action(group.id)
       // Both leaving and deleting remove this group from the viewer's list.
       setGroups((previous) => previous.filter((item) => item.id !== group.id))
       if (mounted.current) navigate(withSearch('/groups', groupQuery))
     } catch (failure) {
-      if (mounted.current) setError(failure.message)
+      if (mounted.current) setActionError(failure.message)
     } finally {
       pending.current = false
       if (mounted.current) setBusy(false)
@@ -504,6 +497,7 @@ function GroupsRoute() {
   }
   const selectedId = groupId ?? null
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? null
+  const error = actionError || groupsError
   const linkedEvent =
     selectedGroup?.event ||
     events.find((e) => e.id === selectedGroup?.event_id) ||
@@ -514,7 +508,7 @@ function GroupsRoute() {
     <>
       <GroupList
         groups={groups}
-        loading={loading}
+        loading={groupsLoading}
         error={error}
         busy={busy}
         events={events}
@@ -524,15 +518,19 @@ function GroupsRoute() {
         activeFilter={groupFilter}
         onFilter={setGroupFilter}
         onClearFilters={clearGroupFilters}
+        onRetry={() => {
+          setActionError('')
+          refreshGroups()
+        }}
         className={selectedId ? 'max-shell:hidden' : undefined}
       />
       <GroupDetail
         group={selectedGroup}
         event={linkedEvent}
         members={null}
-        busy={busy || loading}
+        busy={busy || groupsLoading}
         error={error}
-        loading={loading}
+        loading={groupsLoading}
         missingGroup={Boolean(groupId)}
         viewerRsvp={viewerRsvp}
         viewerMembership={selectedGroup?.viewer_membership ?? null}
