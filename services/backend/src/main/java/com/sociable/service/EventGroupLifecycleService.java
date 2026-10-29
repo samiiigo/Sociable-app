@@ -1,5 +1,6 @@
 package com.sociable.service;
 
+import com.sociable.dto.EventGroupMember;
 import com.sociable.dto.EventGroupSummary;
 import com.sociable.repository.EventGroupRepository;
 import com.sociable.repository.EventRepository;
@@ -23,6 +24,17 @@ public class EventGroupLifecycleService {
         return groups.findMine(userId);
     }
 
+    public List<EventGroupMember> members(UUID groupId, UUID userId) {
+        if (groups.findEventId(groupId).isEmpty()) {
+            throw notFound();
+        }
+        if (groups.findRole(groupId, userId).isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Join this group before viewing its members");
+        }
+        return groups.findMembers(groupId);
+    }
+
     @Transactional
     public void leave(UUID groupId, UUID userId) {
         UUID eventId = lockMembership(groupId, userId);
@@ -36,7 +48,7 @@ public class EventGroupLifecycleService {
     public void delete(UUID groupId, UUID userId) {
         lockMembership(groupId, userId);
         if (!groups.findRole(groupId, userId).filter("owner"::equals).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the current owner can delete this group");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the current admin can delete this group");
         }
         groups.clearGroupMemberships(groupId);
         if (groups.deleteIfEmpty(groupId) != 1) {

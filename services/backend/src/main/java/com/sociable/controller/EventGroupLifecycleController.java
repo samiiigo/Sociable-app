@@ -1,5 +1,6 @@
 package com.sociable.controller;
 
+import com.sociable.dto.EventGroupMember;
 import com.sociable.dto.EventGroupSummary;
 import com.sociable.service.EventGroupLifecycleService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,11 @@ public class EventGroupLifecycleController {
     @GetMapping(value = "/api/groups", params = "mine=true")
     public List<EventGroupSummary> mine(Principal principal) {
         return groups.mine(UUID.fromString(principal.getName()));
+    }
+
+    @GetMapping("/api/groups/{groupId}/members")
+    public List<EventGroupMember> members(@PathVariable UUID groupId, Principal principal) {
+        return groups.members(groupId, UUID.fromString(principal.getName()));
     }
 
     @PostMapping("/api/groups/{groupId}/leave")
