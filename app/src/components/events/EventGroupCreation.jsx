@@ -4,7 +4,13 @@ import { EventGroups } from '../groups/EventGroups'
 import { CreateGroupModal } from '../groups/CreateGroupModal'
 
 /** Event-page group previews and persisted membership actions. */
-export function EventGroupCreation({ event, viewerRsvp, rsvpBusy }) {
+export function EventGroupCreation({
+  event,
+  viewerRsvp,
+  viewerRsvpReady,
+  rsvpBusy,
+  onMembershipChange,
+}) {
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -15,6 +21,7 @@ export function EventGroupCreation({ event, viewerRsvp, rsvpBusy }) {
   const [joinError, setJoinError] = useState('')
   const joining = useRef(false)
   const version = useRef(0)
+  const resolvedRsvp = useRef({ ready: false, going: false })
 
   useEffect(() => {
     version.current += 1
@@ -29,7 +36,20 @@ export function EventGroupCreation({ event, viewerRsvp, rsvpBusy }) {
       if (!controller.signal.aborted) setLoading(false)
     })
     return () => { version.current += 1; controller.abort() }
-  }, [event.id, viewerRsvp, attempt])
+  }, [event.id, attempt])
+
+  useEffect(() => {
+    if (!viewerRsvpReady) return
+    const previous = resolvedRsvp.current
+    if (!previous.ready) {
+      resolvedRsvp.current = { ready: true, going: viewerRsvp }
+      return
+    }
+    if (previous.going !== viewerRsvp) {
+      resolvedRsvp.current = { ready: true, going: viewerRsvp }
+      setAttempt((value) => value + 1)
+    }
+  }, [viewerRsvp, viewerRsvpReady])
 
   const mine = groups.find((group) => group.viewer_membership)
   async function join(groupId) {
@@ -42,6 +62,7 @@ export function EventGroupCreation({ event, viewerRsvp, rsvpBusy }) {
       const joined = await joinEventGroup(groupId)
       if (version.current === started) {
         setGroups((previous) => previous.map((group) => group.id === joined.id ? joined : group))
+        onMembershipChange?.(joined)
       }
     } catch (failure) {
       if (version.current === started) setJoinError(failure.message)
@@ -63,6 +84,7 @@ export function EventGroupCreation({ event, viewerRsvp, rsvpBusy }) {
       if (version.current === started) {
         // Remove the confirmed old membership, then retrieve current counts and available groups.
         setGroups((previous) => previous.filter((group) => group.id !== groupId))
+        onMembershipChange?.(null)
         setAttempt((value) => value + 1)
       }
     } catch (failure) {
@@ -87,6 +109,7 @@ export function EventGroupCreation({ event, viewerRsvp, rsvpBusy }) {
       onCreate={async (payload) => {
         const created = await createEventGroup(event.id, payload)
         setGroups((previous) => [created, ...previous.filter((group) => group.id !== created.id)])
+        onMembershipChange?.(created)
       }} /> : null}
   </div>
 }

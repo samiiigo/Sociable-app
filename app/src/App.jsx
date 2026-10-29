@@ -42,6 +42,7 @@ import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { useEventRsvp } from './hooks/useEventRsvp'
 import { useRsvpCounts } from './hooks/useRsvpCounts'
+import { getMyRsvps } from './services/rsvpService'
 
 function eventPath(id) {
   return `/events/${encodeURIComponent(id)}`
@@ -135,6 +136,21 @@ function AppShell() {
   /** Confirmed group summaries and RSVP IDs from the API. */
   const [groups, setGroups] = useState([])
   const [rsvpEventIds, setRsvpEventIds] = useState(() => new Set())
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getMyGroups({ signal: controller.signal })
+      .then((mine) => {
+        if (!controller.signal.aborted) setGroups(mine)
+      })
+      .catch(() => {})
+    getMyRsvps({ signal: controller.signal })
+      .then((eventIds) => {
+        if (!controller.signal.aborted) setRsvpEventIds(new Set(eventIds))
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
 
   const refreshEvents = useCallback(() => {
     abortRef.current?.abort()
@@ -355,6 +371,7 @@ function EventsRoute() {
     refreshEvents,
     now,
     groups,
+    rsvpEventIds,
     setRsvpEventIds,
     setGroups,
     rsvpCounts,
@@ -384,7 +401,7 @@ function EventsRoute() {
       return next
     })
   })
-  const viewerRsvp = rsvp.ready && rsvp.going
+  const viewerRsvp = rsvp.ready && rsvp.eventId === selectedEvent?.id && rsvp.going
 
   useEffect(() => {
     if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
@@ -411,6 +428,7 @@ function EventsRoute() {
         loadError={loadError}
         onRefresh={refreshEvents}
         groupLabelsByEventId={groupLabelsByEventId}
+        rsvpEventIds={rsvpEventIds}
         rsvpCounts={rsvpCounts}
         className={selectedId ? 'max-shell:hidden' : undefined}
       />
@@ -418,6 +436,11 @@ function EventsRoute() {
         event={selectedEvent}
         viewerRsvp={viewerRsvp}
         rsvp={rsvp}
+        onGroupMembershipChange={(group) => {
+          setGroups((previous) => group
+            ? [group, ...previous.filter((item) => item.event_id !== group.event_id)]
+            : previous.filter((item) => item.event_id !== selectedEvent?.id))
+        }}
         onExploreMap={() => navigate('/map')}
         onBack={() => navigate(withSearch('/events', searchQuery))}
         onRsvp={rsvp.toggle}
