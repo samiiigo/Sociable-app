@@ -2,6 +2,10 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
+    # Backend event API
+    backend_url: str = "http://localhost:8080"
+    backend_timeout_seconds: float = 15.0
+
     # Queue
     rabbitmq_url: str = "amqp://guest:guest@rabbitmq:5672/"
     result_queue: str = "fetch.results"  # must match the fetcher's result_queue

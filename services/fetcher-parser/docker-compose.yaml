@@ -76,6 +76,8 @@ services:
     environment:
       PARSER_RABBITMQ_URL: *rabbit_url
       PARSER_AZURE_STORAGE_CONNECTION_STRING: *azurite_conn
+      PARSER_BACKEND_URL: "http://host.docker.internal:8080"
+      PARSER_BACKEND_TIMEOUT_SECONDS: "15"
     depends_on:
       rabbitmq:
         condition: service_healthy
