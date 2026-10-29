@@ -1,3 +1,4 @@
+import './appTestServices'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
 import App from '../App'
@@ -88,13 +89,15 @@ function deferred() {
 }
 
 /** Same router `main.jsx` uses. Each test starts at `/`, where `App` redirects to `/events`. */
-function renderApp() {
+async function renderApp() {
   window.history.replaceState({}, '', '/')
-  return render(
+  const view = render(
     <BrowserRouter>
       <App />
     </BrowserRouter>,
   )
+  await screen.findByRole('heading', { name: 'Events', level: 1 })
+  return view
 }
 
 afterEach(() => {
@@ -110,7 +113,7 @@ describe('first load', () => {
     const request = deferred()
     vi.stubGlobal('fetch', vi.fn(() => request.promise))
 
-    renderApp()
+    await renderApp()
 
     const list = screen.getByRole('list')
     expect(screen.getByText('LOADING EVENTS')).toBeInTheDocument()
@@ -132,7 +135,7 @@ describe('first load', () => {
     const request = deferred()
     vi.stubGlobal('fetch', vi.fn(() => request.promise))
 
-    renderApp()
+    await renderApp()
     expect(screen.getByText('LOADING EVENTS')).toBeInTheDocument()
 
     request.resolve(jsonResponse({ message: 'database down' }, 500))
@@ -157,7 +160,7 @@ describe('event list refresh', () => {
     const fetchMock = vi.fn(() => request.promise)
     vi.stubGlobal('fetch', fetchMock)
 
-    renderApp()
+    await renderApp()
 
     expect(await screen.findByText('Event A')).toBeInTheDocument()
     expect(screen.getByText('Event B')).toBeInTheDocument()
@@ -206,7 +209,7 @@ describe('event list refresh', () => {
     const request = deferred()
     vi.stubGlobal('fetch', vi.fn(() => request.promise))
 
-    renderApp()
+    await renderApp()
     expect(await screen.findByText('Event B')).toBeInTheDocument()
 
     request.resolve(jsonResponse({ message: 'database down' }, 500))
@@ -223,7 +226,7 @@ describe('event list refresh', () => {
     const request = deferred()
     vi.stubGlobal('fetch', vi.fn(() => request.promise))
 
-    renderApp()
+    await renderApp()
     expect(await screen.findByText('Event A')).toBeInTheDocument()
 
     request.resolve(jsonResponse([]))
@@ -245,7 +248,7 @@ describe('event list refresh', () => {
       .mockResolvedValueOnce(jsonResponse([apiEvent('b', 'Event B')]))
     vi.stubGlobal('fetch', fetchMock)
 
-    renderApp()
+    await renderApp()
 
     expect(await screen.findByText('Event A')).toBeInTheDocument()
     await screen.findByText('Up to date')
@@ -275,7 +278,7 @@ describe('event list refresh', () => {
       .mockResolvedValueOnce(jsonResponse({ message: 'database down' }, 500))
     vi.stubGlobal('fetch', fetchMock)
 
-    renderApp()
+    await renderApp()
 
     expect(await screen.findByText('Event A')).toBeInTheDocument()
     await screen.findByText('Up to date')

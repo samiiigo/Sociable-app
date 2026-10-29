@@ -1,3 +1,5 @@
+import './appTestServices'
+import { getRsvpAttendees } from '../services/rsvpService'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
 import App from '../App'
@@ -5,6 +7,14 @@ import { formatEventDate, formatEventTime } from '../lib/format'
 
 const START = '2099-06-01T18:00:00Z'
 const END = '2099-06-01T21:00:00Z'
+
+beforeEach(() => {
+  // jsdom has no layout engine; the map only needs the observer lifecycle here.
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+})
 
 function apiEvent(overrides = {}) {
   return {
@@ -33,13 +43,15 @@ function jsonResponse(body, status = 200) {
   }
 }
 
-function renderHome(path = '/') {
+async function renderHome(path = '/') {
   window.history.replaceState({}, '', path)
-  return render(
+  const view = render(
     <BrowserRouter>
       <App />
     </BrowserRouter>,
   )
+  await screen.findByRole('heading', { name: 'Events', level: 1 })
+  return view
 }
 
 function desktopNav() {
@@ -61,7 +73,7 @@ afterEach(() => {
 describe('home navigation', () => {
   it('links events, map, and groups from the desktop sidebar and the mobile bar', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
-    renderHome()
+    await renderHome()
 
     const sidebar = desktopNav()
     const mobile = screen.getByRole('navigation', { name: 'Primary' })
@@ -76,7 +88,7 @@ describe('home navigation', () => {
     }
 
     fireEvent.click(within(sidebar).getByRole('link', { name: 'Map' }))
-    expect(await screen.findByRole('heading', { name: 'Live map' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Explore San Marcos' })).toBeInTheDocument()
     expect(within(sidebar).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
     expect(within(mobile).getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
 
@@ -89,7 +101,7 @@ describe('home navigation', () => {
 
   it('opens profile and settings from the account menu', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
-    renderHome()
+    await renderHome()
 
     fireEvent.click(screen.getByRole('button', { name: 'Open account menu' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'View profile' }))
@@ -104,7 +116,7 @@ describe('home navigation', () => {
 describe('event details on desktop and mobile', () => {
   it('shows the empty details pane beside the list on desktop and hides it on mobile', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([apiEvent()])))
-    renderHome()
+    await renderHome()
 
     expect(await screen.findByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveClass('max-shell:hidden')
@@ -113,8 +125,9 @@ describe('event details on desktop and mobile', () => {
   })
 
   it('shows the selected event, hides the list on mobile, and keeps both panes on desktop', async () => {
+    getRsvpAttendees.mockResolvedValue({ content: [{ id: 'sam', display_name: 'Sam' }], totalElements: 1 })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([apiEvent()])))
-    renderHome()
+    await renderHome()
 
     fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
 
@@ -127,7 +140,7 @@ describe('event details on desktop and mobile', () => {
     expect(within(details).getByText('Innovation Lab · San Marcos')).toBeInTheDocument()
     expect(within(details).getByText('Opening night')).toBeInTheDocument()
     expect(within(details).getByText('Hosted by TXST')).toBeInTheDocument()
-    expect(within(details).getByText('Sam')).toBeInTheDocument()
+    expect(await within(details).findByText('Sam')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'About' }).closest('.grid')).toHaveClass(
       'grid-cols-1',
       'desktop:grid-cols-2',
@@ -149,7 +162,7 @@ describe('event details on desktop and mobile', () => {
       'fetch',
       vi.fn().mockResolvedValue(jsonResponse([apiEvent({ description: null })])),
     )
-    renderHome()
+    await renderHome()
 
     fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
 
@@ -163,32 +176,33 @@ describe('event details on desktop and mobile', () => {
         jsonResponse([apiEvent({ attendees: '[]', attendeeCount: 0 })]),
       ),
     )
-    renderHome()
+    await renderHome()
 
     fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
 
-    expect(screen.getByText('Be the first to RSVP.')).toBeInTheDocument()
+    expect(await screen.findByText('Be the first to RSVP.')).toBeInTheDocument()
     expect(screen.queryByText('Sam')).not.toBeInTheDocument()
   })
 
   it('shows how many attendees are not listed by name', async () => {
+    getRsvpAttendees.mockResolvedValue({ content: [{ id: 'sam', display_name: 'Sam' }], totalElements: 4 })
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
         jsonResponse([apiEvent({ attendeeCount: 4 })]),
       ),
     )
-    renderHome()
+    await renderHome()
 
     fireEvent.click(await screen.findByRole('button', { name: /TXSTHack Kickoff/ }))
 
-    expect(screen.getByText('Sam')).toBeInTheDocument()
-    expect(screen.getByText('+3 more')).toBeInTheDocument()
+    expect(await screen.findByText('Sam')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Load more attendees (+3)' })).toBeInTheDocument()
   })
 
   it('shows the empty details pane for an unknown id and hides the list on a phone', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([apiEvent()])))
-    renderHome('/events/missing-id')
+    await renderHome('/events/missing-id')
 
     expect(await screen.findByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
@@ -213,7 +227,7 @@ describe('event details on desktop and mobile', () => {
         ]),
       ),
     )
-    renderHome()
+    await renderHome()
 
     fireEvent.click(await screen.findByRole('button', { name: /Ending Show/ }))
     expect(window.location.pathname).toBe('/events/ending')

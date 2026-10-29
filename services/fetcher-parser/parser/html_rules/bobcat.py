@@ -1,5 +1,7 @@
 import re
+from datetime import datetime
 from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 from ..event_model import Event
 from .common import clean_text, meta_content, parse_date
@@ -18,7 +20,10 @@ def parse_bobcat(soup: BeautifulSoup, source: str | None = None) -> list[Event]:
             if match:
                 parsed_date = parse_date(match.group(), "%A, %B %d %Y at %I:%M %p")
                 if parsed_date:
-                    dates.append(parsed_date)
+                    local_date = datetime.fromisoformat(parsed_date)
+                    if local_date.tzinfo is None:
+                        local_date = local_date.replace(tzinfo=ZoneInfo("America/Chicago"))
+                    dates.append(local_date.isoformat())
         location_label = soup.find("strong", string="Location")
         venue = location_label.find_next("p") if location_label else None
         description = soup.select_one(".DescriptionText")

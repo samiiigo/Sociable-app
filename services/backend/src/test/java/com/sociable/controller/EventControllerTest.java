@@ -188,7 +188,6 @@ class EventControllerTest {
         when(eventService.createEvent(any())).thenReturn(sampleEvent());
 
         mockMvc.perform(post("/api/events")
-                        .session(signedInSession())
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         // Keep the existing content and assertions.
@@ -248,16 +247,19 @@ class EventControllerTest {
                 .andExpect(jsonPath("$.status").value(400));
     }
 
-        @Test
-    void getEvents_returns401_whenSignedOut() throws Exception {
-        mockMvc.perform(get("/api/events"))
-                .andExpect(status().isUnauthorized());
+    @Test
+    void getEvents_isPublic() throws Exception {
+        when(eventService.getEvents(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(sampleEvent())));
 
-        verifyNoInteractions(eventService);
+        mockMvc.perform(get("/api/events"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void createEvent_returns401_whenSignedOutWithValidCsrf() throws Exception {
+    void createEvent_isPublicWithValidCsrf() throws Exception {
+        when(eventService.createEvent(any())).thenReturn(sampleEvent());
+
         mockMvc.perform(post("/api/events")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -267,9 +269,7 @@ class EventControllerTest {
                                 "startTime": "2026-10-01T10:00:00Z"
                                 }
                                 """))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(eventService);
+                .andExpect(status().isCreated());
     }
 
     @Test
