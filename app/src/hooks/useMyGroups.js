@@ -3,7 +3,7 @@ import { getMyGroups } from '../services/eventGroupService'
 
 /** Shared, refreshable list of the signed-in viewer's confirmed group memberships. */
 export function useMyGroups() {
-  const [groups, setGroups] = useState([])
+  const [groups, setGroupsState] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const request = useRef(null)
@@ -17,7 +17,7 @@ export function useMyGroups() {
 
     try {
       const mine = await getMyGroups({ signal: controller.signal })
-      if (!controller.signal.aborted) setGroups(mine)
+      if (!controller.signal.aborted) setGroupsState(mine)
     } catch (failure) {
       if (!controller.signal.aborted && failure?.name !== 'AbortError') {
         setError(failure instanceof Error ? failure.message : 'Could not load your groups.')
@@ -28,6 +28,15 @@ export function useMyGroups() {
         if (request.current === controller) request.current = null
       }
     }
+  }, [])
+
+  /** A confirmed mutation wins over any list request that started before it. */
+  const setGroups = useCallback((next) => {
+    request.current?.abort()
+    request.current = null
+    setLoading(false)
+    setError('')
+    setGroupsState(next)
   }, [])
 
   useEffect(() => {
