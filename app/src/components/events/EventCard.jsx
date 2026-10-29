@@ -3,12 +3,26 @@ import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/for
 import { isHappeningNow } from '@/lib/eventTime'
 
 /** Selectable list row for a single event. */
-export function EventCard({ event, selected = false, onSelect, viewerGroupName = null, rsvpCount }) {
+export function EventCard({
+  event,
+  selected = false,
+  onSelect,
+  viewerRsvp = false,
+  viewerGroupName = null,
+  rsvpCount,
+}) {
   const location = formatShortLocation(event)
   const when = [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
     .filter(Boolean)
     .join(' · ')
   const happening = isHappeningNow(event)
+  const groupLabel = viewerGroupName && viewerGroupName.length > 12
+    ? `${viewerGroupName.slice(0, 10)}...`
+    : viewerGroupName
+  const cardMetadata = [
+    Number.isSafeInteger(rsvpCount) && rsvpCount > 0 ? `${rsvpCount} going` : null,
+    event.category,
+  ].filter(Boolean).join(' · ')
 
   return (
     <button
@@ -39,16 +53,26 @@ export function EventCard({ event, selected = false, onSelect, viewerGroupName =
           {when || 'Time TBD'}
           {location ? ` · ${location}` : ''}
         </p>
-        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-          {viewerGroupName ? (
-            <span className="max-w-full truncate rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent-text)]">
-              {viewerGroupName}
-            </span>
+        <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
+          {cardMetadata ? (
+            <p className="min-w-0 truncate text-[11px] text-[var(--color-faint)]">
+              {cardMetadata}
+            </p>
           ) : null}
-          <p className="truncate text-[11px] text-[var(--color-faint)]">
-            {rsvpCount == null ? 'RSVP count unavailable' : `${rsvpCount} going`}
-            {event.category ? ` · ${event.category}` : ''}
-          </p>
+          {viewerRsvp || viewerGroupName ? (
+            <div className="ml-auto flex min-w-0 shrink-0 items-center justify-end">
+              {viewerGroupName ? (
+                <span title={viewerGroupName}
+                  className="max-w-[148px] truncate rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-accent-text)]">
+                  {groupLabel}
+                </span>
+              ) : viewerRsvp ? (
+                <span className="shrink-0 rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-cyan)]">
+                  Going
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </button>

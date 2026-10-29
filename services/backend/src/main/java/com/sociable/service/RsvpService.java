@@ -37,6 +37,10 @@ public class RsvpService {
                 .collect(Collectors.toMap(RsvpCount::eventId, RsvpCount::total));
     }
 
+    public List<UUID> getMine(UUID userId) {
+        return rsvpRepository.findEventIdsByUserId(userId);
+    }
+
     @Transactional
     public void rsvp(UUID eventId, UUID userId) {
         Event event = lockEvent(eventId);

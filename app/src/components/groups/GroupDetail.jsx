@@ -26,6 +26,10 @@ export function GroupDetail({
   onJoin,
   onLeave,
   onDelete,
+  busy = false,
+  error = '',
+  loading = false,
+  missingGroup = false,
   className = '',
 }) {
   const shellClass = [
@@ -36,6 +40,16 @@ export function GroupDetail({
     .join(' ')
 
   if (!group) {
+    if (loading || error || missingGroup) {
+      return <main className={shellClass}>
+        <div className="space-y-4 p-6">
+          {onBack ? <button type="button" onClick={onBack} className="text-[var(--color-accent-text)]">Back to groups</button> : null}
+          {loading ? <div role="status" aria-label="Loading group" className="h-40 animate-pulse rounded-[16px] bg-[var(--color-surface)]" />
+            : error ? <p role="alert" className="text-red-400">{error}</p>
+              : <p>This group is no longer available in your groups.</p>}
+        </div>
+      </main>
+    }
     return (
       <main className={['items-center justify-center', shellClass].join(' ')}>
         <div className="pointer-events-none absolute left-[14%] right-1/4 top-[-80px] h-[500px] rounded-full bg-[rgba(132,125,255,0.05)] blur-[32px]" />
@@ -103,20 +117,22 @@ export function GroupDetail({
     primaryAction = (
       <button
         type="button"
+        disabled={busy}
         onClick={() => onDelete?.(group)}
         className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
       >
-        Delete group
+        {busy ? 'Working…' : 'Delete group'}
       </button>
     )
   } else if (isMember) {
     primaryAction = (
       <button
         type="button"
+        disabled={busy}
         onClick={() => onLeave?.(group)}
         className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
       >
-        Leave group
+        {busy ? 'Working…' : 'Leave group'}
       </button>
     )
   } else if (!viewerRsvp) {
@@ -154,6 +170,7 @@ export function GroupDetail({
     primaryAction = (
       <button
         type="button"
+        disabled={busy}
         onClick={() => onJoin?.(group)}
         className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
       >
@@ -212,7 +229,14 @@ export function GroupDetail({
             </div>
           </div>
           {primaryAction}
+          {isOwner && onLeave ? (
+            <button type="button" disabled={busy} onClick={() => onLeave(group)}
+              className="rounded-[12px] border border-[var(--color-border)] px-5 py-3 text-[12px] font-semibold text-[var(--color-text)] disabled:opacity-45 sm:py-2.5">
+              {busy ? 'Working…' : 'Leave group'}
+            </button>
+          ) : null}
         </div>
+        {error ? <p role="alert" className="text-[13px] text-red-400">{error}</p> : null}
 
         {event ? (
           <button
@@ -278,6 +302,8 @@ export function GroupDetail({
             <p className="text-center text-[13px] text-[var(--color-faint)]">
               Join this group to see who&apos;s going with you.
             </p>
+          ) : members == null ? (
+            <p className="text-center text-[13px] text-[var(--color-faint)]">Member names are not available yet.</p>
           ) : members.length === 0 ? (
             <p className="text-center text-[13px] text-[var(--color-faint)]">No members yet.</p>
           ) : (

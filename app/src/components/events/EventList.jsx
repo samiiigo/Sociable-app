@@ -28,6 +28,7 @@ export function EventList({
   loadError = null,
   onRefresh,
   groupLabelsByEventId = {},
+  rsvpEventIds = new Set(),
   rsvpCounts = {},
   className = '',
 }) {
@@ -169,6 +170,7 @@ export function EventList({
                   rsvpCount={rsvpCounts[event.id]}
                   selected={event.id === selectedId}
                   onSelect={onSelect}
+                  viewerRsvp={rsvpEventIds.has(event.id)}
                   viewerGroupName={groupLabelsByEventId[event.id] ?? null}
                 />
               </li>

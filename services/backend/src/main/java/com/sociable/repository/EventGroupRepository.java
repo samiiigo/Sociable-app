@@ -112,11 +112,50 @@ public class EventGroupRepository {
                 viewerId, eventId);
     }
 
+    public List<EventGroupSummary> findMine(UUID viewerId) {
+        return jdbc.query("""
+                SELECT g.id, g.event_id, g.name, g.description, g.max_members,
+                       g.member_count, g.status, r.group_role
+                FROM public.event_groups g
+                JOIN public.event_rsvps r ON r.group_id = g.id
+                WHERE r.user_id = ? AND g.status <> 'cancelled'
+                ORDER BY g.created_at DESC, g.id DESC
+                """, (row, index) -> new EventGroupSummary(
+                row.getObject("id", UUID.class), row.getObject("event_id", UUID.class),
+                row.getString("name"), row.getString("description"), row.getInt("max_members"),
+                row.getInt("member_count"), row.getString("status"),
+                new EventGroupSummary.Membership(row.getString("group_role"))), viewerId);
+    }
+
+    public Optional<String> findRole(UUID groupId, UUID userId) {
+        return jdbc.queryForList("""
+                SELECT group_role FROM public.event_rsvps WHERE group_id = ? AND user_id = ?
+                """, String.class, groupId, userId).stream().findFirst();
+    }
+
+    /** Caller holds the event and group locks. Preserve attendance when cancelling a group. */
+    public void clearGroupMemberships(UUID groupId) {
+        jdbc.update("""
+                UPDATE public.event_rsvps
+                SET group_id = NULL, group_role = NULL, group_joined_at = NULL
+                WHERE group_id = ?
+                """, groupId);
+    }
+
+    public int deleteIfEmpty(UUID groupId) {
+        return jdbc.update("""
+                DELETE FROM public.event_groups g WHERE g.id = ?
+                AND NOT EXISTS (SELECT 1 FROM public.event_rsvps r WHERE r.group_id = g.id)
+                """, groupId);
+    }
+
     /**
      * Clears the viewer's group fields on their RSVP, transfers ownership if needed, and
-     * recalculates counts. Must run while the RSVP row still exists (before DELETE).
+     * deletes empty groups or recalculates counts. Caller must hold the event lock.
+     * Must run while the RSVP row still exists (before DELETE).
      */
     public void removeMembership(UUID eventId, UUID userId) {
+        lockRsvp(eventId, userId);
         var memberships = jdbc.query("""
                 SELECT r.group_id, r.group_role
                 FROM public.event_rsvps r
@@ -141,10 +180,10 @@ public class EventGroupRepository {
                             ORDER BY group_joined_at ASC, id ASC LIMIT 1)
                         """, groupId);
             }
+            if (deleteIfEmpty(groupId) == 1) continue;
             jdbc.update("""
                     UPDATE public.event_groups g SET member_count = counts.total,
-                        status = CASE WHEN counts.total = 0 THEN 'cancelled'
-                            WHEN g.status IN ('closed', 'cancelled') THEN g.status
+                        status = CASE WHEN g.status IN ('closed', 'cancelled') THEN g.status
                             WHEN counts.total >= g.max_members THEN 'full' ELSE 'open' END
                     FROM (SELECT COUNT(*)::integer AS total FROM public.event_rsvps
                         WHERE group_id = ?) counts
