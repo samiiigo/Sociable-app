@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react'
+import { ChevronDown, Users } from 'lucide-react'
 import { EmptyState } from '../EmptyState'
 import { GroupCard } from './GroupCard'
 import { matchesQuery } from '@/lib/format'
@@ -12,6 +12,26 @@ function eventTitleForGroup(group, eventsById) {
   )
 }
 
+function eventStartForGroup(group, eventsById) {
+  const value = group.event?.starts_at || eventsById.get(group.event_id)?.starts_at
+  const timestamp = value ? Date.parse(value) : Number.NaN
+  return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp
+}
+
+const STATUS_ORDER = { open: 0, full: 1, closed: 2, cancelled: 3 }
+
+function compareGroups(left, right, sort, eventsById) {
+  if (sort === 'name') {
+    return (left.name || '').localeCompare(right.name || '', undefined, { sensitivity: 'base' })
+  }
+  if (sort === 'members') {
+    return (right.member_count || 0) - (left.member_count || 0)
+      || (left.name || '').localeCompare(right.name || '', undefined, { sensitivity: 'base' })
+  }
+  return (STATUS_ORDER[left.status] ?? 4) - (STATUS_ORDER[right.status] ?? 4)
+    || eventStartForGroup(left, eventsById) - eventStartForGroup(right, eventsById)
+}
+
 /** Searchable sidebar list of groups; selects one for the detail pane. */
 export function GroupList({
   groups = [],
@@ -19,7 +39,9 @@ export function GroupList({
   busy = false,
   error = '',
   events = [],
-  query,
+  query = '',
+  sort = 'active',
+  onSort,
   selectedId,
   onSelect,
   onClearSearch,
@@ -38,7 +60,9 @@ export function GroupList({
       ...(g.interests || []),
     ])
     return matches
-  })
+  }).sort((left, right) => compareGroups(left, right, sort, eventsById))
+  const selectedSort = ['active', 'members', 'name'].includes(sort) ? sort : 'active'
+  const sortWidth = selectedSort === 'members' ? '106px' : selectedSort === 'active' ? '58px' : '50px'
 
   return (
     <aside
@@ -63,9 +87,24 @@ export function GroupList({
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
-            <span className="pl-1 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)]">
-              Active
-            </span>
+            <div className="relative shrink-0">
+              <select
+                aria-label="Sort groups"
+                value={selectedSort}
+                onChange={(event) => onSort?.(event.target.value)}
+                style={{ width: sortWidth }}
+                className="appearance-none bg-transparent pl-1 pr-4 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)] outline-none"
+              >
+                <option value="active">Active</option>
+                <option value="members">Most Members</option>
+                <option value="name">Name</option>
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 top-1/2 size-3 -translate-y-1/2 text-[var(--color-muted)]"
+                strokeWidth={1.75}
+              />
+            </div>
           </div>
         </div>
       </div>

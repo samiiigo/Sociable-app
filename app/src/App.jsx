@@ -112,6 +112,7 @@ function AppShell() {
   const groupQuery = onGroups ? urlSearch : ''
   const [activeFilters, setActiveFilters] = useState([])
   const [eventSort, setEventSort] = useState('upcoming')
+  const [groupSort, setGroupSort] = useState('active')
   const cacheSeed = useRef(undefined)
   if (cacheSeed.current === undefined) {
     const cache = readEventCache()
@@ -344,6 +345,8 @@ function AppShell() {
               setRsvpEventIds,
               groupQuery,
               clearGroupSearch,
+              groupSort,
+              setGroupSort,
               profile,
               setProfile,
             }}
@@ -459,6 +462,8 @@ function GroupsRoute() {
     groups,
     groupQuery,
     clearGroupSearch,
+    groupSort,
+    setGroupSort,
     setGroups,
     groupsLoading,
     groupsError,
@@ -515,6 +520,8 @@ function GroupsRoute() {
         busy={busy}
         events={events}
         query={groupQuery}
+        sort={groupSort}
+        onSort={setGroupSort}
         selectedId={selectedId}
         onSelect={(id) => {
           if (busy) return
