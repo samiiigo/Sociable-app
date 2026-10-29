@@ -526,7 +526,6 @@ function GroupsRoute() {
         onSelect={(id) => {
           if (busy) return
           navigate(withSearch(groupPath(id), groupQuery))
-          refreshGroups()
         }}
         onClearSearch={clearGroupSearch}
         onExploreEvents={() => navigate('/events')}
