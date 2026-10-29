@@ -28,4 +28,14 @@ public class EventRsvp {
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
+
+    /** Null when the user is Going but not in a group. */
+    @Column(name = "group_id")
+    private UUID groupId;
+
+    @Column(name = "group_role")
+    private String groupRole;
+
+    @Column(name = "group_joined_at")
+    private OffsetDateTime groupJoinedAt;
 }

@@ -39,7 +39,7 @@ public class RsvpService {
 
     @Transactional
     public void rsvp(UUID eventId, UUID userId) {
-        Event event = requireEvent(eventId);
+        Event event = lockEvent(eventId);
         // Retrying an existing RSVP remains successful even after the event ends.
         if (rsvpRepository.existsByEventIdAndUserId(eventId, userId)) {
             return;
@@ -55,10 +55,13 @@ public class RsvpService {
 
     @Transactional
     public void cancelRsvp(UUID eventId, UUID userId) {
-        requireEvent(eventId);
-        if (rsvpRepository.deleteRsvp(eventId, userId) > 0) {
-            eventPublisher.publishEvent(new RsvpChanged(eventId, userId, false));
+        lockEvent(eventId);
+        // Publish before DELETE so group cleanup can read group_id on the RSVP row.
+        if (!rsvpRepository.existsByEventIdAndUserId(eventId, userId)) {
+            return;
         }
+        eventPublisher.publishEvent(new RsvpChanged(eventId, userId, false));
+        rsvpRepository.deleteRsvp(eventId, userId);
     }
 
     public RsvpStatus getStatus(UUID eventId, UUID userId) {
@@ -78,6 +81,11 @@ public class RsvpService {
 
     private Event requireEvent(UUID eventId) {
         return eventRepository.findById(eventId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
+    }
+
+    private Event lockEvent(UUID eventId) {
+        return eventRepository.lockForParticipation(eventId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
     }
 }

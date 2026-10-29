@@ -37,7 +37,7 @@ class EventGroupJoinServiceTest {
     }
 
     void upcoming() {
-        when(events.findById(eventId)).thenReturn(Optional.of(Event.builder()
+        when(events.lockForParticipation(eventId)).thenReturn(Optional.of(Event.builder()
                 .endTime(OffsetDateTime.now().plusDays(1)).build()));
     }
 
@@ -56,7 +56,8 @@ class EventGroupJoinServiceTest {
         String status = count == 2 ? "full" : "open";
         var expected = summary("member", count + 1, status);
         assertThat(service.join(groupId, userId)).isEqualTo(expected);
-        var order = inOrder(groups);
+        var order = inOrder(events, groups);
+        order.verify(events).lockForParticipation(eventId);
         order.verify(groups).lockRsvp(eventId, userId);
         order.verify(groups).lockJoinTarget(groupId, eventId);
         order.verify(groups).findActiveGroup(eventId, userId);
@@ -67,6 +68,7 @@ class EventGroupJoinServiceTest {
 
     @Test
     void requiresRsvp() {
+        upcoming();
         when(groups.findEventId(groupId)).thenReturn(Optional.of(eventId));
         conflict();
         verify(groups, never()).lockJoinTarget(any(), any());
@@ -82,22 +84,22 @@ class EventGroupJoinServiceTest {
 
     @Test
     void forbidsMembershipInAnotherGroup() {
-        target("open");
+        target("open"); upcoming();
         when(groups.findActiveGroup(eventId, userId)).thenReturn(Optional.of(UUID.randomUUID()));
         conflict();
-        verifyNoInteractions(events);
+        verify(events).lockForParticipation(eventId);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"owner", "member"})
     void repeatedJoinKeepsRoleAndCountEvenWhenFull(String role) {
-        target("full");
+        target("full"); upcoming();
         when(groups.findActiveGroup(eventId, userId)).thenReturn(Optional.of(groupId));
         var expected = summary(role, 3, "full");
         assertThat(service.join(groupId, userId)).isEqualTo(expected);
         verify(groups, never()).insertMember(any(), any(), any());
         verify(groups, never()).updateMemberCount(any(), anyInt(), any());
-        verifyNoInteractions(events);
+        verify(events).lockForParticipation(eventId);
     }
 
     @ParameterizedTest
@@ -116,7 +118,7 @@ class EventGroupJoinServiceTest {
     @Test
     void rejectsEndedEvent() {
         target("open");
-        when(events.findById(eventId)).thenReturn(Optional.of(Event.builder()
+        when(events.lockForParticipation(eventId)).thenReturn(Optional.of(Event.builder()
                 .endTime(OffsetDateTime.now().minusSeconds(1)).build()));
         conflict();
     }

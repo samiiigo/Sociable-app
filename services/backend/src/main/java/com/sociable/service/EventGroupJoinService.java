@@ -22,8 +22,8 @@ public class EventGroupJoinService {
     @Transactional
     public EventGroupSummary join(UUID groupId, UUID userId) {
         UUID eventId = groups.findEventId(groupId).orElseThrow(this::notFound);
-        // Same lock order as creation/cancellation: RSVP first, then group.
-        // Serializes one user's joins across groups, and each group's last available spot.
+        // Event first also protects ownership transfers between RSVP rows during cancellation.
+        var event = events.lockForParticipation(eventId).orElseThrow(this::notFound);
         if (!groups.lockRsvp(eventId, userId)) {
             throw conflict("RSVP to this event before joining a group");
         }
@@ -33,7 +33,6 @@ public class EventGroupJoinService {
             if (!existing.get().equals(groupId)) throw conflict("You already belong to a group for this event");
             return summary(eventId, groupId, userId); // Retry succeeds without counting twice.
         }
-        var event = events.findById(eventId).orElseThrow(this::notFound);
         if (event.getEndTime() != null && !event.getEndTime().isAfter(OffsetDateTime.now())) {
             throw conflict("Event has ended");
         }

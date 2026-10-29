@@ -34,23 +34,27 @@ public class EventGroupRepository {
 
     public Optional<UUID> findActiveGroup(UUID eventId, UUID userId) {
         return jdbc.queryForList("""
-                SELECT group_id FROM public.event_group_members
-                WHERE event_id = ? AND user_id = ? AND left_at IS NULL
+                SELECT group_id FROM public.event_rsvps
+                WHERE event_id = ? AND user_id = ? AND group_id IS NOT NULL
                 """, UUID.class, eventId, userId).stream().findFirst();
     }
 
     public int countActiveMembers(UUID groupId) {
         return jdbc.queryForObject("""
-                SELECT COUNT(*)::integer FROM public.event_group_members
-                WHERE group_id = ? AND left_at IS NULL
+                SELECT COUNT(*)::integer FROM public.event_rsvps
+                WHERE group_id = ?
                 """, Integer.class, groupId);
     }
 
     public void insertMember(UUID groupId, UUID eventId, UUID userId) {
-        jdbc.update("""
-                INSERT INTO public.event_group_members (group_id, event_id, user_id, role)
-                VALUES (?, ?, ?, 'member')
+        int updated = jdbc.update("""
+                UPDATE public.event_rsvps
+                SET group_id = ?, group_role = 'member', group_joined_at = NOW()
+                WHERE event_id = ? AND user_id = ? AND group_id IS NULL
                 """, groupId, eventId, userId);
+        if (updated != 1) {
+            throw new IllegalStateException("Expected to attach membership to exactly one RSVP");
+        }
     }
 
     public void updateMemberCount(UUID groupId, int count, String status) {
@@ -67,8 +71,8 @@ public class EventGroupRepository {
 
     public boolean hasMembershipOrCreatedGroup(UUID eventId, UUID userId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM public.event_group_members
-                    WHERE event_id = ? AND user_id = ? AND left_at IS NULL)
+                SELECT EXISTS (SELECT 1 FROM public.event_rsvps
+                    WHERE event_id = ? AND user_id = ? AND group_id IS NOT NULL)
                 OR EXISTS (SELECT 1 FROM public.event_groups
                     WHERE event_id = ? AND created_by = ? AND status IN ('open', 'full'))
                 """, Boolean.class, eventId, userId, eventId, userId));
@@ -82,19 +86,22 @@ public class EventGroupRepository {
     }
 
     public void insertOwner(UUID groupId, UUID eventId, UUID userId) {
-        jdbc.update("""
-                INSERT INTO public.event_group_members (group_id, event_id, user_id, role)
-                VALUES (?, ?, ?, 'owner')
+        int updated = jdbc.update("""
+                UPDATE public.event_rsvps
+                SET group_id = ?, group_role = 'owner', group_joined_at = NOW()
+                WHERE event_id = ? AND user_id = ? AND group_id IS NULL
                 """, groupId, eventId, userId);
+        if (updated != 1) {
+            throw new IllegalStateException("Expected to attach ownership to exactly one RSVP");
+        }
     }
 
     public List<EventGroupSummary> findByEvent(UUID eventId, UUID viewerId) {
         return jdbc.query("""
                 SELECT g.id, g.event_id, g.name, g.description, g.max_members,
-                       g.member_count, g.status, m.role
+                       g.member_count, g.status, r.group_role AS role
                 FROM public.event_groups g
-                LEFT JOIN public.event_group_members m ON m.group_id = g.id
-                    AND m.user_id = ? AND m.left_at IS NULL
+                LEFT JOIN public.event_rsvps r ON r.group_id = g.id AND r.user_id = ?
                 WHERE g.event_id = ? AND g.status <> 'cancelled'
                 ORDER BY g.created_at DESC, g.id DESC
                 """, (row, index) -> new EventGroupSummary(
@@ -105,25 +112,33 @@ public class EventGroupRepository {
                 viewerId, eventId);
     }
 
-    /** Called synchronously within RSVP cancellation; lock order is RSVP, then group. */
+    /**
+     * Clears the viewer's group fields on their RSVP, transfers ownership if needed, and
+     * recalculates counts. Must run while the RSVP row still exists (before DELETE).
+     */
     public void removeMembership(UUID eventId, UUID userId) {
-        var groups = jdbc.queryForList("""
-                SELECT g.id FROM public.event_groups g
-                JOIN public.event_group_members m ON m.group_id = g.id
-                WHERE m.event_id = ? AND m.user_id = ? AND m.left_at IS NULL
-                FOR UPDATE OF g
-                """, UUID.class, eventId, userId);
-        for (UUID groupId : groups) {
-            var roles = jdbc.queryForList("""
-                    UPDATE public.event_group_members SET left_at = NOW()
-                    WHERE group_id = ? AND user_id = ? AND left_at IS NULL RETURNING role
-                    """, String.class, groupId, userId);
-            if (roles.contains("owner")) {
+        var memberships = jdbc.query("""
+                SELECT r.group_id, r.group_role
+                FROM public.event_rsvps r
+                JOIN public.event_groups g ON g.id = r.group_id
+                WHERE r.event_id = ? AND r.user_id = ? AND r.group_id IS NOT NULL
+                FOR UPDATE OF g, r
+                """, (row, index) -> new Object[]{
+                row.getObject("group_id", UUID.class), row.getString("group_role")}, eventId, userId);
+        for (Object[] membership : memberships) {
+            UUID groupId = (UUID) membership[0];
+            String role = (String) membership[1];
+            jdbc.update("""
+                    UPDATE public.event_rsvps
+                    SET group_id = NULL, group_role = NULL, group_joined_at = NULL
+                    WHERE event_id = ? AND user_id = ? AND group_id = ?
+                    """, eventId, userId, groupId);
+            if ("owner".equals(role)) {
                 jdbc.update("""
-                        UPDATE public.event_group_members SET role = 'owner'
-                        WHERE id = (SELECT id FROM public.event_group_members
-                            WHERE group_id = ? AND left_at IS NULL
-                            ORDER BY joined_at ASC, id ASC LIMIT 1)
+                        UPDATE public.event_rsvps SET group_role = 'owner'
+                        WHERE id = (SELECT id FROM public.event_rsvps
+                            WHERE group_id = ?
+                            ORDER BY group_joined_at ASC, id ASC LIMIT 1)
                         """, groupId);
             }
             jdbc.update("""
@@ -131,8 +146,8 @@ public class EventGroupRepository {
                         status = CASE WHEN counts.total = 0 THEN 'cancelled'
                             WHEN g.status IN ('closed', 'cancelled') THEN g.status
                             WHEN counts.total >= g.max_members THEN 'full' ELSE 'open' END
-                    FROM (SELECT COUNT(*)::integer AS total FROM public.event_group_members
-                        WHERE group_id = ? AND left_at IS NULL) counts
+                    FROM (SELECT COUNT(*)::integer AS total FROM public.event_rsvps
+                        WHERE group_id = ?) counts
                     WHERE g.id = ?
                     """, groupId, groupId);
         }

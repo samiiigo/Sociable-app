@@ -31,12 +31,12 @@ public class EventGroupService {
 
     @Transactional
     public EventGroupSummary create(UUID eventId, UUID userId, CreateEventGroupRequest request) {
-        var event = events.findById(eventId).orElseThrow(() ->
+        var event = events.lockForParticipation(eventId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
         if (event.getEndTime() != null && !event.getEndTime().isAfter(OffsetDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Event has ended");
         }
-        // Serializes duplicate creates and coordinates with the existing RSVP DELETE.
+        // Same lock order as join/cancel: event, RSVP, then group.
         if (!groups.lockRsvp(eventId, userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "RSVP to this event before creating a group");
         }
