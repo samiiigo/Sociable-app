@@ -441,10 +441,11 @@ function EventsRoute() {
         event={selectedEvent}
         viewerRsvp={viewerRsvp}
         rsvp={rsvp}
-        onGroupMembershipChange={(group) => {
+        onGroupMembershipChange={(group, { open = false } = {}) => {
           setGroups((previous) => group
             ? [group, ...previous.filter((item) => item.event_id !== group.event_id)]
             : previous.filter((item) => item.event_id !== selectedEvent?.id))
+          if (group && open) navigate(groupPath(group.id))
         }}
         onExploreMap={() => navigate('/map')}
         onBack={() => navigate(withSearch('/events', searchQuery))}
