@@ -19,6 +19,10 @@ export function EventCard({
   const groupLabel = viewerGroupName && viewerGroupName.length > 12
     ? `${viewerGroupName.slice(0, 10)}...`
     : viewerGroupName
+  const cardMetadata = [
+    Number.isSafeInteger(rsvpCount) && rsvpCount > 0 ? `${rsvpCount} going` : null,
+    event.category,
+  ].filter(Boolean).join(' · ')
 
   return (
     <button
@@ -50,10 +54,11 @@ export function EventCard({
           {location ? ` · ${location}` : ''}
         </p>
         <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
-          <p className="min-w-0 truncate text-[11px] text-[var(--color-faint)]">
-            {rsvpCount == null ? 'RSVP count unavailable' : `${rsvpCount} going`}
-            {event.category ? ` · ${event.category}` : ''}
-          </p>
+          {cardMetadata ? (
+            <p className="min-w-0 truncate text-[11px] text-[var(--color-faint)]">
+              {cardMetadata}
+            </p>
+          ) : null}
           {viewerRsvp || viewerGroupName ? (
             <div className="ml-auto flex min-w-0 shrink-0 items-center justify-end">
               {viewerGroupName ? (

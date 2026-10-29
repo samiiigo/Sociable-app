@@ -189,7 +189,7 @@ export function EventDetails({
 
         {rsvp?.error ? (
           <div role="alert" className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-panel)] p-3 text-[13px] text-[var(--color-text)]">
-            <p>{rsvp.error}</p>
+            <p>Cannot fetch details right now.</p>
             <button type="button" onClick={rsvp.refresh} disabled={rsvp.loading || rsvp.saving}
               className="mt-2 text-[var(--color-accent-text)] disabled:opacity-50">Retry RSVP refresh</button>
           </div>
@@ -224,11 +224,13 @@ export function EventDetails({
                 <Users className="size-4 text-[var(--color-accent-text)]" strokeWidth={1.75} />
                 Going
               </h3>
-              <span className="text-[12px] text-[var(--color-faint)]">
-                {attendeeCount == null ? '—' : `${attendeeCount} attendee${attendeeCount === 1 ? '' : 's'}`}
-              </span>
+              {!rsvp?.error && attendeeCount != null ? (
+                <span className="text-[12px] text-[var(--color-faint)]">
+                  {`${attendeeCount} attendee${attendeeCount === 1 ? '' : 's'}`}
+                </span>
+              ) : null}
             </div>
-            {rsvp?.loading && attendees.length === 0 ? (
+            {rsvp?.error ? null : rsvp?.loading && attendees.length === 0 ? (
               <p role="status" className="text-[13px] text-[var(--color-faint)]">Loading Going list…</p>
             ) : attendeeCount == null ? (
               <p className="text-[13px] text-[var(--color-faint)]">Going list unavailable.</p>
