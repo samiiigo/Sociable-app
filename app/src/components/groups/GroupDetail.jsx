@@ -327,7 +327,8 @@ export function GroupDetail({
           ) : (
             <ul className="flex flex-wrap items-center gap-3">
               {members.map((m) => {
-                const label = memberLabel(m)
+                const isViewer = viewerMembership?.role === 'owner' && m.role === 'owner'
+                const label = isViewer ? 'You' : memberLabel(m)
                 return (
                   <li
                     key={m.id || m.user_id}
@@ -341,7 +342,7 @@ export function GroupDetail({
                       )}
                     </span>
                     <span className="text-[13px] text-[var(--color-text)]">{label}</span>
-                    {m.role === 'owner' ? (
+                    {m.role === 'owner' && !isViewer ? (
                       <span className="text-[10px] font-medium uppercase tracking-[0.4px] text-[var(--color-accent-text)]">
                         Owner
                       </span>
