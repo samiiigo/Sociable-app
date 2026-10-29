@@ -23,7 +23,7 @@ const path = (eventId) => `/api/events/${encodeURIComponent(eventId)}/groups`
 export async function getMyGroups({ signal } = {}) {
   const groups = await request('/api/groups?mine=true', { signal })
   if (!Array.isArray(groups)) throw new Error('The server returned an invalid group list.')
-  return groups
+  return groups.filter((group) => Boolean(group?.viewer_membership))
 }
 
 export async function leaveEventGroup(groupId) {
