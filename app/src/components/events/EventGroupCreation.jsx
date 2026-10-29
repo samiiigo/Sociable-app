@@ -77,8 +77,6 @@ export function EventGroupCreation({ event, viewerRsvp, rsvpBusy }) {
     {loading ? <p role="status" className="text-[13px] text-[var(--color-muted)]">Loading groups…</p> : null}
     {error ? <p role="alert" className="text-[13px] text-red-400">{error}</p> : null}
     {joinError ? <p role="alert" className="text-[13px] text-red-400">{joinError}</p> : null}
-    <button type="button" disabled={loading || actionBusy} onClick={() => { setJoinError(''); setAttempt((value) => value + 1) }}
-      className="text-[12px] text-[var(--color-accent-text)] disabled:opacity-50">Refresh groups</button>
     <EventGroups groups={groups} viewerRsvp={viewerRsvp} viewerGroupId={mine?.id ?? null}
       creationOnly createDisabled={loading || Boolean(error) || rsvpBusy || actionBusy}
       onJoin={join} joiningGroupId={joiningId} joinDisabled={loading || Boolean(error) || rsvpBusy || actionBusy}

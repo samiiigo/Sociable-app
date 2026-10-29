@@ -30,7 +30,6 @@ export function GroupDetail({
   error = '',
   loading = false,
   missingGroup = false,
-  onRefresh,
   className = '',
 }) {
   const shellClass = [
@@ -48,8 +47,6 @@ export function GroupDetail({
           {loading ? <div role="status" aria-label="Loading group" className="h-40 animate-pulse rounded-[16px] bg-[var(--color-surface)]" />
             : error ? <p role="alert" className="text-red-400">{error}</p>
               : <p>This group is no longer available in your groups.</p>}
-          {onRefresh ? <button type="button" onClick={onRefresh} disabled={busy}
-            className="text-[var(--color-accent-text)] disabled:opacity-50">Refresh groups</button> : null}
         </div>
       </main>
     }

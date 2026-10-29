@@ -441,7 +441,6 @@ function GroupsRoute() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const mounted = useRef(false)
@@ -461,7 +460,7 @@ function GroupsRoute() {
       if (!controller.signal.aborted) setLoading(false)
     })
     return () => controller.abort()
-  }, [attempt, setGroups])
+  }, [setGroups])
 
   async function removeGroup(group, action) {
     if (!group || pending.current || loading) return
@@ -494,7 +493,6 @@ function GroupsRoute() {
         groups={groups}
         loading={loading}
         error={error}
-        onRefresh={() => setAttempt((value) => value + 1)}
         busy={busy}
         events={events}
         query={groupQuery}
@@ -513,7 +511,6 @@ function GroupsRoute() {
         error={error}
         loading={loading}
         missingGroup={Boolean(groupId)}
-        onRefresh={() => setAttempt((value) => value + 1)}
         viewerRsvp={viewerRsvp}
         viewerMembership={selectedGroup?.viewer_membership ?? null}
         onExploreMap={() => navigate('/map')}

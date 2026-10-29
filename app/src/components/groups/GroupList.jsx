@@ -19,7 +19,6 @@ export function GroupList({
   loading = false,
   busy = false,
   error = '',
-  onRefresh,
   events = [],
   query,
   selectedId,
@@ -111,8 +110,6 @@ export function GroupList({
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto px-4 pb-6 sm:px-6 sm:pb-8">
-        {onRefresh ? <button type="button" onClick={onRefresh} disabled={loading || busy}
-          className="mb-3 text-left text-[12px] text-[var(--color-accent-text)] disabled:opacity-50">Refresh groups</button> : null}
         {error ? <p role="alert" className="mb-3 text-[13px] text-red-400">{error}</p> : null}
         {loading && groups.length === 0 ? (
           <div role="status" aria-label="Loading groups" className="space-y-3">

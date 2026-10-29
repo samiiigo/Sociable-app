@@ -32,10 +32,10 @@ export function EventGroups({
         .filter(Boolean)
         .join(' ')}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <h3 className="flex items-center gap-2 self-start text-left text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
           <Users className="size-4 text-[var(--color-accent-text)]" strokeWidth={1.75} />
-          Group RSVPs
+          Groups
         </h3>
         <button
           type="button"
