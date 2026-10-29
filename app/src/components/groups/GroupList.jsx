@@ -27,6 +27,7 @@ export function GroupList({
   activeFilter,
   onFilter,
   onClearFilters,
+  onExploreEvents,
   onRetry,
   className = '',
 }) {
@@ -133,11 +134,11 @@ export function GroupList({
             title={groups.length === 0 ? 'No groups yet' : 'No groups found'}
             message={
               groups.length === 0
-                ? "You haven't joined any groups yet. Clear filters or check back soon."
+                ? "You haven't joined any groups yet. Explore events."
                 : 'Try clearing your filters or searching a different interest.'
             }
-            primaryLabel="Clear Filters"
-            onPrimary={onClearFilters}
+            primaryLabel={groups.length === 0 ? 'Explore Events' : 'Clear Filters'}
+            onPrimary={groups.length === 0 ? onExploreEvents : onClearFilters}
           />
         ) : (
           <ul className="space-y-2 pt-2">

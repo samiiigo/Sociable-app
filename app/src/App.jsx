@@ -530,6 +530,7 @@ function GroupsRoute() {
         activeFilter={groupFilter}
         onFilter={setGroupFilter}
         onClearFilters={clearGroupFilters}
+        onExploreEvents={() => navigate('/events')}
         onRetry={() => {
           setActionError('')
           refreshGroups()
