@@ -1,5 +1,6 @@
 import { ArrowRight, Calendar, Compass, MapPin, Users } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
+import { GroupMemberSkeleton } from './GroupMemberSkeleton'
 
 function memberLabel(member) {
   return (
@@ -43,7 +44,9 @@ export function GroupDetail({
     .join(' ')
 
   if (!group) {
-    if (loading || error || missingGroup) {
+    // The unselected pane stays useful while the initial group list loads.
+    // Loading and missing states only belong here when the URL targets a group.
+    if (missingGroup) {
       return <main className={shellClass}>
         <div className="space-y-4 p-6">
           {onBack ? <button type="button" onClick={onBack} className="text-[var(--color-accent-text)]">Back to groups</button> : null}
@@ -306,9 +309,12 @@ export function GroupDetail({
               Join this group to see who&apos;s going with you.
             </p>
           ) : membersLoading ? (
-            <p role="status" className="text-center text-[13px] text-[var(--color-faint)]">
-              Loading members…
-            </p>
+            <div role="status" aria-label="Loading group members" aria-busy="true">
+              <span className="sr-only">Loading members…</span>
+              <ul className="flex flex-wrap items-center gap-3">
+                {[0, 1, 2].map((item) => <GroupMemberSkeleton key={item} />)}
+              </ul>
+            </div>
           ) : membersError ? (
             <div className="flex flex-col items-center gap-2 text-center">
               <p role="alert" className="text-[13px] text-red-400">{membersError}</p>

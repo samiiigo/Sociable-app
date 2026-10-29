@@ -1,6 +1,7 @@
 import { ChevronDown, Users } from 'lucide-react'
 import { EmptyState } from '../EmptyState'
 import { GroupCard } from './GroupCard'
+import { GroupCardSkeleton } from './GroupCardSkeleton'
 import { matchesQuery } from '@/lib/format'
 
 function eventTitleForGroup(group, eventsById) {
@@ -122,8 +123,15 @@ export function GroupList({
           </div>
         ) : null}
         {loading && groups.length === 0 ? (
-          <div role="status" aria-label="Loading groups" className="space-y-3">
-            {[0, 1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-[14px] bg-[var(--color-surface)]" />)}
+          <div role="status" aria-label="Loading groups" aria-busy="true">
+            <span className="sr-only">Loading groups…</span>
+            <ul className="space-y-2 pt-2">
+              {[0, 1, 2].map((item) => (
+                <li key={item}>
+                  <GroupCardSkeleton />
+                </li>
+              ))}
+            </ul>
           </div>
         ) : error && groups.length === 0 ? null : filtered.length === 0 ? (
           <EmptyState
