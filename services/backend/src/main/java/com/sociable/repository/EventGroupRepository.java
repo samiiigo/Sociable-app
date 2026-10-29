@@ -1,6 +1,7 @@
 package com.sociable.repository;
 
 import com.sociable.dto.CreateEventGroupRequest;
+import com.sociable.dto.EventGroupMember;
 import com.sociable.dto.EventGroupSummary;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -131,6 +132,22 @@ public class EventGroupRepository {
         return jdbc.queryForList("""
                 SELECT group_role FROM public.event_rsvps WHERE group_id = ? AND user_id = ?
                 """, String.class, groupId, userId).stream().findFirst();
+    }
+
+    public List<EventGroupMember> findMembers(UUID groupId) {
+        return jdbc.query("""
+                SELECT p.id AS user_id, p.username, p.first_name, p.last_name, p.avatar_url,
+                       r.group_role, r.group_joined_at
+                FROM public.event_rsvps r
+                JOIN public.profiles p ON p.id = r.user_id
+                WHERE r.group_id = ?
+                ORDER BY CASE WHEN r.group_role = 'owner' THEN 0 ELSE 1 END,
+                         r.group_joined_at ASC, p.id ASC
+                """, (row, index) -> new EventGroupMember(
+                row.getObject("user_id", UUID.class), row.getString("username"),
+                row.getString("first_name"), row.getString("last_name"),
+                row.getString("avatar_url"), row.getString("group_role"),
+                row.getObject("group_joined_at", java.time.OffsetDateTime.class)), groupId);
     }
 
     /** Caller holds the event and group locks. Preserve attendance when cancelling a group. */
