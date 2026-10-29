@@ -43,6 +43,7 @@ import { DEFAULT_PROFILE } from '@/lib/profile'
 import { useEventRsvp } from './hooks/useEventRsvp'
 import { useRsvpCounts } from './hooks/useRsvpCounts'
 import { useMyGroups } from './hooks/useMyGroups'
+import { useGroupMembers } from './hooks/useGroupMembers'
 import { getMyRsvps } from './services/rsvpService'
 
 function eventPath(id) {
@@ -498,6 +499,12 @@ function GroupsRoute() {
   }
   const selectedId = groupId ?? null
   const selectedGroup = groups.find((group) => group.id === selectedId) ?? null
+  const {
+    members,
+    loading: membersLoading,
+    error: membersError,
+    refreshMembers,
+  } = useGroupMembers(selectedGroup?.id ?? null)
   const error = actionError || groupsError
   const linkedEvent =
     selectedGroup?.event ||
@@ -532,7 +539,10 @@ function GroupsRoute() {
       <GroupDetail
         group={selectedGroup}
         event={linkedEvent}
-        members={null}
+        members={members}
+        membersLoading={membersLoading}
+        membersError={membersError}
+        onMembersRetry={refreshMembers}
         busy={busy || groupsLoading}
         error={error}
         loading={groupsLoading}

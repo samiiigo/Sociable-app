@@ -26,6 +26,16 @@ export async function getMyGroups({ signal } = {}) {
   return groups.filter((group) => Boolean(group?.viewer_membership))
 }
 
+export async function getGroupMembers(groupId, { signal } = {}) {
+  const members = await request(`/api/groups/${encodeURIComponent(groupId)}/members`, { signal })
+  if (!Array.isArray(members)
+      || members.some((member) => typeof member?.user_id !== 'string' || !member.user_id
+        || !['owner', 'member'].includes(member.role))) {
+    throw new Error('The server returned an invalid group roster.')
+  }
+  return members
+}
+
 export async function leaveEventGroup(groupId) {
   return request(`/api/groups/${encodeURIComponent(groupId)}/leave`, {
     method: 'POST', headers: await mutationHeaders(),

@@ -17,7 +17,10 @@ function memberLabel(member) {
 export function GroupDetail({
   group,
   event = null,
-  members = [],
+  members = null,
+  membersLoading = false,
+  membersError = '',
+  onMembersRetry,
   viewerRsvp = false,
   viewerMembership = null,
   onExploreMap,
@@ -302,6 +305,21 @@ export function GroupDetail({
             <p className="text-center text-[13px] text-[var(--color-faint)]">
               Join this group to see who&apos;s going with you.
             </p>
+          ) : membersLoading ? (
+            <p role="status" className="text-center text-[13px] text-[var(--color-faint)]">
+              Loading members…
+            </p>
+          ) : membersError ? (
+            <div className="flex flex-col items-center gap-2 text-center">
+              <p role="alert" className="text-[13px] text-red-400">{membersError}</p>
+              <button
+                type="button"
+                onClick={onMembersRetry}
+                className="text-[12px] font-semibold text-[var(--color-accent-text)]"
+              >
+                Retry
+              </button>
+            </div>
           ) : members == null ? (
             <p className="text-center text-[13px] text-[var(--color-faint)]">Member names are not available yet.</p>
           ) : members.length === 0 ? (
