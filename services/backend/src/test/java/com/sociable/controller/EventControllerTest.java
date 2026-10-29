@@ -87,9 +87,6 @@ class EventControllerTest {
     return session;
 }
 
-    @MockBean
-    private AuthService authService;
-
     private Event sampleEvent() {
         return Event.builder()
                 .id(UUID.randomUUID())

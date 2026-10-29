@@ -163,7 +163,7 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.frontend-origin:http://localhost:5173}")
+            @Value("${app.frontend-origin:http://localhost:3000}")
             String frontendOrigin) {
 
         CorsConfiguration configuration = new CorsConfiguration();
