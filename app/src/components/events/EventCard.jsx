@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { Calendar } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
 import { isHappeningNow } from '@/lib/eventTime'
@@ -14,10 +14,16 @@ export const EventCard = memo(function EventCard({
   rsvpCount,
   now = Date.now(),
 }) {
-  const location = formatShortLocation(event)
-  const when = [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
-    .filter(Boolean)
-    .join(' · ')
+  const location = useMemo(
+    () => formatShortLocation(event),
+    [event.venue, event.city, event.location],
+  )
+  const when = useMemo(
+    () => [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
+      .filter(Boolean)
+      .join(' · '),
+    [event.starts_at],
+  )
   const happening = isHappeningNow(event, now)
   const groupLabel = viewerGroupName && viewerGroupName.length > 12
     ? `${viewerGroupName.slice(0, 10)}...`
