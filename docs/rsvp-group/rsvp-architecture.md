@@ -89,28 +89,38 @@ Optional later: join/leave cooldown, hide empty 1-member groups after N hours, r
 auth.users
     └── profiles (id)
             ├── event_rsvps.user_id
-            ├── event_groups.created_by
-            └── event_group_members.user_id
+            └── event_groups.created_by
 
 events (id)
     ├── event_rsvps.event_id
+    │       └── optional group_id → event_groups (same event via composite FK)
     └── event_groups.event_id
-            └── event_group_members.group_id
-                    (+ denormalized event_id for one-group-per-event unique)
 ```
 
-### `event_rsvps` (Going)
+Active membership lives on `event_rsvps` (`group_id`, `group_role`, `group_joined_at`).  
+See `membership-embed-runbook.md` for the embed + drop sequence.
+
+### `event_rsvps` (Going + optional current group)
 
 ```sql
 CREATE TABLE public.event_rsvps (
-  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  event_id    UUID NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
-  user_id     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (event_id, user_id)
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id         UUID NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  user_id          UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  group_id         UUID,          -- NULL = RSVP only
+  group_role       TEXT,          -- owner | member
+  group_joined_at  TIMESTAMPTZ,
+  UNIQUE (event_id, user_id),
+  CHECK (
+    (group_id IS NULL AND group_role IS NULL AND group_joined_at IS NULL)
+    OR (group_id IS NOT NULL AND group_role IN ('owner', 'member')
+        AND group_joined_at IS NOT NULL)
+  )
 );
 
 CREATE INDEX idx_event_rsvps_user ON public.event_rsvps (user_id, created_at DESC);
+CREATE INDEX idx_event_rsvps_group_id ON public.event_rsvps (group_id) WHERE group_id IS NOT NULL;
 ```
 
 ### `event_groups`
@@ -127,7 +137,8 @@ CREATE TABLE public.event_groups (
   status        TEXT NOT NULL DEFAULT 'open'
                   CHECK (status IN ('open', 'full', 'closed', 'cancelled')),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (id, event_id)  -- referenced by event_rsvps(group_id, event_id)
 );
 
 CREATE INDEX idx_event_groups_event_id
@@ -144,36 +155,6 @@ CREATE INDEX idx_event_groups_open
 CREATE UNIQUE INDEX uq_event_groups_creator_active
   ON public.event_groups (event_id, created_by)
   WHERE status IN ('open', 'full');
-```
-
-### `event_group_members`
-
-```sql
-CREATE TABLE public.event_group_members (
-  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  group_id   UUID NOT NULL REFERENCES public.event_groups(id) ON DELETE CASCADE,
-  user_id    UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  event_id   UUID NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
-  role       TEXT NOT NULL DEFAULT 'member'
-               CHECK (role IN ('owner', 'member')),
-  joined_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  left_at    TIMESTAMPTZ
-);
-
-CREATE UNIQUE INDEX uq_event_group_members_active
-  ON public.event_group_members (group_id, user_id)
-  WHERE left_at IS NULL;
-
--- One active group membership per user per event
-CREATE UNIQUE INDEX uq_one_group_per_user_per_event
-  ON public.event_group_members (user_id, event_id)
-  WHERE left_at IS NULL;
-
-CREATE INDEX idx_event_group_members_user
-  ON public.event_group_members (user_id, joined_at DESC);
-
-CREATE INDEX idx_event_group_members_group
-  ON public.event_group_members (group_id, joined_at);
 ```
 
 ### Unchanged
@@ -194,7 +175,7 @@ conversations (
   created_at
 )
 
-conversation_members (...)   -- mainly for DMs; group chat can derive access from event_group_members
+conversation_members (...)   -- mainly for DMs; group chat can derive access from event_rsvps.group_id
 
 messages (
   id, conversation_id, sender_id, body, created_at, ...
@@ -208,15 +189,14 @@ messages (
 ```text
 ┌─────────────────────────────┐     ┌──────────────────────────────┐
 │  Social / RSVP (build now)  │     │  Messaging (later)           │
-│  event_rsvps                │     │  conversations               │
+│  event_rsvps (+ group_*)    │     │  conversations               │
 │  event_groups               │────►│  conversation_members        │
-│  event_group_members        │ 1:1 │  messages                    │
 └─────────────────────────────┘     └──────────────────────────────┘
 ```
 
 - RSVP/group code must not depend on message entities.
 - Messaging may link via `event_groups.id` and/or listen to domain events: `GroupCreated`, `MemberJoined`, `MemberLeft`, `GroupCancelled`.
-- Prefer deriving group-chat access from `event_group_members`; use `conversation_members` for DMs.
+- Prefer deriving group-chat access from `event_rsvps.group_id`; use `conversation_members` for DMs.
 - Create conversation **lazily** on first “Open chat” (or eagerly on group create).
 
 ### Avoid
@@ -424,13 +404,14 @@ Concert ends → groups closed
 
 ## 9. Implementation order
 
-1. Migration: `event_rsvps`, `event_groups`, `event_group_members` + indexes/uniques  
+1. Migration: `event_rsvps`, `event_groups` + indexes/uniques  
 2. Spring: RSVP + Going on event page; SecurityConfig allowlist  
 3. Create / list / preview groups (count only; create body validation)  
 4. Join / leave + one-group rule + un-RSVP cascade + owner transfer  
-5. Groups tab (`mine`) + `viewer_rsvp` / `viewer_group` on event cards  
-6. Close groups when events end  
-7. **Later:** `conversations` / `messages` + Chat on group detail  
+5. Embed membership on `event_rsvps` and drop `event_group_members` (`membership-embed-runbook.md`)  
+6. Groups tab (`mine`) + `viewer_rsvp` / `viewer_group` on event cards  
+7. Close groups when events end  
+8. **Later:** `conversations` / `messages` + Chat on group detail  
 
 ---
 

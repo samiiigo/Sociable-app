@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { X } from 'lucide-react'
 
 const NAME_MAX = 60
@@ -8,9 +8,12 @@ const MAX_MEMBERS_CAP = 100
 
 /**
  * Modal to create a group RSVP: name, description, max members (2–100).
- * Calls onCreate({ name, description, max_members }) then onClose on success path left to parent.
+ * Awaits onCreate({ name, description, max_members }); closes only after success.
  */
-export function CreateGroupModal({ open, eventTitle, onClose, onCreate, busy = false }) {
+export function CreateGroupModal({ open, eventTitle, onClose, onCreate, busy: externalBusy = false }) {
+  const [submitting, setSubmitting] = useState(false)
+  const pending = useRef(false)
+  const busy = externalBusy || submitting
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [maxMembers, setMaxMembers] = useState(12)
@@ -31,8 +34,9 @@ export function CreateGroupModal({ open, eventTitle, onClose, onCreate, busy = f
     onClose?.()
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    if (busy || pending.current) return
     const trimmedName = name.trim()
     if (trimmedName.length < 3) {
       setError('Name must be at least 3 characters.')
@@ -53,11 +57,18 @@ export function CreateGroupModal({ open, eventTitle, onClose, onCreate, busy = f
       return
     }
     setError('')
-    onCreate?.({
-      name: trimmedName,
-      description: trimmedDescription || null,
-      max_members: cap,
-    })
+    pending.current = true
+    setSubmitting(true)
+    try {
+      await onCreate({ name: trimmedName, description: trimmedDescription || null, max_members: cap })
+      reset()
+      onClose?.()
+    } catch (failure) {
+      setError(failure.message || 'Could not create group. Please try again.')
+    } finally {
+      pending.current = false
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -105,6 +116,7 @@ export function CreateGroupModal({ open, eventTitle, onClose, onCreate, busy = f
               </span>
               <input
                 type="text"
+                disabled={busy}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={NAME_MAX}
@@ -119,6 +131,7 @@ export function CreateGroupModal({ open, eventTitle, onClose, onCreate, busy = f
                 Description
               </span>
               <textarea
+                disabled={busy}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={DESCRIPTION_MAX}
@@ -134,6 +147,7 @@ export function CreateGroupModal({ open, eventTitle, onClose, onCreate, busy = f
               </span>
               <input
                 type="number"
+                disabled={busy}
                 min={MAX_MEMBERS_MIN}
                 max={MAX_MEMBERS_CAP}
                 value={maxMembers}

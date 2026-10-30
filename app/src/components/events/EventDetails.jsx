@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ArrowRight, Calendar, Compass, ExternalLink, MapPin, Ticket, Users } from 'lucide-react'
 import {
   formatEventDate,
@@ -7,8 +6,7 @@ import {
 } from '@/lib/format'
 import { HappeningNowTag } from './EventCard'
 import { isHappeningNow } from '@/lib/eventTime'
-import { EventGroups } from '@/components/groups/EventGroups'
-import { CreateGroupModal } from '@/components/groups/CreateGroupModal'
+import { EventGroupCreation } from './EventGroupCreation'
 
 /** http(s) page URL, or null when the value cannot be opened as a web page. */
 function eventPageUrl(value) {
@@ -32,17 +30,10 @@ export function EventDetails({
   onExploreMap,
   onRsvp,
   onBack,
-  groups = [],
   viewerRsvp = false,
-  viewerGroupId = null,
-  onSelectGroup,
-  onJoinGroup,
-  onLeaveGroup,
-  onDeleteGroup,
-  onCreateGroup,
+  rsvp,
   className = '',
 }) {
-  const [createOpen, setCreateOpen] = useState(false)
   const shellClass = [
     'flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-[var(--color-bg-deep)]',
     className,
@@ -100,8 +91,8 @@ export function EventDetails({
   }
 
   const location = formatShortLocation(event)
-  const attendees = event.attendees || []
-  const attendeeCount = event.attendee_count ?? attendees.length
+  const attendees = rsvp?.attendees ?? []
+  const attendeeCount = rsvp?.total ?? null
   const sourceUrl = eventPageUrl(event.source_link)
   const happening = isHappeningNow(event)
 
@@ -170,14 +161,16 @@ export function EventDetails({
             <button
               type="button"
               onClick={() => onRsvp?.(event)}
+              disabled={!rsvp?.ready || rsvp.loading || rsvp.saving}
+              aria-busy={rsvp?.loading || rsvp?.saving || false}
               className={[
-                'inline-flex w-full shrink-0 items-center justify-center rounded-[12px] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] sm:w-auto sm:py-2.5',
+                'inline-flex w-full shrink-0 items-center justify-center rounded-[12px] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] sm:w-auto sm:py-2.5 disabled:opacity-50 disabled:cursor-not-allowed',
                 viewerRsvp
                   ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
                   : 'bg-[var(--color-text)] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)]',
               ].join(' ')}
             >
-              {viewerRsvp ? 'Cancel RSVP' : 'RSVP'}
+              {rsvp?.saving ? 'Saving RSVP…' : rsvp?.loading && !rsvp.ready ? 'Loading RSVP…' : viewerRsvp ? 'Cancel RSVP' : 'RSVP'}
             </button>
             {sourceUrl ? (
               <a
@@ -192,6 +185,14 @@ export function EventDetails({
             ) : null}
           </div>
         </div>
+
+        {rsvp?.error ? (
+          <div role="alert" className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-panel)] p-3 text-[13px] text-[var(--color-text)]">
+            <p>{rsvp.error}</p>
+            <button type="button" onClick={rsvp.refresh} disabled={rsvp.loading || rsvp.saving}
+              className="mt-2 text-[var(--color-accent-text)] disabled:opacity-50">Retry RSVP refresh</button>
+          </div>
+        ) : null}
 
         {/* About above Going below 1200; side-by-side at desktop+. */}
         <div className="grid grid-cols-1 gap-4 sm:gap-5 desktop:grid-cols-2 desktop:items-start">
@@ -223,10 +224,14 @@ export function EventDetails({
                 Going
               </h3>
               <span className="text-[12px] text-[var(--color-faint)]">
-                {attendeeCount} attendee{attendeeCount === 1 ? '' : 's'}
+                {attendeeCount == null ? '—' : `${attendeeCount} attendee${attendeeCount === 1 ? '' : 's'}`}
               </span>
             </div>
-            {attendees.length === 0 ? (
+            {rsvp?.loading && attendees.length === 0 ? (
+              <p role="status" className="text-[13px] text-[var(--color-faint)]">Loading Going list…</p>
+            ) : attendeeCount == null ? (
+              <p className="text-[13px] text-[var(--color-faint)]">Going list unavailable.</p>
+            ) : attendees.length === 0 ? (
               <p className="text-center text-[13px] text-[var(--color-faint)]">
                 Be the first to RSVP.
               </p>
@@ -249,7 +254,9 @@ export function EventDetails({
                 ))}
                 {attendeeCount > attendees.length ? (
                   <li className="rounded-[10px] border border-dashed border-[var(--color-border)] px-3 py-2 text-[12px] text-[var(--color-faint)]">
-                    +{attendeeCount - attendees.length} more
+                    <button type="button" onClick={rsvp.loadMore} disabled={rsvp.loading || rsvp.saving}>
+                      {rsvp.loading ? 'Loading attendees…' : `Load more attendees (+${attendeeCount - attendees.length})`}
+                    </button>
                   </li>
                 ) : null}
               </ul>
@@ -257,16 +264,8 @@ export function EventDetails({
           </div>
         </div>
 
-        <EventGroups
-          groups={groups}
-          viewerRsvp={viewerRsvp}
-          viewerGroupId={viewerGroupId}
-          onSelectGroup={onSelectGroup}
-          onCreateClick={() => setCreateOpen(true)}
-          onJoin={onJoinGroup}
-          onLeave={onLeaveGroup}
-          onDelete={onDeleteGroup}
-        />
+        <EventGroupCreation key={event.id} event={event} viewerRsvp={viewerRsvp}
+          rsvpBusy={rsvp?.loading || rsvp?.saving || !rsvp?.ready} />
 
         {onExploreMap && event.latitude != null && event.longitude != null ? (
           <button
@@ -281,15 +280,6 @@ export function EventDetails({
         ) : null}
       </div>
 
-      <CreateGroupModal
-        open={createOpen}
-        eventTitle={event.title}
-        onClose={() => setCreateOpen(false)}
-        onCreate={(payload) => {
-          onCreateGroup?.(event, payload)
-          setCreateOpen(false)
-        }}
-      />
     </section>
   )
 }

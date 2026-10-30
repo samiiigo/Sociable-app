@@ -28,6 +28,7 @@ export function EventList({
   loadError = null,
   onRefresh,
   groupLabelsByEventId = {},
+  rsvpCounts = {},
   className = '',
 }) {
   const hasQueryOrFilter = activeFilters.length > 0 || Boolean(searchQuery.trim())
@@ -165,6 +166,7 @@ export function EventList({
               <li key={event.id}>
                 <EventCard
                   event={event}
+                  rsvpCount={rsvpCounts[event.id]}
                   selected={event.id === selectedId}
                   onSelect={onSelect}
                   viewerGroupName={groupLabelsByEventId[event.id] ?? null}

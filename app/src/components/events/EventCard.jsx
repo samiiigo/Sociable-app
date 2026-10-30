@@ -3,7 +3,7 @@ import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/for
 import { isHappeningNow } from '@/lib/eventTime'
 
 /** Selectable list row for a single event. */
-export function EventCard({ event, selected = false, onSelect, viewerGroupName = null }) {
+export function EventCard({ event, selected = false, onSelect, viewerGroupName = null, rsvpCount }) {
   const location = formatShortLocation(event)
   const when = [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
     .filter(Boolean)
@@ -46,7 +46,7 @@ export function EventCard({ event, selected = false, onSelect, viewerGroupName =
             </span>
           ) : null}
           <p className="truncate text-[11px] text-[var(--color-faint)]">
-            {event.attendee_count ?? 0} going
+            {rsvpCount == null ? 'RSVP count unavailable' : `${rsvpCount} going`}
             {event.category ? ` · ${event.category}` : ''}
           </p>
         </div>

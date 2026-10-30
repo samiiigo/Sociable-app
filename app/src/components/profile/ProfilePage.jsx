@@ -109,7 +109,6 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
     let cancelled = false
     setLoading(true)
     setLoadError(null)
-    setEditing(false)
     setSaved(false)
 
     getProfile(profileId)
