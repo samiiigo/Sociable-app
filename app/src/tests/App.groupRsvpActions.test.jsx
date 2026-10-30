@@ -200,6 +200,20 @@ it('joins a group, adds it to the Groups tab, and opens its route', async () => 
   const joined = group('open-group', 'Festival Friends', 'member')
   getEventGroups.mockResolvedValue([available])
   joinEventGroup.mockResolvedValue(joined)
+  getGroupMembers.mockResolvedValue([
+    {
+      user_id: 'owner-1',
+      first_name: 'Alex',
+      last_name: 'Owner',
+      role: 'owner',
+    },
+    {
+      user_id: 'user-1',
+      first_name: 'Sam',
+      last_name: 'Viewer',
+      role: 'member',
+    },
+  ])
 
   renderSelectedEvent()
 
@@ -207,6 +221,13 @@ it('joins a group, adds it to the Groups tab, and opens its route', async () => 
 
   await waitFor(() => expect(window.location.pathname).toBe('/groups/open-group'))
   expect(await screen.findByRole('heading', { name: 'Festival Friends' })).toBeInTheDocument()
+  expect(await screen.findByText('Sam Viewer')).toBeInTheDocument()
+  expect(screen.getByText('Alex Owner')).toBeInTheDocument()
+  expect(screen.getAllByText('2 / 6 members').length).toBeGreaterThanOrEqual(2)
+  expect(getGroupMembers).toHaveBeenCalledWith(
+    'open-group',
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  )
   expect(joinEventGroup).toHaveBeenCalledTimes(1)
   expect(joinEventGroup).toHaveBeenCalledWith('open-group')
 })
@@ -274,9 +295,18 @@ it('displays the selected group details, related event, and members', async () =
 it('leaves a group, removes it from the Groups tab, and returns to the group list', async () => {
   const joined = group('joined-group', 'Lantern Crew', 'member')
   getMyGroups.mockResolvedValue([joined])
+  getGroupMembers.mockResolvedValue([
+    {
+      user_id: 'user-1',
+      first_name: 'Sam',
+      last_name: 'Viewer',
+      role: 'member',
+    },
+  ])
 
   renderSelectedGroup('joined-group')
   await screen.findByRole('heading', { name: 'Lantern Crew' })
+  expect(await screen.findByText('Sam Viewer')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('button', { name: 'Leave group' }))
 
@@ -284,6 +314,8 @@ it('leaves a group, removes it from the Groups tab, and returns to the group lis
   await waitFor(() => expect(window.location.pathname).toBe('/groups'))
   expect(await screen.findByRole('heading', { name: 'Select a group' })).toBeInTheDocument()
   expect(screen.queryByText('Lantern Crew')).not.toBeInTheDocument()
+  expect(screen.queryByText('Sam Viewer')).not.toBeInTheDocument()
+  expect(screen.queryByText('2 / 6 members')).not.toBeInTheDocument()
 })
 
 it('keeps the group selected and displays an error when leaving fails', async () => {
