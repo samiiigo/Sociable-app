@@ -91,6 +91,15 @@ function renderSelectedEvent() {
   )
 }
 
+function renderSelectedGroup(groupId) {
+  window.history.replaceState({}, '', `/groups/${groupId}`)
+  return render(
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>,
+  )
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
@@ -167,4 +176,75 @@ it('joins a group, adds it to the Groups tab, and opens its route', async () => 
   expect(await screen.findByRole('heading', { name: 'Festival Friends' })).toBeInTheDocument()
   expect(joinEventGroup).toHaveBeenCalledTimes(1)
   expect(joinEventGroup).toHaveBeenCalledWith('open-group')
+})
+
+it('displays the selected group details, related event, and members', async () => {
+  const joined = group('joined-group', 'Lantern Crew', 'member')
+  getMyGroups.mockResolvedValue([joined])
+  getGroupMembers.mockResolvedValue([
+    {
+      user_id: 'owner-1',
+      username: 'alex',
+      first_name: 'Alex',
+      last_name: 'Owner',
+      avatar_url: null,
+      role: 'owner',
+      joined_at: '2099-01-01T12:00:00Z',
+    },
+    {
+      user_id: 'user-1',
+      username: 'sam',
+      first_name: 'Sam',
+      last_name: 'Viewer',
+      avatar_url: null,
+      role: 'member',
+      joined_at: '2099-01-02T12:00:00Z',
+    },
+  ])
+
+  renderSelectedGroup('joined-group')
+
+  expect(await screen.findByRole('heading', { name: 'Lantern Crew' })).toBeInTheDocument()
+  expect(screen.getAllByText('Meet near the entrance')).toHaveLength(2)
+  expect(screen.getAllByText('Lantern Festival').length).toBeGreaterThan(0)
+  expect(await screen.findByText('Alex Owner')).toBeInTheDocument()
+  expect(screen.getByText('Sam Viewer')).toBeInTheDocument()
+  expect(screen.getByText('Admin')).toBeInTheDocument()
+  expect(getGroupMembers).toHaveBeenCalledWith(
+    'joined-group',
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  )
+})
+
+it('leaves a group, removes it from the Groups tab, and returns to the group list', async () => {
+  const joined = group('joined-group', 'Lantern Crew', 'member')
+  getMyGroups.mockResolvedValue([joined])
+
+  renderSelectedGroup('joined-group')
+  await screen.findByRole('heading', { name: 'Lantern Crew' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Leave group' }))
+
+  await waitFor(() => expect(leaveEventGroup).toHaveBeenCalledWith('joined-group'))
+  await waitFor(() => expect(window.location.pathname).toBe('/groups'))
+  expect(await screen.findByRole('heading', { name: 'Select a group' })).toBeInTheDocument()
+  expect(screen.queryByText('Lantern Crew')).not.toBeInTheDocument()
+})
+
+it('keeps the group selected and displays an error when leaving fails', async () => {
+  const joined = group('joined-group', 'Lantern Crew', 'member')
+  getMyGroups.mockResolvedValue([joined])
+  leaveEventGroup.mockRejectedValue(new Error('Could not leave this group.'))
+
+  renderSelectedGroup('joined-group')
+  await screen.findByRole('heading', { name: 'Lantern Crew' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Leave group' }))
+
+  const alerts = await screen.findAllByRole('alert')
+  expect(alerts).toHaveLength(2)
+  alerts.forEach((alert) => expect(alert).toHaveTextContent('Could not leave this group.'))
+  expect(window.location.pathname).toBe('/groups/joined-group')
+  expect(screen.getByRole('heading', { name: 'Lantern Crew' })).toBeInTheDocument()
+  expect(leaveEventGroup).toHaveBeenCalledTimes(1)
 })
