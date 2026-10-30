@@ -5,6 +5,7 @@ import {
   formatShortLocation,
 } from '@/lib/format'
 import { HappeningNowTag } from './EventCard'
+import { EventImage } from './EventImage'
 import { isHappeningNow } from '@/lib/eventTime'
 import { EventGroupCreation } from './EventGroupCreation'
 
@@ -113,7 +114,12 @@ export function EventDetails({
 
       <div className="relative flex h-40 shrink-0 items-center justify-center bg-[var(--color-surface-2)] sm:h-52">
         {event.image_url ? (
-          <img src={event.image_url} alt="" className="size-full object-cover" />
+          <EventImage
+            src={event.image_url}
+            eventId={event.id}
+            variant="hero"
+            className="size-full object-cover"
+          />
         ) : (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(132,125,255,0.25),transparent_55%),radial-gradient(ellipse_at_80%_80%,rgba(0,179,221,0.12),transparent_50%)]" />
         )}

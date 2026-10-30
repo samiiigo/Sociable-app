@@ -1,6 +1,7 @@
 import { Calendar } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
 import { isHappeningNow } from '@/lib/eventTime'
+import { EventImage } from './EventImage'
 
 /** Selectable list row for a single event. */
 export function EventCard({
@@ -37,7 +38,12 @@ export function EventCard({
     >
       <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-[var(--color-surface-2)] text-[var(--color-accent-text)]">
         {event.image_url ? (
-          <img src={event.image_url} alt="" className="size-full object-cover" />
+          <EventImage
+            src={event.image_url}
+            eventId={event.id}
+            variant="thumbnail"
+            className="size-full object-cover"
+          />
         ) : (
           <Calendar className="size-5" strokeWidth={1.75} />
         )}
