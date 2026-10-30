@@ -1,22 +1,24 @@
+import { memo } from 'react'
 import { Calendar } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
 import { isHappeningNow } from '@/lib/eventTime'
 import { EventImage } from './EventImage'
 
 /** Selectable list row for a single event. */
-export function EventCard({
+export const EventCard = memo(function EventCard({
   event,
   selected = false,
   onSelect,
   viewerRsvp = false,
   viewerGroupName = null,
   rsvpCount,
+  now = Date.now(),
 }) {
   const location = formatShortLocation(event)
   const when = [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
     .filter(Boolean)
     .join(' · ')
-  const happening = isHappeningNow(event)
+  const happening = isHappeningNow(event, now)
   const groupLabel = viewerGroupName && viewerGroupName.length > 12
     ? `${viewerGroupName.slice(0, 10)}...`
     : viewerGroupName
@@ -83,7 +85,7 @@ export function EventCard({
       </div>
     </button>
   )
-}
+})
 
 /** Status chip for an event whose start has passed and whose end has not. */
 export function HappeningNowTag() {

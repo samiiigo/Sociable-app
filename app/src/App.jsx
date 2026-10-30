@@ -407,6 +407,10 @@ function EventsRoute() {
     })
   })
   const viewerRsvp = rsvp.ready && rsvp.eventId === selectedEvent?.id && rsvp.going
+  const handleSelectEvent = useCallback(
+    (id) => navigate(withSearch(eventPath(id), searchQuery)),
+    [navigate, searchQuery],
+  )
 
   useEffect(() => {
     if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
@@ -421,7 +425,7 @@ function EventsRoute() {
         totalCount={liveEvents.length}
         searchQuery={searchQuery}
         selectedId={selectedId}
-        onSelect={(id) => navigate(withSearch(eventPath(id), searchQuery))}
+        onSelect={handleSelectEvent}
         activeFilters={activeFilters}
         onFilter={toggleFilter}
         sort={eventSort}
@@ -435,6 +439,7 @@ function EventsRoute() {
         groupLabelsByEventId={groupLabelsByEventId}
         rsvpEventIds={rsvpEventIds}
         rsvpCounts={rsvpCounts}
+        now={now}
         className={selectedId ? 'max-shell:hidden' : undefined}
       />
       <EventDetails
