@@ -1,6 +1,7 @@
 package com.sociable.controller;
 
 import com.sociable.config.SecurityConfig;
+import com.sociable.dto.EventGroupMember;
 import com.sociable.dto.EventGroupSummary;
 import com.sociable.model.AuthSession;
 import com.sociable.service.AuthService;
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -99,5 +101,84 @@ class EventGroupJoinControllerTest {
 
         verify(lifecycleGroups).mine(userId);
         verify(lifecycleGroups).leave(groupId, userId);
+    }
+
+    @Test
+    void missingOrFalseMineParameterIs400() throws Exception {
+        mvc.perform(get("/api/groups").session(session()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/groups").param("mine", "false").session(session()))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(lifecycleGroups);
+    }
+
+    @Test
+    void lifecycleEndpointsRequireSessionAndLeaveRequiresCsrf() throws Exception {
+        mvc.perform(get("/api/groups").param("mine", "true"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/groups/{id}/members", groupId))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/groups/{id}/leave", groupId).with(csrf()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/groups/{id}/leave", groupId).session(session()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(lifecycleGroups);
+    }
+
+    @Test
+    void malformedLifecycleGroupIdsAre400() throws Exception {
+        mvc.perform(get("/api/groups/not-a-uuid/members").session(session()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/groups/not-a-uuid/leave").session(session()).with(csrf()))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(lifecycleGroups);
+    }
+
+    @Test
+    void returnsMembersForAValidGroup() throws Exception {
+        OffsetDateTime joinedAt = OffsetDateTime.parse("2026-10-30T12:00:00Z");
+        when(lifecycleGroups.members(groupId, userId)).thenReturn(List.of(
+                new EventGroupMember(userId, "sam", "Sam", "Yo", null, "owner", joinedAt)));
+
+        mvc.perform(get("/api/groups/{id}/members", groupId).session(session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].user_id").value(userId.toString()))
+                .andExpect(jsonPath("$[0].username").value("sam"))
+                .andExpect(jsonPath("$[0].role").value("owner"));
+
+        verify(lifecycleGroups).members(groupId, userId);
+    }
+
+    @Test
+    void missingGroupsReturn404ForMembersAndLeave() throws Exception {
+        when(lifecycleGroups.members(groupId, userId))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Group not found"));
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Group not found"))
+                .when(lifecycleGroups).leave(groupId, userId);
+
+        mvc.perform(get("/api/groups/{id}/members", groupId).session(session()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Group not found"));
+        mvc.perform(post("/api/groups/{id}/leave", groupId).session(session()).with(csrf()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Group not found"));
+    }
+
+    @Test
+    void nonMembersReceive403ForMembersAndLeave() throws Exception {
+        when(lifecycleGroups.members(groupId, userId))
+                .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Not a group member"));
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Not a group member"))
+                .when(lifecycleGroups).leave(groupId, userId);
+
+        mvc.perform(get("/api/groups/{id}/members", groupId).session(session()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Not a group member"));
+        mvc.perform(post("/api/groups/{id}/leave", groupId).session(session()).with(csrf()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Not a group member"));
     }
 }
