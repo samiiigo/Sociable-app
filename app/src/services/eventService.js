@@ -132,6 +132,20 @@ async function readJson(res, action) {
 }
 
 /**
+ * Backend returns a Spring Data Page (`{ content: Event[] }`).
+ * Older stubs/tests may still send a bare array.
+ * @param {unknown} data
+ * @returns {unknown[]}
+ */
+function eventsFromResponse(data) {
+  if (Array.isArray(data)) return data
+  if (data && typeof data === 'object' && Array.isArray(data.content)) {
+    return data.content
+  }
+  throw new Error('getEvents failed: invalid event response')
+}
+
+/**
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<object[]>}
  */
@@ -139,10 +153,7 @@ export async function getEvents({ signal } = {}) {
   const res = await request(EVENTS_PATH, { signal, action: 'getEvents' })
   await assertOk(res, 'getEvents')
   const data = await readJson(res, 'getEvents')
-  if (!Array.isArray(data)) {
-    throw new Error('getEvents failed: invalid event response')
-  }
-  return data.map(normalizeEvent)
+  return eventsFromResponse(data).map(normalizeEvent)
 }
 
 /**

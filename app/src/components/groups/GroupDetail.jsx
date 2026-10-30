@@ -1,7 +1,41 @@
-import { ArrowRight, Compass, Users } from 'lucide-react'
+import { ArrowRight, Calendar, Compass, MapPin, Users } from 'lucide-react'
+import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
+import { GroupMemberSkeleton } from './GroupMemberSkeleton'
 
-/** Full group view: banner, about, interests, and members — or select prompt. */
-export function GroupDetail({ group, members = [], onExploreMap, onBack, className = '' }) {
+function memberLabel(member) {
+  return (
+    member.display_name ||
+    [member.first_name, member.last_name].filter(Boolean).join(' ') ||
+    member.username ||
+    '?'
+  )
+}
+
+/**
+ * Group RSVP detail: linked event, about, members (roster only if viewer is a member),
+ * and Join / Leave actions.
+ */
+export function GroupDetail({
+  group,
+  event = null,
+  members = null,
+  membersLoading = false,
+  membersError = '',
+  onMembersRetry,
+  viewerRsvp = false,
+  viewerMembership = null,
+  onExploreMap,
+  onBack,
+  onOpenEvent,
+  onJoin,
+  onLeave,
+  onDelete,
+  busy = false,
+  error = '',
+  loading = false,
+  missingGroup = false,
+  className = '',
+}) {
   const shellClass = [
     'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--color-bg-deep)]',
     className,
@@ -10,6 +44,18 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
     .join(' ')
 
   if (!group) {
+    // The unselected pane stays useful while the initial group list loads.
+    // Loading and missing states only belong here when the URL targets a group.
+    if (missingGroup) {
+      return <main className={shellClass}>
+        <div className="space-y-4 p-6">
+          {onBack ? <button type="button" onClick={onBack} className="text-[var(--color-accent-text)]">Back to groups</button> : null}
+          {loading ? <div role="status" aria-label="Loading group" className="h-40 animate-pulse rounded-[16px] bg-[var(--color-surface)]" />
+            : error ? <p role="alert" className="text-red-400">{error}</p>
+              : <p>This group is no longer available in your groups.</p>}
+        </div>
+      </main>
+    }
     return (
       <main className={['items-center justify-center', shellClass].join(' ')}>
         <div className="pointer-events-none absolute left-[14%] right-1/4 top-[-80px] h-[500px] rounded-full bg-[rgba(132,125,255,0.05)] blur-[32px]" />
@@ -36,7 +82,8 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
           </h2>
 
           <p className="mb-6 max-w-[448px] text-center text-[14px] leading-6 text-[var(--color-muted)] sm:mb-8 sm:text-[15px] sm:leading-[24.38px]">
-            Pick a group from the list, or explore gatherings on the live map.
+            Pick a group from the list, create one from an event, or explore gatherings on the live
+            map.
           </p>
 
           {onExploreMap ? (
@@ -58,6 +105,86 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
     )
   }
 
+  const isMember = Boolean(viewerMembership)
+  const full =
+    group.status === 'full' ||
+    (group.max_members != null && group.member_count >= group.max_members)
+  const closed = group.status === 'closed' || group.status === 'cancelled'
+  const location = event ? formatShortLocation(event) : ''
+  const capacityLabel =
+    group.max_members != null
+      ? `${group.member_count} / ${group.max_members} members`
+      : `${group.member_count} member${group.member_count === 1 ? '' : 's'}`
+
+  const isOwner = viewerMembership?.role === 'owner'
+
+  let primaryAction = null
+  if (isOwner) {
+    primaryAction = (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onDelete?.(group)}
+        className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
+      >
+        {busy ? 'Working…' : 'Delete group'}
+      </button>
+    )
+  } else if (isMember) {
+    primaryAction = (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onLeave?.(group)}
+        className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
+      >
+        {busy ? 'Working…' : 'Leave group'}
+      </button>
+    )
+  } else if (!viewerRsvp) {
+    primaryAction = (
+      <button
+        type="button"
+        disabled
+        title="RSVP to this event first"
+        className="inline-flex w-full shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
+      >
+        RSVP to join
+      </button>
+    )
+  } else if (closed) {
+    primaryAction = (
+      <button
+        type="button"
+        disabled
+        className="inline-flex w-full shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
+      >
+        Closed
+      </button>
+    )
+  } else if (full) {
+    primaryAction = (
+      <button
+        type="button"
+        disabled
+        className="inline-flex w-full shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
+      >
+        Full
+      </button>
+    )
+  } else {
+    primaryAction = (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onJoin?.(group)}
+        className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+      >
+        Join group
+      </button>
+    )
+  }
+
   return (
     <section className={shellClass}>
       {onBack ? (
@@ -73,9 +200,9 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
       ) : null}
 
       <div className="relative flex h-36 shrink-0 items-center justify-center bg-[var(--color-surface-2)] sm:h-44">
-        {group.banner_url || group.image_url ? (
+        {group.banner_url || group.image_url || event?.image_url ? (
           <img
-            src={group.banner_url || group.image_url}
+            src={group.banner_url || group.image_url || event?.image_url}
             alt=""
             className="size-full object-cover"
           />
@@ -100,18 +227,53 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
                 {group.name}
               </h2>
               <p className="mt-1 text-[13px] text-[var(--color-muted)]">
-                {group.member_count} member{group.member_count === 1 ? '' : 's'}
-                {group.category ? ` · ${group.category}` : ''}
+                {capacityLabel}
+                {viewerMembership?.role === 'owner' ? ' · Admin' : ''}
+                {full && !closed ? ' · Full' : ''}
+                {closed ? ' · Closed' : ''}
               </p>
             </div>
           </div>
+          {primaryAction}
+          {isOwner && onLeave ? (
+            <button type="button" disabled={busy} onClick={() => onLeave(group)}
+              className="rounded-[12px] border border-[var(--color-border)] px-5 py-3 text-[12px] font-semibold text-[var(--color-text)] disabled:opacity-45 sm:py-2.5">
+              {busy ? 'Working…' : 'Leave group'}
+            </button>
+          ) : null}
+        </div>
+        {error ? <p role="alert" className="text-[13px] text-red-400">{error}</p> : null}
+
+        {event ? (
           <button
             type="button"
-            className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+            onClick={() => onOpenEvent?.(event)}
+            className="flex w-full items-start gap-3 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 text-left backdrop-blur-[8px] transition-colors hover:bg-[var(--color-surface)] sm:p-5"
           >
-            Join Group
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-surface)] text-[var(--color-accent-text)]">
+              <Calendar className="size-4" strokeWidth={1.75} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.6px] text-[var(--color-faint)]">
+                Event
+              </p>
+              <p className="mt-0.5 truncate text-[14px] font-semibold text-[var(--color-text)]">
+                {event.title}
+              </p>
+              <p className="mt-1 text-[12px] text-[var(--color-muted)]">
+                {formatEventDate(event.starts_at)}
+                {event.starts_at ? ` · ${formatEventTime(event.starts_at)}` : ''}
+              </p>
+              {location ? (
+                <p className="mt-1 flex items-center gap-1 text-[12px] text-[var(--color-faint)]">
+                  <MapPin className="size-3 shrink-0" strokeWidth={1.75} />
+                  <span className="truncate">{location}</span>
+                </p>
+              ) : null}
+            </div>
+            <ArrowRight className="mt-1 size-3.5 shrink-0 text-[var(--color-faint)]" strokeWidth={2} />
           </button>
-        </div>
+        ) : null}
 
         <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
           <h3 className="mb-2 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
@@ -135,28 +297,65 @@ export function GroupDetail({ group, members = [], onExploreMap, onBack, classNa
         </div>
 
         <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
-          <h3 className="mb-3 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
-            Members
-          </h3>
-          {members.length === 0 ? (
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
+              Members
+            </h3>
+            <span className="text-[12px] text-[var(--color-faint)]">{capacityLabel}</span>
+          </div>
+
+          {!isMember ? (
+            <p className="text-center text-[13px] text-[var(--color-faint)]">
+              Join this group to see who&apos;s going with you.
+            </p>
+          ) : membersLoading ? (
+            <div role="status" aria-label="Loading group members" aria-busy="true">
+              <span className="sr-only">Loading members…</span>
+              <ul className="flex flex-wrap items-center gap-3">
+                {[0, 1, 2].map((item) => <GroupMemberSkeleton key={item} />)}
+              </ul>
+            </div>
+          ) : membersError ? (
+            <div className="flex flex-col items-center gap-2 text-center">
+              <p role="alert" className="text-[13px] text-red-400">{membersError}</p>
+              <button
+                type="button"
+                onClick={onMembersRetry}
+                className="text-[12px] font-semibold text-[var(--color-accent-text)]"
+              >
+                Retry
+              </button>
+            </div>
+          ) : members == null ? (
+            <p className="text-center text-[13px] text-[var(--color-faint)]">Member names are not available yet.</p>
+          ) : members.length === 0 ? (
             <p className="text-center text-[13px] text-[var(--color-faint)]">No members yet.</p>
           ) : (
             <ul className="flex flex-wrap items-center gap-3">
-              {members.map((m) => (
-                <li
-                  key={m.id}
-                  className="flex items-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2"
-                >
-                  <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-[var(--color-surface-2)] text-[10px] font-semibold text-[var(--color-accent-text)]">
-                    {m.avatar_url ? (
-                      <img src={m.avatar_url} alt="" className="size-full object-cover" />
-                    ) : (
-                      (m.display_name || '?')[0]
-                    )}
-                  </span>
-                  <span className="text-[13px] text-[var(--color-text)]">{m.display_name}</span>
-                </li>
-              ))}
+              {members.map((m) => {
+                const isViewer = viewerMembership?.role === 'owner' && m.role === 'owner'
+                const label = isViewer ? 'You' : memberLabel(m)
+                return (
+                  <li
+                    key={m.id || m.user_id}
+                    className="flex items-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2"
+                  >
+                    <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-[var(--color-surface-2)] text-[10px] font-semibold text-[var(--color-accent-text)]">
+                      {m.avatar_url ? (
+                        <img src={m.avatar_url} alt="" className="size-full object-cover" />
+                      ) : (
+                        label[0]?.toUpperCase()
+                      )}
+                    </span>
+                    <span className="text-[13px] text-[var(--color-text)]">{label}</span>
+                    {m.role === 'owner' && !isViewer ? (
+                      <span className="text-[10px] font-medium uppercase tracking-[0.4px] text-[var(--color-accent-text)]">
+                        Admin
+                      </span>
+                    ) : null}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>

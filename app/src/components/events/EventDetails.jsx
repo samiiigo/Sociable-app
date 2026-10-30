@@ -6,6 +6,7 @@ import {
 } from '@/lib/format'
 import { HappeningNowTag } from './EventCard'
 import { isHappeningNow } from '@/lib/eventTime'
+import { EventGroupCreation } from './EventGroupCreation'
 
 /** http(s) page URL, or null when the value cannot be opened as a web page. */
 function eventPageUrl(value) {
@@ -24,7 +25,16 @@ function eventPageUrl(value) {
  * Pass the selected event; when null, shows the empty “select an event” state.
  * `onBack` shows a “← Events” control below the shell breakpoint (master-detail).
  */
-export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = '' }) {
+export function EventDetails({
+  event,
+  onExploreMap,
+  onRsvp,
+  onBack,
+  viewerRsvp = false,
+  rsvp,
+  onGroupMembershipChange,
+  className = '',
+}) {
   const shellClass = [
     'flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-[var(--color-bg-deep)]',
     className,
@@ -82,8 +92,8 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
   }
 
   const location = formatShortLocation(event)
-  const attendees = event.attendees || []
-  const attendeeCount = event.attendee_count ?? attendees.length
+  const attendees = rsvp?.attendees ?? []
+  const attendeeCount = rsvp?.total ?? null
   const sourceUrl = eventPageUrl(event.source_link)
   const happening = isHappeningNow(event)
 
@@ -152,9 +162,16 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
             <button
               type="button"
               onClick={() => onRsvp?.(event)}
-              className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+              disabled={!rsvp?.ready || rsvp.loading || rsvp.saving}
+              aria-busy={rsvp?.loading || rsvp?.saving || false}
+              className={[
+                'inline-flex w-full shrink-0 items-center justify-center rounded-[12px] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] sm:w-auto sm:py-2.5 disabled:opacity-50 disabled:cursor-not-allowed',
+                viewerRsvp
+                  ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
+                  : 'bg-[var(--color-text)] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)]',
+              ].join(' ')}
             >
-              RSVP
+              {rsvp?.saving ? 'Saving RSVP…' : rsvp?.loading && !rsvp.ready ? 'Loading RSVP…' : viewerRsvp ? 'Cancel RSVP' : 'RSVP'}
             </button>
             {sourceUrl ? (
               <a
@@ -169,6 +186,14 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
             ) : null}
           </div>
         </div>
+
+        {rsvp?.error ? (
+          <div role="alert" className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-panel)] p-3 text-[13px] text-[var(--color-text)]">
+            <p>Cannot fetch details right now.</p>
+            <button type="button" onClick={rsvp.refresh} disabled={rsvp.loading || rsvp.saving}
+              className="mt-2 text-[var(--color-accent-text)] disabled:opacity-50">Retry RSVP refresh</button>
+          </div>
+        ) : null}
 
         {/* About above Going below 1200; side-by-side at desktop+. */}
         <div className="grid grid-cols-1 gap-4 sm:gap-5 desktop:grid-cols-2 desktop:items-start">
@@ -199,11 +224,17 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
                 <Users className="size-4 text-[var(--color-accent-text)]" strokeWidth={1.75} />
                 Going
               </h3>
-              <span className="text-[12px] text-[var(--color-faint)]">
-                {attendeeCount} attendee{attendeeCount === 1 ? '' : 's'}
-              </span>
+              {!rsvp?.error && attendeeCount != null ? (
+                <span className="text-[12px] text-[var(--color-faint)]">
+                  {`${attendeeCount} attendee${attendeeCount === 1 ? '' : 's'}`}
+                </span>
+              ) : null}
             </div>
-            {attendees.length === 0 ? (
+            {rsvp?.error ? null : rsvp?.loading && attendees.length === 0 ? (
+              <p role="status" className="text-[13px] text-[var(--color-faint)]">Loading Going list…</p>
+            ) : attendeeCount == null ? (
+              <p className="text-[13px] text-[var(--color-faint)]">Going list unavailable.</p>
+            ) : attendees.length === 0 ? (
               <p className="text-center text-[13px] text-[var(--color-faint)]">
                 Be the first to RSVP.
               </p>
@@ -226,13 +257,20 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
                 ))}
                 {attendeeCount > attendees.length ? (
                   <li className="rounded-[10px] border border-dashed border-[var(--color-border)] px-3 py-2 text-[12px] text-[var(--color-faint)]">
-                    +{attendeeCount - attendees.length} more
+                    <button type="button" onClick={rsvp.loadMore} disabled={rsvp.loading || rsvp.saving}>
+                      {rsvp.loading ? 'Loading attendees…' : `Load more attendees (+${attendeeCount - attendees.length})`}
+                    </button>
                   </li>
                 ) : null}
               </ul>
             )}
           </div>
         </div>
+
+        <EventGroupCreation key={event.id} event={event} viewerRsvp={viewerRsvp}
+          viewerRsvpReady={Boolean(rsvp?.ready && rsvp?.eventId === event.id)}
+          onMembershipChange={onGroupMembershipChange}
+          rsvpBusy={rsvp?.loading || rsvp?.saving || !rsvp?.ready} />
 
         {onExploreMap && event.latitude != null && event.longitude != null ? (
           <button
@@ -246,6 +284,7 @@ export function EventDetails({ event, onExploreMap, onRsvp, onBack, className = 
           </button>
         ) : null}
       </div>
+
     </section>
   )
 }
