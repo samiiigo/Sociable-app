@@ -100,6 +100,10 @@ function renderSelectedGroup(groupId) {
   )
 }
 
+function openGroupsTab() {
+  fireEvent.click(screen.getAllByRole('link', { name: 'Groups' })[0])
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
@@ -162,6 +166,35 @@ it('creates a group, adds it to the Groups tab, and opens its route', async () =
   })
 })
 
+it('does not navigate or add a group to the Groups tab when creation fails', async () => {
+  createEventGroup.mockRejectedValue(new Error('Could not create this group.'))
+
+  renderSelectedEvent()
+  await screen.findByText('No groups yet — be the first to create one.')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Lantern Crew' } })
+  fireEvent.change(screen.getByLabelText('Description'), {
+    target: { value: 'Meet near the entrance' },
+  })
+  fireEvent.change(screen.getByRole('spinbutton', { name: /Max members/ }), {
+    target: { value: '6' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Create group' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not create this group.')
+  expect(window.location.pathname).toBe(`/events/${EVENT_ID}`)
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+  openGroupsTab()
+
+  expect(await screen.findByRole('heading', { name: 'Groups' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/groups')
+  expect(screen.queryByText('Lantern Crew')).not.toBeInTheDocument()
+  expect(screen.getByText('No groups yet')).toBeInTheDocument()
+  expect(createEventGroup).toHaveBeenCalledTimes(1)
+})
+
 it('joins a group, adds it to the Groups tab, and opens its route', async () => {
   const available = group('open-group', 'Festival Friends')
   const joined = group('open-group', 'Festival Friends', 'member')
@@ -176,6 +209,28 @@ it('joins a group, adds it to the Groups tab, and opens its route', async () => 
   expect(await screen.findByRole('heading', { name: 'Festival Friends' })).toBeInTheDocument()
   expect(joinEventGroup).toHaveBeenCalledTimes(1)
   expect(joinEventGroup).toHaveBeenCalledWith('open-group')
+})
+
+it('does not navigate or add a group to the Groups tab when joining fails', async () => {
+  const available = group('open-group', 'Festival Friends')
+  getEventGroups.mockResolvedValue([available])
+  joinEventGroup.mockRejectedValue(new Error('Could not join this group.'))
+
+  renderSelectedEvent()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Join Festival Friends' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not join this group.')
+  expect(window.location.pathname).toBe(`/events/${EVENT_ID}`)
+  expect(screen.getByRole('button', { name: 'Join Festival Friends' })).toBeEnabled()
+
+  openGroupsTab()
+
+  expect(await screen.findByRole('heading', { name: 'Groups' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/groups')
+  expect(screen.queryByText('Festival Friends')).not.toBeInTheDocument()
+  expect(screen.getByText('No groups yet')).toBeInTheDocument()
+  expect(joinEventGroup).toHaveBeenCalledTimes(1)
 })
 
 it('displays the selected group details, related event, and members', async () => {
