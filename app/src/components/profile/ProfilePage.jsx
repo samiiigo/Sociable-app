@@ -90,13 +90,19 @@ function ProfileView({ profile, saved }) {
 }
 
 /**
- * Profile page with view (`/profile`) and edit (`/profile/edit`) modes.
- * Edits are validated client-side and stored locally until a backend is wired.
+ * Profile page with view and edit modes.
+ * Loads and saves profile fields through the backend API.
  */
 export function ProfilePage({ initialProfile, onProfileChange } = {}) {
   const navigate = useNavigate()
-  const editing = Boolean(useMatch('/profile/edit'))
-  const [profile, setProfile] = useState(() => initialProfile ?? getProfile())
+  const [profile, setProfile] = useState(() => initialProfile ?? DEFAULT_PROFILE)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const profileId = initialProfile?.id !== 'local-user'
+    ? (initialProfile?.id ?? configuredProfileId)
+    : configuredProfileId
+  const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {

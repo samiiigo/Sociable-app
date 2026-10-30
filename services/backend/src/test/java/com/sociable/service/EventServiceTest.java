@@ -9,6 +9,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataRetrievalFailureException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -17,6 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,28 +42,35 @@ class EventServiceTest {
     }
 
     @Test
-    void getAllEvents_returnsAllEvents() {
-        when(eventRepository.findAll()).thenReturn(List.of(sampleEvent(), sampleEvent()));
+    void getEvents_returnsPageOfEvents() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<Event> page = new PageImpl<>(List.of(sampleEvent(), sampleEvent()));
+        when(eventRepository.findByFilters(null, null, pageable)).thenReturn(page);
 
-        List<Event> result = eventService.getAllEvents();
+        Page<Event> result = eventService.getEvents(null, null, pageable);
 
-        assertThat(result).hasSize(2);
+        assertThat(result.getContent()).hasSize(2);
     }
 
     @Test
-    void getAllEvents_returnsEmptyList_whenNoEventsExist() {
-        when(eventRepository.findAll()).thenReturn(List.of());
+    void getEvents_passesFiltersToRepository() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<Event> page = new PageImpl<>(List.of(sampleEvent()));
+        when(eventRepository.findByFilters("Austin", "music", pageable)).thenReturn(page);
 
-        List<Event> result = eventService.getAllEvents();
+        Page<Event> result = eventService.getEvents("Austin", "music", pageable);
 
-        assertThat(result).isEmpty();
+        assertThat(result.getContent()).hasSize(1);
+        verify(eventRepository).findByFilters("Austin", "music", pageable);
     }
 
     @Test
-    void getAllEvents_propagatesException_whenDatabaseFails() {
-        when(eventRepository.findAll()).thenThrow(new DataRetrievalFailureException("DB error"));
+    void getEvents_propagatesException_whenDatabaseFails() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(eventRepository.findByFilters(any(), any(), eq(pageable)))
+                .thenThrow(new DataRetrievalFailureException("DB error"));
 
-        assertThatThrownBy(() -> eventService.getAllEvents())
+        assertThatThrownBy(() -> eventService.getEvents(null, null, pageable))
                 .isInstanceOf(DataRetrievalFailureException.class);
     }
 

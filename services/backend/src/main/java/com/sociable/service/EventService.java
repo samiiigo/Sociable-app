@@ -3,9 +3,10 @@ package com.sociable.service;
 import com.sociable.dto.CreateEventRequest;
 import com.sociable.model.Event;
 import com.sociable.repository.EventRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,8 +19,8 @@ public class EventService {
         this.eventRepository = eventRepository;
     }
 
-    public List<Event> getAllEvents() {
-        return eventRepository.findAll();
+    public Page<Event> getEvents(String city, String category, Pageable pageable) {
+        return eventRepository.findByFilters(city, category, pageable);
     }
 
     public Optional<Event> getEventById(UUID id) {

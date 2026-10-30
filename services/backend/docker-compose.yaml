@@ -1,0 +1,28 @@
+# Local backend development.
+# Prerequisite: run `supabase start` first — this container connects to the
+# local Supabase stack (Postgres on 54322, Auth/Storage on 54321) via the host.
+#
+# Supply the keys from `supabase status` before running, e.g. in a .env file
+# next to this compose file:
+#   SUPABASE_PUBLISHABLE_KEY=...
+#   SUPABASE_SERVICE_ROLE_KEY=...
+#
+# Then: docker compose up --build
+
+services:
+  backend:
+    build: .
+    container_name: sociable-backend
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://host.docker.internal:54322/postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      SUPABASE_URL: http://host.docker.internal:54321
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      APP_FRONTEND_ORIGIN: http://localhost:5173
+    # Lets the container reach the host's local Supabase on Linux hosts too
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

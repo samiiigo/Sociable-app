@@ -131,6 +131,22 @@ public class SecurityConfig {
                     "/api/profiles/*"
                 ).authenticated()
 
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/profiles",
+                    "/api/profiles/*"
+                ).authenticated()
+
+                .requestMatchers(
+                    HttpMethod.PATCH,
+                    "/api/profiles/*"
+                ).authenticated()
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/profiles/*/avatar"
+                ).authenticated()
+
                 .anyRequest().denyAll()
             )
             .exceptionHandling(errors -> errors
@@ -147,7 +163,7 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.frontend-origin:http://localhost:5173}")
+            @Value("${app.frontend-origin:http://localhost:3000}")
             String frontendOrigin) {
 
         CorsConfiguration configuration = new CorsConfiguration();

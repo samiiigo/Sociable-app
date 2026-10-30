@@ -9,9 +9,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +32,9 @@ class ProfileServiceTest {
     @Mock
     private ProfileRepository profileRepository;
 
+    @Mock
+    private SupabaseStorageService storageService;
+
     @InjectMocks
     private ProfileService profileService;
 
@@ -36,6 +46,30 @@ class ProfileServiceTest {
                 .lastName("Doe")
                 .bio("Hello")
                 .build();
+    }
+
+    // getProfiles
+
+    @Test
+    void getProfiles_returnsPage() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<Profile> page = new PageImpl<>(List.of(sampleProfile()));
+        when(profileRepository.findByFilters(null, pageable)).thenReturn(page);
+
+        Page<Profile> result = profileService.getProfiles(null, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+    }
+
+    @Test
+    void getProfiles_passesUsernameFilterToRepository() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<Profile> page = new PageImpl<>(List.of(sampleProfile()));
+        when(profileRepository.findByFilters("john_doe", pageable)).thenReturn(page);
+
+        profileService.getProfiles("john_doe", pageable);
+
+        verify(profileRepository).findByFilters("john_doe", pageable);
     }
 
     // getProfile
@@ -116,5 +150,40 @@ class ProfileServiceTest {
                 profile.getId(), new UpdateProfileRequest("taken_username", null, null, null, null)))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(409));
+    }
+
+    // updateAvatar
+
+    @Test
+    void updateAvatar_savesUrlAndReturnsProfile() {
+        Profile profile = sampleProfile();
+        MultipartFile file = new MockMultipartFile(
+                "file", "pic.png", "image/png", "image-bytes".getBytes());
+        String uploadedUrl = "http://localhost:54321/storage/v1/object/public/avatars/"
+                + profile.getId() + "/pic.png";
+
+        when(profileRepository.findById(profile.getId())).thenReturn(Optional.of(profile));
+        when(storageService.uploadAvatar(profile.getId(), file)).thenReturn(uploadedUrl);
+        when(profileRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Profile result = profileService.updateAvatar(profile.getId(), file);
+
+        assertThat(result.getAvatarUrl()).isEqualTo(uploadedUrl);
+        verify(storageService).uploadAvatar(profile.getId(), file);
+        verify(profileRepository).save(profile);
+    }
+
+    @Test
+    void updateAvatar_throws404_whenProfileNotFound() {
+        UUID id = UUID.randomUUID();
+        MultipartFile file = new MockMultipartFile(
+                "file", "pic.png", "image/png", "image-bytes".getBytes());
+        when(profileRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> profileService.updateAvatar(id, file))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(404));
+
+        verify(storageService, never()).uploadAvatar(any(), any());
     }
 }
