@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -83,6 +84,19 @@ class EventGroupJoinServiceTest {
     }
 
     @Test
+    void missingEventIs404() {
+        when(groups.findEventId(groupId)).thenReturn(Optional.of(eventId));
+        when(events.lockForParticipation(eventId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.join(groupId, userId))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(groups, never()).lockRsvp(any(), any());
+        verify(groups, never()).insertMember(any(), any(), any());
+        verify(groups, never()).updateMemberCount(any(), anyInt(), any());
+    }
+
+    @Test
     void forbidsMembershipInAnotherGroup() {
         target("open"); upcoming();
         when(groups.findActiveGroup(eventId, userId)).thenReturn(Optional.of(UUID.randomUUID()));
@@ -113,6 +127,20 @@ class EventGroupJoinServiceTest {
         target("open"); upcoming();
         when(groups.countActiveMembers(groupId)).thenReturn(3);
         conflict();
+    }
+
+    @Test
+    void databaseConflictDuringInsertReturns409WithoutUpdatingCount() {
+        target("open"); upcoming();
+        when(groups.countActiveMembers(groupId)).thenReturn(1);
+        doThrow(new DataIntegrityViolationException("duplicate membership"))
+                .when(groups).insertMember(groupId, eventId, userId);
+
+        assertThatThrownBy(() -> service.join(groupId, userId))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        verify(groups).insertMember(groupId, eventId, userId);
+        verify(groups, never()).updateMemberCount(any(), anyInt(), any());
     }
 
     @Test
