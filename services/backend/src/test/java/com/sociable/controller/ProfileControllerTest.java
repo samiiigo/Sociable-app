@@ -59,6 +59,16 @@ class ProfileControllerTest {
                 .build();
     }
 
+    private Profile ownProfile() {
+        return Profile.builder()
+                .id(TEST_USER_ID)
+                .username("john_doe")
+                .firstName("John")
+                .lastName("Doe")
+                .bio("Hello")
+                .build();
+    }
+
     private static SecurityContext mockSecurityContext() {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(
@@ -144,7 +154,7 @@ class ProfileControllerTest {
 
     @Test
     void updateProfile_returns200_withUpdatedProfile() throws Exception {
-        Profile profile = sampleProfile();
+        Profile profile = ownProfile();
         when(profileService.updateProfile(eq(profile.getId()), any())).thenReturn(profile);
 
         mockMvc.perform(patch("/api/profiles/{id}", profile.getId())
@@ -160,12 +170,26 @@ class ProfileControllerTest {
     }
 
     @Test
+    void updateProfile_returns403_whenNotOwnProfile() throws Exception {
+        UUID otherUserProfileId = UUID.randomUUID();
+
+        mockMvc.perform(patch("/api/profiles/{id}", otherUserProfileId)
+                        .sessionAttr(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, mockSecurityContext())
+                        .sessionAttr(AuthSession.class.getName(), mockAuthSession())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "firstName": "Mallory" }
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void updateProfile_returns404_whenProfileNotFound() throws Exception {
-        UUID id = UUID.randomUUID();
-        when(profileService.updateProfile(eq(id), any()))
+        when(profileService.updateProfile(eq(TEST_USER_ID), any()))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found"));
 
-        mockMvc.perform(patch("/api/profiles/{id}", id)
+        mockMvc.perform(patch("/api/profiles/{id}", TEST_USER_ID)
                         .sessionAttr(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, mockSecurityContext())
                         .sessionAttr(AuthSession.class.getName(), mockAuthSession())
                         .with(csrf())
@@ -185,7 +209,7 @@ class ProfileControllerTest {
 
     @Test
     void updateProfile_returns400_whenBodyIsMalformed() throws Exception {
-        mockMvc.perform(patch("/api/profiles/{id}", UUID.randomUUID())
+        mockMvc.perform(patch("/api/profiles/{id}", TEST_USER_ID)
                         .sessionAttr(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, mockSecurityContext())
                         .sessionAttr(AuthSession.class.getName(), mockAuthSession())
                         .with(csrf())
@@ -198,7 +222,7 @@ class ProfileControllerTest {
 
     @Test
     void uploadAvatar_returns200_whenValid() throws Exception {
-        Profile profile = sampleProfile();
+        Profile profile = ownProfile();
         when(profileService.updateAvatar(eq(profile.getId()), any())).thenReturn(profile);
 
         mockMvc.perform(multipart("/api/profiles/{id}/avatar", profile.getId())
@@ -208,6 +232,18 @@ class ProfileControllerTest {
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("John"));
+    }
+
+    @Test
+    void uploadAvatar_returns403_whenNotOwnProfile() throws Exception {
+        UUID otherUserProfileId = UUID.randomUUID();
+
+        mockMvc.perform(multipart("/api/profiles/{id}/avatar", otherUserProfileId)
+                        .file("file", "fake-image-bytes".getBytes())
+                        .sessionAttr(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, mockSecurityContext())
+                        .sessionAttr(AuthSession.class.getName(), mockAuthSession())
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
