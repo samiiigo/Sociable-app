@@ -5,6 +5,7 @@ import com.sociable.dto.EventGroupSummary;
 import com.sociable.model.AuthSession;
 import com.sociable.service.AuthService;
 import com.sociable.service.EventGroupJoinService;
+import com.sociable.service.EventGroupLifecycleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -28,11 +29,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(EventGroupJoinController.class)
+@WebMvcTest({EventGroupJoinController.class, EventGroupLifecycleController.class})
 @Import(SecurityConfig.class)
 class EventGroupJoinControllerTest {
     @Autowired MockMvc mvc;
-    @MockBean EventGroupJoinService groups;
+    @MockBean EventGroupJoinService joinGroups;
+    @MockBean EventGroupLifecycleService lifecycleGroups;
     @MockBean AuthService authService;
     final UUID groupId = UUID.randomUUID(), userId = UUID.randomUUID();
 
@@ -48,7 +50,7 @@ class EventGroupJoinControllerTest {
 
     @Test
     void joinsAsSessionUserAndReturnsSafeSummary() throws Exception {
-        when(groups.join(groupId, userId)).thenReturn(new EventGroupSummary(groupId, UUID.randomUUID(),
+        when(joinGroups.join(groupId, userId)).thenReturn(new EventGroupSummary(groupId, UUID.randomUUID(),
                 "Meetup", null, 3, 2, "open", new EventGroupSummary.Membership("member")));
         mvc.perform(post("/api/groups/{id}/join", groupId).session(session()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -56,7 +58,7 @@ class EventGroupJoinControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.member_count").value(2))
                 .andExpect(jsonPath("$.viewer_membership.role").value("member"))
                 .andExpect(jsonPath("$.members").doesNotExist());
-        verify(groups).join(groupId, userId);
+        verify(joinGroups).join(groupId, userId);
     }
 
     @Test
@@ -65,27 +67,37 @@ class EventGroupJoinControllerTest {
         mvc.perform(post("/api/groups/{id}/join", groupId).session(session())).andExpect(status().isForbidden());
         mvc.perform(post("/api/groups/{id}/join", groupId).session(session()).with(csrf().useInvalidToken()))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(groups);
+        verifyNoInteractions(joinGroups);
     }
 
     @Test
     void malformedGroupIdIs400() throws Exception {
         mvc.perform(post("/api/groups/not-a-uuid/join").session(session()).with(csrf()))
                 .andExpect(status().isBadRequest());
-        verifyNoInteractions(groups);
+        verifyNoInteractions(joinGroups);
     }
 
     @Test
     void fullGroupReturnsConflict() throws Exception {
-        when(groups.join(groupId, userId)).thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "This group is full"));
+        when(joinGroups.join(groupId, userId)).thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "This group is full"));
         mvc.perform(post("/api/groups/{id}/join", groupId).session(session()).with(csrf()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("This group is full"));
     }
 
     @Test
-    void doesNotEnableGroupsTabOrLeaveEndpoint() throws Exception {
-        mvc.perform(get("/api/groups").session(session())).andExpect(status().isForbidden());
+    void enablesGroupsTabAndLeaveEndpointForSessionUser() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        when(lifecycleGroups.mine(userId)).thenReturn(List.of(new EventGroupSummary(groupId, eventId,
+                "Meetup", null, 3, 2, "open", new EventGroupSummary.Membership("member"))));
+
+        mvc.perform(get("/api/groups").param("mine", "true").session(session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(groupId.toString()))
+                .andExpect(jsonPath("$[0].viewer_membership.role").value("member"));
         mvc.perform(post("/api/groups/{id}/leave", groupId).session(session()).with(csrf()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNoContent());
+
+        verify(lifecycleGroups).mine(userId);
+        verify(lifecycleGroups).leave(groupId, userId);
     }
 }
