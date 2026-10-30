@@ -117,6 +117,23 @@ describe('getEvents', () => {
     })
   })
 
+  it('reads events from a Spring Data Page content array', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          content: [apiEvent()],
+          totalElements: 1,
+          totalPages: 1,
+          size: 20,
+          number: 0,
+        }),
+      ),
+    )
+
+    await expect(getEvents()).resolves.toEqual([normalizedKickoff])
+  })
+
   it('accepts snake_case fields and an attendees array', async () => {
     vi.stubGlobal(
       'fetch',
@@ -236,15 +253,19 @@ describe('getEvents', () => {
     )
   })
 
-  it('throws when the list is not an array or the server rejects it', async () => {
+  it('throws when the body is neither an array nor a page, or the server rejects it', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ events: [] }))
+      .mockResolvedValueOnce(jsonResponse({ content: 'not-a-list' }))
       .mockResolvedValueOnce(
         jsonResponse({ message: 'database down' }, 500),
       )
     vi.stubGlobal('fetch', fetchMock)
 
+    await expect(getEvents()).rejects.toThrow(
+      'getEvents failed: invalid event response',
+    )
     await expect(getEvents()).rejects.toThrow(
       'getEvents failed: invalid event response',
     )
