@@ -40,6 +40,7 @@ import {
 import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
 import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
 import { DEFAULT_PROFILE } from '@/lib/profile'
+import { getProfile } from './services/profileService'
 import { useEventRsvp } from './hooks/useEventRsvp'
 import { useRsvpCounts } from './hooks/useRsvpCounts'
 import { useMyGroups } from './hooks/useMyGroups'
@@ -129,6 +130,16 @@ function AppShell() {
   const [loadError, setLoadError] = useState(null)
   const [now, setNow] = useState(() => Date.now())
   const [profile, setProfile] = useState(() => DEFAULT_PROFILE)
+  useEffect(() => {
+    let cancelled = false
+    getProfile().then((loaded) => {
+      if (!cancelled) setProfile(loaded)
+    }).catch(() => {
+      // The profile page provides an error message and retry if loading fails.
+    })
+    return () => { cancelled = true }
+  }, [])
+
   const abortRef = useRef(null)
   const eventsRef = useRef(events)
   const savedAtRef = useRef(savedAt)
