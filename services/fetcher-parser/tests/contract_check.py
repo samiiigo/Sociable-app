@@ -18,13 +18,13 @@ from types import SimpleNamespace
 
 import aio_pika
 
-# ---- 1. sources.yaml loads and the library source is a valid listing source
+# ---- 1. sources.yaml loads and the org hub source is a valid listing source
 from scheduler.models import load_sources
 sources = {s.id: s for s in load_sources("scheduler/sources.yaml")}
-lib = sources["san-marcos-library"]
-print("1. sources.yaml loads:", sorted(sources), "| library mode:", lib.mode, "| enabled:", lib.enabled)
+lib = sources["campus-events"]  # the org hub listing source
+print("1. sources.yaml loads:", sorted(sources), "| org hub mode:", lib.mode, "| enabled:", lib.enabled)
 assert lib.mode == "listing" and lib.enabled
-assert not sources["ticketmaster-events"].enabled and not sources["campus-events"].enabled
+assert not sources["ticketmaster-events"].enabled
 
 # ---- 2. scheduler -> fetcher: payloads the scheduler emits are valid FetchJobs
 from scheduler.scheduler import Scheduler
@@ -43,20 +43,20 @@ key, payload = sched.channel.default_exchange.sent[0]
 job = FetchJob(**payload)
 print("2. scheduler listing job ->", key, "| mode:", job.mode, "| selector:", job.link_selector,
       "| scroll:", job.scroll_container_selector, "| source_id:", job.source_id)
-assert job.mode == "discover" and job.link_selector == "a[data-event-id]" and job.source_id == "san-marcos-library"
+assert job.mode == "discover" and job.link_selector == lib.link_selector and job.source_id == "campus-events"
 
 # a plain detail source must still produce a fetch job (backwards compatible)
 sched.channel = FakeChannel()
-asyncio.run(sched.enqueue(sources["campus-events"]))
+asyncio.run(sched.enqueue(sources["ticketmaster-events"]))
 assert FetchJob(**sched.channel.default_exchange.sent[0][1]).mode == "fetch"
 print("   detail source still produces mode=fetch: ok")
 
 # ---- 3. fetcher discover flow: discovery summary + one child fetch job per link
 from fetcher.fetch_strategies import DiscoverResult
-links = [f"https://sanmarcostx.events.mylibrary.digital/event?id={i}" for i in (101, 102, 103)]
+links = [f"https://txst.campuslabs.com/engage/event/{i}" for i in (101, 102, 103)]
 
 async def fake_discover(pool, url, **kw):
-    assert kw["link_selector"] == "a[data-event-id]" and kw["scroll_container_selector"] == "#upcomingEventsList"
+    assert kw["link_selector"] == lib.link_selector
     return DiscoverResult(listing_url=url, links=links, pages_visited=2)
 async def allow(url, client): return True
 worker_mod.discover_links = fake_discover
@@ -78,7 +78,7 @@ print("3. fetcher discover ->", len(disc), "discovery summary,", len(kids), "chi
 assert disc[0]["links_found"] == 3 and len(kids) == 3
 for kid in kids:
     child = FetchJob(**kid)
-    assert child.mode == "fetch" and child.render is True and child.source_id == "san-marcos-library"
+    assert child.mode == "fetch" and child.render is True and child.source_id == "campus-events"
 print("   every child is a valid mode=fetch job, render=True, source_id carried: ok")
 
 # ---- 4. fetcher -> parser: fetch.results the fetcher publishes is a valid parser message
@@ -89,7 +89,7 @@ asyncio.run(w2._publish_result(FetchJob(**kids[0]), res, "2026/10/22/abc.html"))
 rk, body = w2.channel.default_exchange.sent[0]
 msg = FetchResultMessage(**body)
 print("4. fetcher result ->", rk, "| parser accepts it: source_id =", msg.source_id, "| key =", msg.storage_key)
-assert rk == "fetch.results" and msg.source_id == "san-marcos-library"
+assert rk == "fetch.results" and msg.source_id == "campus-events"
 
 # ---- 5. parser reads a library-shaped detail page at the real hostname
 from parser.consumer import process_result
