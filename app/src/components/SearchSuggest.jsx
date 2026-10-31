@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useId, useRef, useState } from 'react'
 import { Calendar, Clock, Search, X } from 'lucide-react'
 import { filterEvents } from '@/lib/eventSearch'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
+import { EventImage } from './events/EventImage'
 import {
   getSearchHistory,
   pushSearchHistory,
@@ -279,7 +280,13 @@ export function SearchSuggest({
                     >
                       <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[var(--color-surface)] text-[var(--color-accent-text)]">
                         {event.image_url ? (
-                          <img src={event.image_url} alt="" className="size-full object-cover" />
+                          <EventImage
+                            src={event.image_url}
+                            eventId={event.id}
+                            variant="thumbnail"
+                            className="size-full object-cover"
+                            fallback={<Calendar className="size-4" strokeWidth={1.75} />}
+                          />
                         ) : (
                           <Calendar className="size-4" strokeWidth={1.75} />
                         )}
