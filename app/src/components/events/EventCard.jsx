@@ -51,6 +51,7 @@ export const EventCard = memo(function EventCard({
             eventId={event.id}
             variant="thumbnail"
             className="size-full object-cover"
+            fallback={<Calendar className="size-5" strokeWidth={1.75} />}
           />
         ) : (
           <Calendar className="size-5" strokeWidth={1.75} />

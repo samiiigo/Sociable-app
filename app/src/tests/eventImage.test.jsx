@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { EventImage } from '../components/events/EventImage'
 import {
   eventImageProxyUrl,
@@ -58,6 +58,65 @@ describe('EventImage', () => {
     expect(image).not.toHaveAttribute('srcset')
     expect(image).toHaveAttribute('loading', 'lazy')
     expect(image).toHaveAttribute('decoding', 'async')
+  })
+
+  it('retries the untouched source before showing the fallback', () => {
+    const source = 'https://images.unsplash.com/photo-123?ixid=original'
+    render(
+      <EventImage
+        src={source}
+        variant="thumbnail"
+        alt="Retry event"
+        fallback={<span data-testid="image-fallback">No image</span>}
+      />,
+    )
+
+    const optimizedImage = screen.getByRole('img', { name: 'Retry event' })
+    expect(optimizedImage.getAttribute('src')).toContain('w=48')
+    expect(optimizedImage).toHaveAttribute('srcset')
+
+    fireEvent.error(optimizedImage)
+
+    const originalImage = screen.getByRole('img', { name: 'Retry event' })
+    expect(originalImage).toHaveAttribute('src', source)
+    expect(originalImage).not.toHaveAttribute('srcset')
+
+    fireEvent.error(originalImage)
+
+    expect(screen.queryByRole('img', { name: 'Retry event' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('image-fallback')).toBeInTheDocument()
+  })
+
+  it('shows the fallback after one failed arbitrary URL and resets for a new source', () => {
+    const firstSource = 'https://cdn.example.com/events/broken.jpg'
+    const secondSource = 'https://cdn.example.com/events/replacement.jpg'
+    const { rerender } = render(
+      <EventImage
+        src={firstSource}
+        variant="thumbnail"
+        alt="External event"
+        fallback={<span data-testid="image-fallback">No image</span>}
+      />,
+    )
+
+    fireEvent.error(screen.getByRole('img', { name: 'External event' }))
+
+    expect(screen.getByTestId('image-fallback')).toBeInTheDocument()
+
+    rerender(
+      <EventImage
+        src={secondSource}
+        variant="thumbnail"
+        alt="External event"
+        fallback={<span data-testid="image-fallback">No image</span>}
+      />,
+    )
+
+    expect(screen.getByRole('img', { name: 'External event' })).toHaveAttribute(
+      'src',
+      secondSource,
+    )
+    expect(screen.queryByTestId('image-fallback')).not.toBeInTheDocument()
   })
 
   it('can route unknown providers through the future proxy without changing components', () => {

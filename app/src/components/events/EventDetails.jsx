@@ -97,6 +97,14 @@ export function EventDetails({
   const attendeeCount = rsvp?.total ?? null
   const sourceUrl = eventPageUrl(event.source_link)
   const happening = isHappeningNow(event)
+  const heroImageFallback = (
+    <>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(132,125,255,0.25),transparent_55%),radial-gradient(ellipse_at_80%_80%,rgba(0,179,221,0.12),transparent_50%)]" />
+      <div className="relative z-10 flex size-14 items-center justify-center rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] text-[var(--color-accent-text)] backdrop-blur-[8px] sm:size-16">
+        <Calendar className="size-6 sm:size-7" strokeWidth={1.75} />
+      </div>
+    </>
+  )
 
   return (
     <section className={shellClass}>
@@ -119,16 +127,12 @@ export function EventDetails({
             eventId={event.id}
             variant="hero"
             className="size-full object-cover"
+            fallback={heroImageFallback}
           />
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(132,125,255,0.25),transparent_55%),radial-gradient(ellipse_at_80%_80%,rgba(0,179,221,0.12),transparent_50%)]" />
+          heroImageFallback
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg-deep)] via-transparent to-transparent" />
-        {!event.image_url ? (
-          <div className="relative z-10 flex size-14 items-center justify-center rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] text-[var(--color-accent-text)] backdrop-blur-[8px] sm:size-16">
-            <Calendar className="size-6 sm:size-7" strokeWidth={1.75} />
-          </div>
-        ) : null}
       </div>
 
       <div className="relative mx-auto w-full max-w-5xl space-y-4 px-4 pb-8 pt-2 sm:space-y-5 sm:px-6 sm:pb-10">
