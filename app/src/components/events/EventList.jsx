@@ -30,6 +30,7 @@ export function EventList({
   groupLabelsByEventId = {},
   rsvpEventIds = new Set(),
   rsvpCounts = {},
+  now = Date.now(),
   className = '',
 }) {
   const hasQueryOrFilter = activeFilters.length > 0 || Boolean(searchQuery.trim())
@@ -172,6 +173,7 @@ export function EventList({
                   onSelect={onSelect}
                   viewerRsvp={rsvpEventIds.has(event.id)}
                   viewerGroupName={groupLabelsByEventId[event.id] ?? null}
+                  now={now}
                 />
               </li>
             ))}

@@ -1,21 +1,30 @@
+import { memo, useMemo } from 'react'
 import { Calendar } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
 import { isHappeningNow } from '@/lib/eventTime'
+import { EventImage } from './EventImage'
 
 /** Selectable list row for a single event. */
-export function EventCard({
+export const EventCard = memo(function EventCard({
   event,
   selected = false,
   onSelect,
   viewerRsvp = false,
   viewerGroupName = null,
   rsvpCount,
+  now = Date.now(),
 }) {
-  const location = formatShortLocation(event)
-  const when = [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
-    .filter(Boolean)
-    .join(' · ')
-  const happening = isHappeningNow(event)
+  const location = useMemo(
+    () => formatShortLocation(event),
+    [event.venue, event.city, event.location],
+  )
+  const when = useMemo(
+    () => [formatEventDate(event.starts_at), formatEventTime(event.starts_at)]
+      .filter(Boolean)
+      .join(' · '),
+    [event.starts_at],
+  )
+  const happening = isHappeningNow(event, now)
   const groupLabel = viewerGroupName && viewerGroupName.length > 12
     ? `${viewerGroupName.slice(0, 10)}...`
     : viewerGroupName
@@ -37,7 +46,13 @@ export function EventCard({
     >
       <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-[var(--color-surface-2)] text-[var(--color-accent-text)]">
         {event.image_url ? (
-          <img src={event.image_url} alt="" className="size-full object-cover" />
+          <EventImage
+            src={event.image_url}
+            eventId={event.id}
+            variant="thumbnail"
+            className="size-full object-cover"
+            fallback={<Calendar className="size-5" strokeWidth={1.75} />}
+          />
         ) : (
           <Calendar className="size-5" strokeWidth={1.75} />
         )}
@@ -77,7 +92,7 @@ export function EventCard({
       </div>
     </button>
   )
-}
+})
 
 /** Status chip for an event whose start has passed and whose end has not. */
 export function HappeningNowTag() {
