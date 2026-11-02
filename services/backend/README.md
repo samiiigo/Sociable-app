@@ -104,3 +104,20 @@ src/
     ├── controller/     # Controller unit tests
     └── service/        # Service unit tests
 ```
+
+## Running with the scraper stack
+
+The backend can start the event scraper (RabbitMQ, Azurite, scheduler, fetcher, parser) for you. It's off by default, so the backend still runs normally without Docker.
+
+Requirements: Docker running, and `services/fetcher-parser/` present (it contains `docker-compose.yaml`).
+
+```
+mvn spring-boot:run "-Dspring-boot.run.profiles=scraper"
+```
+
+To combine with another profile, list both: `"-Dspring-boot.run.profiles=dev,scraper"`.
+
+- On the first run Docker builds the scraper images, which can take several minutes.
+- The stack keeps running after the backend stops. Stop it with `docker compose -f ../fetcher-parser/docker-compose.yaml down` (run from `services/backend`).
+- After changing scraper code, rebuild before starting the backend: `docker compose -f ../fetcher-parser/docker-compose.yaml build`.
+- The scheduler enqueues fetch jobs on its own (every ~30 seconds it re-reads `sources.yaml`). RabbitMQ UI: http://localhost:15672 (guest / guest).

@@ -63,7 +63,7 @@ describe('EventCard', () => {
       />,
     )
     expect(screen.getByText('Time TBD')).toBeInTheDocument()
-    expect(screen.getByText('0 going')).toBeInTheDocument()
+    expect(screen.queryByText(/\d+ going/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Innovation Lab|Downtown|Tech/)).not.toBeInTheDocument()
   })
 })

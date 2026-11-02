@@ -97,7 +97,9 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/api/auth/csrf"
+                    "/api/auth/csrf",
+                    "/api/events",
+                    "/api/events/*"
                 ).permitAll()
 
                 .requestMatchers(
@@ -105,14 +107,13 @@ public class SecurityConfig {
                     "/api/auth/register",
                     "/api/auth/login",
                     "/api/auth/confirm",
-                    "/api/auth/resend-verification"
+                    "/api/auth/resend-verification",
+                    "/api/events"
                 ).permitAll()
 
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/api/auth/me",
-                    "/api/events",
-                    "/api/events/*"
+                    "/api/auth/me"
                 ).authenticated()
 
                 .requestMatchers(
@@ -134,8 +135,7 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/api/auth/logout",
-                    "/api/events"
+                    "/api/auth/logout"
                 ).authenticated()
 
                 .requestMatchers(
