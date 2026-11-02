@@ -1,27 +1,90 @@
-import { MapPin } from 'lucide-react'
+import { useEffect, useRef } from "react";
+import L from "leaflet";
+import { MapPin, RotateCcw } from "lucide-react";
+import "leaflet/dist/leaflet.css";
+import "./map.css";
 
-/** Map panel placeholder — blank canvas with empty state until a real map ships. */
+const SAN_MARCOS = [29.8833, -97.9414];
+const DEFAULT_ZOOM = 13;
+
 export function MapView() {
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
+
+  useEffect(() => {
+    const map = L.map(containerRef.current, {
+      center: SAN_MARCOS,
+      zoom: DEFAULT_ZOOM,
+      minZoom: 3,
+      maxZoom: 19,
+      zoomControl: false,
+      maxBounds: [
+        [-85.0511, -Infinity],
+        [85.0511, Infinity],
+      ],
+      maxBoundsViscosity: 1,
+    });
+
+    mapRef.current = map;
+
+    L.control.zoom({ position: "topright" }).addTo(map);
+
+    const tiles = L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      },
+    );
+    tiles.addTo(map);
+
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(containerRef.current);
+    return () => {
+      observer.disconnect();
+      tiles.off();
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
   return (
-    <section className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg-deep)]">
-      <div className="pointer-events-none absolute left-[10%] right-1/3 top-[-60px] h-[420px] rounded-full bg-[rgba(132,125,255,0.06)] blur-[40px]" />
-      <div className="pointer-events-none absolute bottom-0 left-1/4 right-[15%] h-[360px] rounded-full bg-[rgba(0,179,221,0.05)] blur-[40px]" />
+    <section
+      aria-label="Explore the map"
+      className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-bg)]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3 sm:px-6">
+        <div>
+          <h1 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
+            <MapPin
+              aria-hidden="true"
+              className="size-4 text-[var(--color-accent-text)]"
+            />
+            Explore San Marcos
+          </h1>
 
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-3 sm:p-6">
-        <div className="absolute inset-3 rounded-[16px] border border-dashed border-[var(--color-border)] bg-[var(--color-wash)] sm:inset-6 sm:rounded-[24px]" />
-
-        <div className="relative z-10 flex max-w-[320px] flex-col items-center px-4 text-center sm:px-6">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-[16px] bg-[var(--color-input)] text-[var(--color-accent-text)] shadow-[0px_0px_0px_1px_var(--color-accent-soft),0px_20px_25px_-5px_rgba(0,0,0,0.1)]">
-            <MapPin className="size-5" strokeWidth={1.75} />
-          </div>
-          <h2 className="mb-1.5 font-serif text-[20px] leading-7 tracking-[-0.5px] text-[var(--color-text)] sm:text-[22px]">
-            Live map
-          </h2>
-          <p className="text-[13px] leading-[21px] text-[var(--color-faint)]">
-            Gatherings with locations will appear here as pins.
+          <p className="mt-1 text-xs text-[var(--color-muted)]">
+            Drag to explore. Scroll, pinch, or use + / − to zoom.
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => mapRef.current?.setView(SAN_MARCOS, DEFAULT_ZOOM)}
+          className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+        >
+          <RotateCcw aria-hidden="true" className="size-3.5" />
+          Reset view
+        </button>
       </div>
+
+      <div
+        ref={containerRef}
+        role="region"
+        aria-label="Interactive map. Use arrow keys to pan and plus or minus to zoom."
+        className="sociable-map relative z-0 min-h-0 w-full flex-1"
+      />
     </section>
-  )
+  );
 }

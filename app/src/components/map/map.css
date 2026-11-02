@@ -1,0 +1,23 @@
+.sociable-map {
+    background: #e7e9e3;
+    font-family: inherit;
+    color-scheme: light;
+}
+
+.sociable-map .leaflet-control-zoom a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    color: #222;
+}
+
+.sociable-map .leaflet-control a:focus-visible,
+.sociable-map:focus-visible {
+    outline: 3px solid #847dff;
+    outline-offset: -3px;
+}
+
+.sociable-map .leaflet-control-attribution {
+    max-width: calc(100vw - 32px);
+    font-size: 10px;
+}
