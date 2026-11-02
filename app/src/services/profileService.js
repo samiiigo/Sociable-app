@@ -1,3 +1,5 @@
+import { getCurrentUser } from './authService.js'
+import { notifySessionEnded } from '../lib/authSession.js'
 import { normalizeProfile } from '../lib/profile.js'
 
 const apiBase = (import.meta.env?.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -15,13 +17,29 @@ function profileUrl(id) {
 }
 
 async function requestProfile(id, options) {
-  const url = profileUrl(id)
+  const user = await getCurrentUser()
+  if (!user) {
+    notifySessionEnded()
+    throw new Error('Please sign in to access your profile.')
+  }
+  const url = profileUrl(user.userId) + (options?.avatar ? '/avatar' : '')
+  let headers = options?.headers
+  if (options?.method) {
+    const csrfResponse = await fetch(`${apiBase}/api/auth/csrf`, { credentials: 'include' })
+    const csrf = await csrfResponse.json().catch(() => null)
+    if (!csrfResponse.ok || !csrf?.headerName || !csrf?.token) {
+      throw new Error('Could not prepare your request. Please try again.')
+    }
+    headers = { ...headers, [csrf.headerName]: csrf.token }
+  }
   let response
 
   try {
     response = await fetch(url, {
       ...options,
+      headers,
       credentials: 'include',
+      cache: 'no-store',
     })
   } catch {
     throw new Error(
@@ -30,6 +48,7 @@ async function requestProfile(id, options) {
   }
 
   if (!response.ok) {
+    if (response.status === 401) notifySessionEnded()
     const messages = {
       401: 'Please sign in to access your profile.',
       403: 'You do not have permission to access this profile.',
@@ -71,4 +90,15 @@ export async function updateProfile(profile, id = configuredProfileId) {
       interests: profile.interests,
     }),
   })
+}
+export async function uploadProfilePicture(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file?.type)) {
+    throw new Error('Choose a JPG, PNG, or WebP image.')
+  }
+  if (!file.size || file.size > 1024 * 1024) {
+    throw new Error('Choose an image smaller than 1 MB.')
+  }
+  const body = new FormData()
+  body.append('file', file, `${crypto.randomUUID()}.${file.type.split('/')[1]}`)
+  return requestProfile(undefined, { method: 'POST', body, avatar: true })
 }

@@ -49,17 +49,6 @@ function inputClass(hasError, extra = '') {
     .join(' ')
 }
 
-function readFileAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () =>
-      resolve(typeof reader.result === 'string' ? reader.result : null)
-    reader.onerror = () =>
-      reject(reader.error ?? new Error('Failed to read image'))
-    reader.readAsDataURL(file)
-  })
-}
-
 /**
  * Profile edit form: username, name, bio, interests, and profile picture.
  * Validates with profileFields helpers; calls onSave with normalized values.
@@ -72,7 +61,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
   const [fullName, setFullName] = useState(profile.full_name ?? '')
   const [bio, setBio] = useState(profile.bio ?? '')
   const [interests, setInterests] = useState(() => [...(profile.interests ?? [])])
-  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? null)
+  const [avatarUrl] = useState(profile.avatar_url ?? null)
   const [pendingFile, setPendingFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [errors, setErrors] = useState({})
@@ -110,6 +99,10 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
     const file = event.target.files?.[0] ?? null
     event.target.value = ''
     if (!file) return
+    if (!file.size || file.size > 1024 * 1024) {
+      setAvatarError('Choose an image smaller than 1 MB.')
+      return
+    }
 
     const result = validateAvatarFile(file)
     if (!result.ok) {
@@ -123,7 +116,6 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
 
   function handleRemoveAvatar() {
     setPendingFile(null)
-    setAvatarUrl(null)
     setAvatarError(null)
   }
 
@@ -161,19 +153,14 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
     setSaveError(null)
     setSaving(true)
     try {
-      let nextAvatarUrl = avatarUrl
-      if (pendingFile) {
-        nextAvatarUrl = await readFileAsDataUrl(pendingFile)
-      }
-
       await onSave({
         ...profile,
         username: fieldResult.values.username,
         full_name: fieldResult.values.full_name,
         bio: fieldResult.values.bio,
         interests: fieldResult.values.interests,
-        avatar_url: nextAvatarUrl,
-      })
+        avatar_url: avatarUrl,
+      }, pendingFile)
     } catch (error) {
       setSaveError(error?.message || 'Could not save profile. Please try again.')
     } finally {
@@ -210,13 +197,13 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
             Profile picture
           </p>
           <p className="text-[12px] leading-4 text-[var(--color-faint)]">
-            Photo updates are not available yet.
+            Choose a photo, then save your changes.
           </p>
           <div className="mt-1 flex flex-wrap gap-2">
             <input
               ref={fileInputRef}
               type="file"
-              disabled
+              disabled={saving}
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
               onChange={handleAvatarPick}
@@ -224,22 +211,22 @@ export function ProfileEditForm({ profile, onSave, onCancel }) {
             />
             <button
               type="button"
-              disabled
+              disabled={saving}
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1.5 rounded-[10px] bg-[var(--color-surface)] px-3 py-2 text-[12px] font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-2)]"
             >
               <Camera className="size-3.5" strokeWidth={2} />
               {displayAvatar ? 'Change photo' : 'Upload photo'}
             </button>
-            {displayAvatar ? (
+            {pendingFile ? (
               <button
                 type="button"
-                disabled
+                disabled={saving}
                 onClick={handleRemoveAvatar}
                 className="flex items-center gap-1.5 rounded-[10px] px-3 py-2 text-[12px] font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
               >
                 <Trash2 className="size-3.5" strokeWidth={2} />
-                Remove
+                Undo photo change
               </button>
             ) : null}
           </div>
