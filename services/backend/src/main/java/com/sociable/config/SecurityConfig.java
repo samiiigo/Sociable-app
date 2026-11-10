@@ -68,7 +68,8 @@ public class SecurityConfig {
             CorsConfigurationSource corsConfigurationSource, 
             SecurityContextRepository contextRepository,
             CsrfTokenRepository csrfTokenRepository,
-            AuthService authService) throws Exception {
+            AuthService authService,
+            @Value("${app.websocket.enabled:false}") boolean websocketEnabled) throws Exception {
 
         http
             .cors(cors ->
@@ -92,8 +93,12 @@ public class SecurityConfig {
                     SessionCreationPolicy.IF_REQUIRED
                 )
             )
-            .authorizeHttpRequests(auth -> auth
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+            .authorizeHttpRequests(auth -> {
+                if (websocketEnabled) {
+                    auth.requestMatchers(HttpMethod.GET, "/ws").permitAll();
+                }
+
+                auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                 .requestMatchers(
                     HttpMethod.GET,
@@ -164,8 +169,8 @@ public class SecurityConfig {
                     "/api/profiles/*/avatar"
                 ).authenticated()
 
-                .anyRequest().denyAll()
-            )
+                .anyRequest().denyAll();
+            })
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) ->
                     response.setStatus(401)
