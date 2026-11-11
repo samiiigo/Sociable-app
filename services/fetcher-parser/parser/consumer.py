@@ -27,7 +27,7 @@ from parser.blob_reader import close_blob_client, read_html
 from parser.config import settings
 from parser.event_parser import parse_events
 from parser.messages import FetchResultMessage
-from parser.sink import store_events
+from parser.sink import store_events, geocoder
 
 log = structlog.get_logger()
 
@@ -76,6 +76,7 @@ class Consumer:
         log.info("parser_started", queue=settings.result_queue)
 
     async def stop(self):
+        await geocoder.close()
         await close_blob_client()
         if self.connection:
             await self.connection.close()
