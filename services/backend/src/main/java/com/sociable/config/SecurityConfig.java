@@ -99,8 +99,12 @@ public class SecurityConfig {
                     SessionCreationPolicy.IF_REQUIRED
                 )
             )
-            .authorizeHttpRequests(auth -> auth
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+            .authorizeHttpRequests(auth -> {
+                if (websocketEnabled) {
+                    auth.requestMatchers(HttpMethod.GET, "/ws").permitAll();
+                }
+
+                auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                 .requestMatchers(
                     HttpMethod.GET,
@@ -173,8 +177,8 @@ public class SecurityConfig {
                     "/api/profiles/*/avatar"
                 ).authenticated()
 
-                .anyRequest().denyAll()
-            )
+                .anyRequest().denyAll();
+            })
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) ->
                     response.setStatus(401)

@@ -167,6 +167,8 @@ CREATE UNIQUE INDEX uq_event_groups_creator_active
 
 ### Messaging later (do not create in MVP)
 
+Detailed real-time chat design (WebSockets, polls, notifications, Azure, Redis multi-replica flows): [`docs/chat/README.md`](../chat/README.md).
+
 ```text
 conversations (
   id,
