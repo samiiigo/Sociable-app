@@ -48,3 +48,12 @@ sources:
     render: false        # plain JSON, no browser needed
     interval_minutes: 720
     enabled: true
+
+  - id: the-marc
+    name: The Marc (San Marcos venue)
+    urls:
+      - "https://script.google.com/macros/s/AKfycbw9mrBBlgtHf2JRC4EIhLVWbLLwlQE4FJRjQYY7gYyfYHSe8iTJyyNMUnxvKhWEEqwk/exec"
+    mode: fetch
+    render: false
+    interval_minutes: 720
+    enabled: true
