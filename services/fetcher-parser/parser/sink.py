@@ -7,8 +7,16 @@ from parser.backend_client import send_events
 from parser.config import settings
 from parser.event_model import Event
 from parser.messages import FetchResultMessage
+from parser.location_resolver import resolve_locations, ApiGeocoder
 
 log = structlog.get_logger()
+geocoder = ApiGeocoder(
+    settings.geocoding_api_key.get_secret_value() if settings.geocoding_api_key else "",
+    settings.geocoding_cache_database_url.get_secret_value() if settings.geocoding_cache_database_url else "",
+    timeout=settings.geocoding_timeout_seconds,
+    budget=settings.geocoding_batch_budget_seconds,
+    min_interval=settings.geocoding_min_interval_seconds,
+)
 
 
 async def store_events(events: list[Event], result: FetchResultMessage) -> None:
@@ -20,6 +28,8 @@ async def store_events(events: list[Event], result: FetchResultMessage) -> None:
         count=len(events),
         titles=[e.event_title for e in events[:5]],
     )
+    resolve_locations(events)
+    await geocoder.enrich(events)
     await send_events(
         events,
         settings.backend_url,

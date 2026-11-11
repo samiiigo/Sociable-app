@@ -30,6 +30,8 @@ def event_payload(event: Event, source_url: str | None = None) -> dict:
         "description": event.description,
         "venue": event.venue,
         "city": event.city,
+        "latitude": event.latitude,
+        "longitude": event.longitude,
         "category": event.category,
         "tags": event.tags,
         "host": event.host,
