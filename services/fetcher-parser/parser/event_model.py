@@ -6,6 +6,8 @@ class Event:
     description: str | None = None
     venue: str | None = None
     city: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
     category: str | None = None
     tags: list[str] = field(default_factory=list)
     host: str | None = None
