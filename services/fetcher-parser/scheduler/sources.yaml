@@ -57,3 +57,15 @@ sources:
     render: false
     interval_minutes: 720
     enabled: true
+
+  - id: tantra-san-marcos
+    name: Tantra San Marcos (venue events)
+    urls:
+      - https://www.tantrasanmarcos.com/general-4
+    mode: listing
+    render: false
+    link_selector: 'a[href^="https://www.tantrasanmarcos.com/event-info/"], a[href^="/event-info/"]'
+    max_pages: 1
+    max_links: 30
+    interval_minutes: 720
+    enabled: true
