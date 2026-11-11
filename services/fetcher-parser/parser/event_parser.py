@@ -1,15 +1,17 @@
 from .event_model import Event
 from .elfsight_parser import is_elfsight_source, parse_elfsight_events
 from .themarc_parser import is_themarc_source, parse_themarc_events
+from .tantra_parser import is_tantra_source, parse_tantra_events
 from .json_ld_parser import parse_json_ld_events
 from .html_parser import parse_html_events
 from .event_cleaner import clean_events
 
-# Sources whose data is JSON (a calendar widget, or a venue's own feed) and not HTML.
+# Sources with their own parser: a JSON feed (calendar widget, a venue's own feed) or a site whose pages need special handling.
 # Each entry is (does this URL belong to the source?, how to parse it).
 JSON_FEEDS = (
     (is_elfsight_source, parse_elfsight_events),
     (is_themarc_source, parse_themarc_events),
+    (is_tantra_source, parse_tantra_events),
 )
 
 
