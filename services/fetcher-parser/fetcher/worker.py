@@ -158,6 +158,7 @@ class Worker:
         try:
             allowed = await robots_cache.is_allowed(url, self.http_client)
             if not allowed:
+                log.warning("blocked_by_robots_txt", job_id=job.job_id, source_id=job.source_id, url=url)
                 await self._publish_dead_letter(job, ROBOTS_REASON, reason=ROBOTS_REASON, permanent=True)
                 return
 
