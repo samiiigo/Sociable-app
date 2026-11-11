@@ -1,10 +1,18 @@
 from pydantic_settings import BaseSettings
+from pydantic import Field, SecretStr
 
 
 class Settings(BaseSettings):
     # Backend event API
     backend_url: str = "http://localhost:8080"
     backend_timeout_seconds: float = 15.0
+
+    # Optional geocode.maps.co fallback; local venue lookup needs no API key.
+    geocoding_api_key: SecretStr | None = None
+    geocoding_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
+    geocoding_batch_budget_seconds: float = Field(default=3.0, gt=0, le=15)
+    geocoding_min_interval_seconds: float = Field(default=1.0, ge=1)
+    geocoding_cache_database_url: SecretStr | None = None
 
     # Queue
     rabbitmq_url: str = "amqp://guest:guest@rabbitmq:5672/"
