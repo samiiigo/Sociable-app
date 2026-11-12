@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.messaging.simp.stomp.StompBrokerRelayMessageHandler;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -30,11 +31,11 @@ import static org.awaitility.Awaitility.await;
         classes = WebSocketInfrastructureTest.TestApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "app.websocket.enabled=true")
-class WebSocketInfrastructureTest {
+class WebSocketInfrastructureTest extends RabbitMqIntegrationSupport {
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
-    @Import({MessagingSecurityConfig.class, WebSocketConfig.class})
+    @Import({MessagingSecurityConfig.class, WebSocketConfig.class, BrokerRelayHealthIndicator.class})
     static class TestApplication {
     }
 
@@ -43,6 +44,9 @@ class WebSocketInfrastructureTest {
 
     @Autowired
     private SubProtocolWebSocketHandler serverSockets;
+
+    @Autowired
+    private StompBrokerRelayMessageHandler brokerRelay;
 
     @AfterEach
     void verifiesServerSessionCleanup() {
@@ -120,6 +124,7 @@ class WebSocketInfrastructureTest {
     }
 
     private WebSocketSession connect(StompProbe client) throws Exception {
+        await().atMost(15, SECONDS).until(brokerRelay::isBrokerAvailable);
         var socket = new StandardWebSocketClient()
                 .execute(client, "ws://localhost:" + port + "/ws")
                 .get(5, SECONDS);
