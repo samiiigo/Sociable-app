@@ -23,6 +23,7 @@ services:
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       APP_FRONTEND_ORIGIN: http://localhost:5173
+      MESSAGING_TOKEN_SECRET: ${MESSAGING_TOKEN_SECRET:-}
     # Lets the container reach the host's local Supabase on Linux hosts too
     extra_hosts:
       - "host.docker.internal:host-gateway"
