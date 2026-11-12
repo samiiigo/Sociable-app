@@ -21,6 +21,7 @@ public class MessagingSecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll();
                     if (websocketEnabled) {
                         auth.requestMatchers(HttpMethod.GET, "/ws").permitAll();
                     }
