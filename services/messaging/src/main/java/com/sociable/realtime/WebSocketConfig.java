@@ -1,6 +1,10 @@
 package com.sociable.realtime;
 
 import com.sociable.config.BrokerRelayProperties;
+import com.sociable.config.MessagingTokenConfig;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -18,18 +22,24 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @ConditionalOnProperty(name = "app.websocket.enabled", havingValue = "true")
 @EnableWebSocketMessageBroker
 @EnableConfigurationProperties(BrokerRelayProperties.class)
-@Import(StompConnectionListener.class)
+@Import({StompConnectionListener.class, MessagingTokenConfig.class})
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private static final long HEARTBEAT_INTERVAL_MS = 10_000;
 
     private final BrokerRelayProperties broker;
     private final String frontendOrigin;
+    private final JwtDecoder decoder;
+    private final AuthenticatedSocketRegistry sockets;
 
     public WebSocketConfig(
             BrokerRelayProperties broker,
+            JwtDecoder decoder,
+            AuthenticatedSocketRegistry sockets,
             @Value("${app.frontend-origin:http://localhost:3000}") String frontendOrigin) {
         this.broker = broker;
+        this.decoder = decoder;
+        this.sockets = sockets;
         this.frontendOrigin = frontendOrigin;
     }
 
@@ -60,6 +70,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
-        registration.interceptors(new StompControlFrameInterceptor());
+        registration.interceptors(new StompTokenAuthenticationInterceptor(decoder, sockets),
+                new StompControlFrameInterceptor());
+    }
+
+    @Bean(destroyMethod = "close")
+    public static AuthenticatedSocketRegistry authenticatedSocketRegistry() {
+        return new AuthenticatedSocketRegistry();
+    }
+
+    @Override
+    public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
+        registration.addDecoratorFactory(sockets).setTimeToFirstMessage(15_000);
     }
 }
