@@ -2,6 +2,8 @@ package com.sociable.realtime;
 
 import com.sociable.config.BrokerRelayProperties;
 import com.sociable.config.MessagingTokenConfig;
+import com.sociable.config.ChatAuthorizationConfig;
+import com.sociable.service.CoreChatAccessClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
@@ -22,7 +24,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @ConditionalOnProperty(name = "app.websocket.enabled", havingValue = "true")
 @EnableWebSocketMessageBroker
 @EnableConfigurationProperties(BrokerRelayProperties.class)
-@Import({StompConnectionListener.class, MessagingTokenConfig.class})
+@Import({StompConnectionListener.class, MessagingTokenConfig.class, ChatAuthorizationConfig.class})
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private static final long HEARTBEAT_INTERVAL_MS = 10_000;
@@ -31,15 +33,18 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final String frontendOrigin;
     private final JwtDecoder decoder;
     private final AuthenticatedSocketRegistry sockets;
+    private final CoreChatAccessClient access;
 
     public WebSocketConfig(
             BrokerRelayProperties broker,
             JwtDecoder decoder,
             AuthenticatedSocketRegistry sockets,
+            CoreChatAccessClient access,
             @Value("${app.frontend-origin:http://localhost:3000}") String frontendOrigin) {
         this.broker = broker;
         this.decoder = decoder;
         this.sockets = sockets;
+        this.access = access;
         this.frontendOrigin = frontendOrigin;
     }
 
@@ -71,7 +76,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
         registration.interceptors(new StompTokenAuthenticationInterceptor(decoder, sockets),
-                new StompControlFrameInterceptor());
+                new StompControlFrameInterceptor(access));
     }
 
     @Bean(destroyMethod = "close")
