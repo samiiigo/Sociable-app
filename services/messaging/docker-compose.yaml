@@ -7,6 +7,8 @@ x-messaging: &messaging
   environment: &messaging-environment
     APP_WEBSOCKET_ENABLED: "true"
     MESSAGING_TOKEN_SECRET: ${MESSAGING_TOKEN_SECRET:?Set the same Base64 token secret as core}
+    MESSAGING_SERVICE_KEY: ${MESSAGING_SERVICE_KEY:?Set the same internal service key as core}
+    CORE_INTERNAL_URL: ${CORE_INTERNAL_URL:-http://host.docker.internal:8080}
     APP_FRONTEND_ORIGIN: ${APP_FRONTEND_ORIGIN:-http://localhost:3000}
     RABBITMQ_HOST: rabbitmq
     RABBITMQ_STOMP_PORT: "61613"
@@ -16,6 +18,8 @@ x-messaging: &messaging
   depends_on:
     rabbitmq:
       condition: service_healthy
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
 
 services:
   rabbitmq:

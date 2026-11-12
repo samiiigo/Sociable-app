@@ -57,7 +57,19 @@ Unit tests do not require Docker. Integration tests use disposable real RabbitMQ
 
 ## Current access boundary
 
-The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Client SEND, SUBSCRIBE, and UNSUBSCRIBE remain blocked until conversation authorization is implemented.
+The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Current members may subscribe to exact `/topic/conversations/{conversationId}` destinations and unsubscribe. Client SEND and all other subscriptions remain blocked, including private inboxes and internal broker topics.
+
+## Conversation membership authorization
+
+Messaging calls `GET /internal/conversations/{conversationId}/members/{userId}/chat-access` in core for each subscription, with `X-Service-Key`. The user UUID comes from the verified connection principal, never a client-supplied identity header. Core resolves the conversation's group in the shared database and checks the current `event_rsvps.group_id` membership. Missing conversations, nonmembers, cancelled groups, missing event end times, and access at or after event end + 24 hours are denied. A closed group can retain member chat access until that cutoff.
+
+Core requires the separate `MESSAGING_SERVICE_KEY` credential for internal requests. Browser session cookies and messaging JWTs do not grant access to internal endpoints. The local setup script now generates/reuses both this service key and the token signing secret; rerun it in the terminal before restarting core. Configure the same service key in all messaging replicas. Never expose it to the frontend.
+
+Configure `CORE_INTERNAL_URL` for messaging: Maven defaults to `http://localhost:8080`; Compose defaults to `http://host.docker.internal:8080`. In deployment, use core's reachable internal service address with private networking and HTTPS as appropriate. The existing conversation/group/membership database migrations must be applied to core's datasource; messaging does not need database credentials for this lookup. Missing schema or database failures deny subscriptions.
+
+There is no membership cache. Core requests use 2-second connection/read timeouts; missing credentials, errors, malformed responses, and redirects deny access. Subscriptions only support automatic acknowledgements and ordinary id/destination/ack/receipt headers; client-controlled queue/binding headers are rejected. An authorization denial currently produces a STOMP ERROR and closes the connection.
+
+This is subscription-time authorization only. Leaving/removal or event cutoff after a successful subscription does not immediately revoke it; it lasts until unsubscribe, disconnect, or token expiry (at most five minutes). Immediate revocation and checks for future send/history APIs remain follow-up work.
 
 ## Authentication
 
@@ -88,6 +100,16 @@ messagingSocket.onclose = ({ code }) => console.log('Messaging closed:', code);
 
 Expect STOMP CONNECTED. Missing/invalid tokens receive ERROR and disconnect. A raw HTTP 101 upgrade alone does not prove authentication. Request a fresh token before reconnecting; retain it in memory, never localStorage or URL parameters. Application logout must disconnect its client and clear the token. This simple version has no server-side immediate revocation: an issued token can be used until its five-minute expiry even after core logout. Existing sockets also close at expiry and must reconnect with a fresh token. Login-session and membership revocation remain separate follow-up work.
 
+After CONNECTED, subscribe using an existing conversation UUID whose group you belong to:
+
+```javascript
+messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversations/CONVERSATION_UUID\nack:auto\n\n\0');
+// When closing that conversation:
+messagingSocket.send('UNSUBSCRIBE\nid:conversation-1\n\n\0');
+```
+
+Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. Message publication APIs and automatic conversation creation are not implemented by this change.
+
 The relay configures `/topic`, `/queue`, and `/exchange`, plus `/user` resolution and internal user-registry/unresolved-user broadcasts. Never permit browser subscriptions to the `sociable.internal.*` topics. For future private inboxes, RabbitMQ's `/user/exchange/amq.direct/conversation-updates` form creates auto-delete subscription queues; define authorization and delivery semantics before enabling it.
 
 ## Deploy and scale
@@ -96,7 +118,7 @@ Build using `services/messaging` as the Docker context. Deploy the same image to
 
 Use private broker networking, credentials from a secret store, TLS where required, and a dedicated messaging virtual host. The local single RabbitMQ node is a development topology, not a highly available broker deployment. Production broker high availability and connection limits must be provisioned separately. Budget for one broker TCP connection per WebSocket plus each replica's system connection.
 
-Still required before production chat: membership checks and immediate session/membership revocation, PostgreSQL message/history APIs, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
+Still required before production chat: immediate session/membership revocation, PostgreSQL message/history APIs with access checks, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
 
 ## References
 
