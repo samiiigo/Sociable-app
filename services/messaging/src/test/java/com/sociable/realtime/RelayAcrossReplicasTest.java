@@ -3,6 +3,7 @@ package com.sociable.realtime;
 import com.sociable.config.BrokerRelayProperties;
 import com.sociable.config.MessagingSecurityConfig;
 import com.sociable.config.MessagingTokenConfig;
+import com.sociable.service.CoreChatAccessClient;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
@@ -109,7 +110,7 @@ class RelayAcrossReplicasTest extends RabbitMqIntegrationSupport {
         private final AuthenticatedSocketRegistry sockets;
         TestReplica(BrokerRelayProperties broker, JwtDecoder decoder, AuthenticatedSocketRegistry sockets,
                     @Value("${app.frontend-origin}") String origin) {
-            super(broker, decoder, sockets, origin);
+            super(broker, decoder, sockets, new CoreChatAccessClient("http://localhost:8080", ""), origin);
             this.decoder = decoder;
             this.sockets = sockets;
         }
@@ -125,7 +126,7 @@ class RelayAcrossReplicasTest extends RabbitMqIntegrationSupport {
                             || "/user/exchange/amq.direct/relay-test".equals(headers.getDestination()))) {
                         return message;
                     }
-                    return new StompControlFrameInterceptor().preSend(message, channel);
+                    return new StompControlFrameInterceptor(new CoreChatAccessClient("http://localhost:8080", "")).preSend(message, channel);
                 }
             });
         }
