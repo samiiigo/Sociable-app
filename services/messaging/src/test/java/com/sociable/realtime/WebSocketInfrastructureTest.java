@@ -1,7 +1,6 @@
 package com.sociable.realtime;
 
-import com.sociable.config.SecurityConfig;
-import com.sociable.service.AuthService;
+import com.sociable.config.MessagingSecurityConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -36,12 +34,9 @@ class WebSocketInfrastructureTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
-    @Import({SecurityConfig.class, WebSocketConfig.class})
+    @Import({MessagingSecurityConfig.class, WebSocketConfig.class})
     static class TestApplication {
     }
-
-    @MockBean
-    private AuthService authService;
 
     @LocalServerPort
     private int port;

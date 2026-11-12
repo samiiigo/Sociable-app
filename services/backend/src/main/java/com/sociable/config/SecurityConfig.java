@@ -68,8 +68,7 @@ public class SecurityConfig {
             CorsConfigurationSource corsConfigurationSource, 
             SecurityContextRepository contextRepository,
             CsrfTokenRepository csrfTokenRepository,
-            AuthService authService,
-            @Value("${app.websocket.enabled:false}") boolean websocketEnabled) throws Exception {
+            AuthService authService) throws Exception {
 
         http
             .cors(cors ->
@@ -94,10 +93,6 @@ public class SecurityConfig {
                 )
             )
             .authorizeHttpRequests(auth -> {
-                if (websocketEnabled) {
-                    auth.requestMatchers(HttpMethod.GET, "/ws").permitAll();
-                }
-
                 auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                 .requestMatchers(
