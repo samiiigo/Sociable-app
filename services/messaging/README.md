@@ -8,6 +8,7 @@ Start Docker Desktop, then run from this directory:
 
 ```powershell
 Copy-Item .env.example .env  # First setup only; preserve an existing .env.
+. ./scripts/Use-LocalMessagingAuth.ps1
 docker compose up --build -d
 docker compose ps
 ```
@@ -38,6 +39,7 @@ $env:APP_WEBSOCKET_ENABLED = "true"
 $env:RABBITMQ_USERNAME = "sociable"
 $env:RABBITMQ_PASSWORD = "local-development-only" # Match your local .env.
 $env:RABBITMQ_VHOST = "/messaging"
+. ./scripts/Use-LocalMessagingAuth.ps1
 mvn spring-boot:run
 ```
 
@@ -55,7 +57,36 @@ Unit tests do not require Docker. Integration tests use disposable real RabbitMQ
 
 ## Current access boundary
 
-The endpoint is disabled by default outside Compose. When explicitly enabled it accepts anonymous connection control frames only. Client SEND, SUBSCRIBE, and UNSUBSCRIBE remain blocked until authentication and conversation authorization are implemented. This infrastructure does not yet provide a working chat feature.
+The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Client SEND, SUBSCRIBE, and UNSUBSCRIBE remain blocked until conversation authorization is implemented.
+
+## Authentication
+
+Core issues HS256 JWTs through `POST /api/auth/messaging-token`, using its existing authenticated HTTP session and CSRF protection. Responses contain `{ token, expiresAt }` and use `Cache-Control: no-store`. The user ID comes from the server session. Messaging validates the signature, issuer, audience, user UUID, and five-minute lifetime, and binds that identity to the STOMP principal. Bearer credentials are removed before forwarding CONNECT to RabbitMQ.
+
+Set the same `MESSAGING_TOKEN_SECRET` in core and every messaging replica. It must be Base64 encoding of at least 32 cryptographically random bytes. The local script above creates or reuses a secret in the ignored messaging `.env`, loads it into the current terminal, and never prints it. Core does not automatically load that file; in the terminal where you start core, run from the repository root:
+
+```powershell
+. ./services/messaging/scripts/Use-LocalMessagingAuth.ps1
+cd services/backend
+mvn spring-boot:run
+```
+
+Core continues to start without the secret, but its messaging-token endpoint returns 503. Messaging refuses to enable WebSockets without a valid secret. Production should supply it from the deployment secret store, never a frontend environment variable. All services holding this symmetric key are trusted to mint tokens. Rotate the key on all services together; existing tokens will fail verification on new connections.
+
+For a manual test, log in on `http://localhost:3000`, then run in the browser console:
+
+```javascript
+const { getMessagingToken } = await import('/src/services/authService.js');
+const { token } = await getMessagingToken();
+window.messagingSocket = new WebSocket('ws://localhost:8081/ws', 'v12.stomp');
+messagingSocket.onopen = () => messagingSocket.send(
+  `CONNECT\naccept-version:1.2\nheart-beat:0,0\nAuthorization:Bearer ${token}\n\n\0`
+);
+messagingSocket.onmessage = ({ data }) => console.log(data);
+messagingSocket.onclose = ({ code }) => console.log('Messaging closed:', code);
+```
+
+Expect STOMP CONNECTED. Missing/invalid tokens receive ERROR and disconnect. A raw HTTP 101 upgrade alone does not prove authentication. Request a fresh token before reconnecting; retain it in memory, never localStorage or URL parameters. Application logout must disconnect its client and clear the token. This simple version has no server-side immediate revocation: an issued token can be used until its five-minute expiry even after core logout. Existing sockets also close at expiry and must reconnect with a fresh token. Login-session and membership revocation remain separate follow-up work.
 
 The relay configures `/topic`, `/queue`, and `/exchange`, plus `/user` resolution and internal user-registry/unresolved-user broadcasts. Never permit browser subscriptions to the `sociable.internal.*` topics. For future private inboxes, RabbitMQ's `/user/exchange/amq.direct/conversation-updates` form creates auto-delete subscription queues; define authorization and delivery semantics before enabling it.
 
@@ -65,7 +96,7 @@ Build using `services/messaging` as the Docker context. Deploy the same image to
 
 Use private broker networking, credentials from a secret store, TLS where required, and a dedicated messaging virtual host. The local single RabbitMQ node is a development topology, not a highly available broker deployment. Production broker high availability and connection limits must be provisioned separately. Budget for one broker TCP connection per WebSocket plus each replica's system connection.
 
-Still required before production chat: token authentication, membership checks and revocation, PostgreSQL message/history APIs, transactional publication/retry semantics, client reconnect/catch-up, frontend integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
+Still required before production chat: membership checks and immediate session/membership revocation, PostgreSQL message/history APIs, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
 
 ## References
 

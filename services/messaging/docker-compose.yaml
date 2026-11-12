@@ -6,6 +6,7 @@ x-messaging: &messaging
   restart: unless-stopped
   environment: &messaging-environment
     APP_WEBSOCKET_ENABLED: "true"
+    MESSAGING_TOKEN_SECRET: ${MESSAGING_TOKEN_SECRET:?Set the same Base64 token secret as core}
     APP_FRONTEND_ORIGIN: ${APP_FRONTEND_ORIGIN:-http://localhost:3000}
     RABBITMQ_HOST: rabbitmq
     RABBITMQ_STOMP_PORT: "61613"
