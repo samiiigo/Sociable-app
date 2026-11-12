@@ -128,7 +128,8 @@ class WebSocketInfrastructureTest extends RabbitMqIntegrationSupport {
         var socket = new StandardWebSocketClient()
                 .execute(client, "ws://localhost:" + port + "/ws")
                 .get(5, SECONDS);
-        socket.sendMessage(new TextMessage("CONNECT\naccept-version:1.2\nheart-beat:10000,10000\n\n\0"));
+        socket.sendMessage(new TextMessage("CONNECT\naccept-version:1.2\nheart-beat:10000,10000\nAuthorization:Bearer "
+                + TestTokens.token(TestTokens.USER) + "\n\n\0"));
         return socket;
     }
 

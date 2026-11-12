@@ -27,5 +27,6 @@ abstract class RabbitMqIntegrationSupport {
         registry.add("app.broker.username", () -> "integration");
         registry.add("app.broker.password", () -> "integration-only");
         registry.add("app.broker.virtual-host", () -> "/");
+        registry.add("MESSAGING_TOKEN_SECRET", () -> TestTokens.SECRET);
     }
 }

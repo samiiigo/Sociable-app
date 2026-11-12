@@ -2,6 +2,8 @@ package com.sociable.realtime;
 
 import com.sociable.config.BrokerRelayProperties;
 import com.sociable.config.MessagingSecurityConfig;
+import com.sociable.config.MessagingTokenConfig;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -42,20 +44,20 @@ class RelayAcrossReplicasTest extends RabbitMqIntegrationSupport {
                     && second.getBean(StompBrokerRelayMessageHandler.class).isBrokerAvailable());
             var firstProbe = new Probe();
             var secondProbe = new Probe();
-            try (var firstSocket = connect(first, firstProbe, "publisher");
-                 var secondSocket = connect(second, secondProbe, "recipient")) {
+            try (var firstSocket = connect(first, firstProbe, TestTokens.USER);
+                 var secondSocket = connect(second, secondProbe, TestTokens.OTHER_USER)) {
                 subscribe(firstSocket, firstProbe, "/topic/relay-test", "topic");
                 subscribe(secondSocket, secondProbe, "/topic/relay-test", "topic");
                 subscribe(secondSocket, secondProbe, "/user/exchange/amq.direct/relay-test", "private");
 
                 // The recipient only exists on the second replica. Wait for registry propagation.
                 await().atMost(30, SECONDS).until(() ->
-                        first.getBean(SimpUserRegistry.class).getUser("recipient") != null);
+                        first.getBean(SimpUserRegistry.class).getUser(TestTokens.OTHER_USER) != null);
                 var publisher = first.getBean(SimpMessagingTemplate.class);
                 publisher.convertAndSend("/topic/relay-test", "cross-replica-topic");
                 assertThat(firstProbe.frames.poll(10, SECONDS)).contains("cross-replica-topic");
                 assertThat(secondProbe.frames.poll(10, SECONDS)).contains("cross-replica-topic");
-                publisher.convertAndSendToUser("recipient", "/exchange/amq.direct/relay-test", "private-update");
+                publisher.convertAndSendToUser(TestTokens.OTHER_USER, "/exchange/amq.direct/relay-test", "private-update");
                 assertThat(secondProbe.frames.poll(10, SECONDS)).contains("private-update");
                 assertThat(firstProbe.frames.poll(1, SECONDS)).isNull();
             }
@@ -68,13 +70,14 @@ class RelayAcrossReplicasTest extends RabbitMqIntegrationSupport {
                 "--app.broker.host=" + RABBITMQ.getHost(),
                 "--app.broker.port=" + RABBITMQ.getMappedPort(61613),
                 "--app.broker.virtual-host=/", "--app.broker.username=integration",
-                "--app.broker.password=integration-only");
+                "--app.broker.password=integration-only", "--MESSAGING_TOKEN_SECRET=" + TestTokens.SECRET);
     }
 
     private WebSocketSession connect(ServletWebServerApplicationContext context, Probe probe, String user) throws Exception {
         var socket = new StandardWebSocketClient()
                 .execute(probe, "ws://localhost:" + context.getWebServer().getPort() + "/ws").get(10, SECONDS);
-        socket.sendMessage(new TextMessage("CONNECT\naccept-version:1.2\nheart-beat:0,0\nx-test-user:" + user + "\n\n\0"));
+        socket.sendMessage(new TextMessage("CONNECT\naccept-version:1.2\nheart-beat:0,0\nAuthorization:Bearer "
+                + TestTokens.token(user) + "\n\n\0"));
         assertThat(probe.frames.poll(10, SECONDS)).startsWith("CONNECTED\n");
         return socket;
     }
@@ -100,26 +103,23 @@ class RelayAcrossReplicasTest extends RabbitMqIntegrationSupport {
     @EnableAutoConfiguration
     @EnableWebSocketMessageBroker
     @EnableConfigurationProperties(BrokerRelayProperties.class)
-    @Import({MessagingSecurityConfig.class, BrokerRelayHealthIndicator.class})
+    @Import({MessagingSecurityConfig.class, BrokerRelayHealthIndicator.class, MessagingTokenConfig.class})
     static class TestReplica extends WebSocketConfig {
-        TestReplica(BrokerRelayProperties broker, @Value("${app.frontend-origin}") String origin) {
-            super(broker, origin);
+        private final JwtDecoder decoder;
+        private final AuthenticatedSocketRegistry sockets;
+        TestReplica(BrokerRelayProperties broker, JwtDecoder decoder, AuthenticatedSocketRegistry sockets,
+                    @Value("${app.frontend-origin}") String origin) {
+            super(broker, decoder, sockets, origin);
+            this.decoder = decoder;
+            this.sockets = sockets;
         }
 
         @Override
         public void configureClientInboundChannel(ChannelRegistration registration) {
-            registration.interceptors(new ChannelInterceptor() {
+            registration.interceptors(new StompTokenAuthenticationInterceptor(decoder, sockets), new ChannelInterceptor() {
                 @Override
                 public Message<?> preSend(Message<?> message, MessageChannel channel) {
                     var headers = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
-                    if (headers != null && headers.getCommand() == StompCommand.CONNECT) {
-                        String user = headers.getFirstNativeHeader("x-test-user");
-                        if (!"publisher".equals(user) && !"recipient".equals(user)) {
-                            throw new MessageDeliveryException("Unknown fixture user");
-                        }
-                        headers.setUser(() -> user);
-                        return message;
-                    }
                     if (headers != null && headers.getCommand() == StompCommand.SUBSCRIBE
                             && ("/topic/relay-test".equals(headers.getDestination())
                             || "/user/exchange/amq.direct/relay-test".equals(headers.getDestination()))) {
