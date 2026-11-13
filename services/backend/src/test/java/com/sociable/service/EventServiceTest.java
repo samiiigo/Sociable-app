@@ -1,11 +1,13 @@
 package com.sociable.service;
 
 import com.sociable.dto.CreateEventRequest;
+import com.sociable.dto.EventCluster;
 import com.sociable.model.Event;
 import com.sociable.repository.EventRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataRetrievalFailureException;
@@ -18,6 +20,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,11 +30,17 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class EventServiceTest {
 
+    private static final double CELL_PIXELS = 60.0;
+
     @Mock
     private EventRepository eventRepository;
 
-    @InjectMocks
     private EventService eventService;
+
+    @BeforeEach
+    void setUp() {
+        eventService = new EventService(eventRepository, CELL_PIXELS);
+    }
 
     private Event sampleEvent() {
         return Event.builder()
@@ -88,6 +97,73 @@ class EventServiceTest {
 
         assertThatThrownBy(() -> eventService.getEvents(null, null, pageable))
                 .isInstanceOf(DataRetrievalFailureException.class);
+    }
+
+    @Test
+    void getEventClusters_mapsRepositoryRows() {
+        Pageable pageable = PageRequest.of(0, 100);
+        when(eventRepository.findClusters(
+                eq("Austin"),
+                eq("music"),
+                eq(29.5),
+                eq(-98.5),
+                eq(30.0),
+                eq(-98.0),
+                anyDouble(),
+                eq(pageable)))
+                .thenReturn(Collections.singletonList(new Object[]{29.72, -98.32, 18L}));
+
+        List<EventCluster> result = eventService.getEventClusters(
+                "Austin", "music", 29.5, -98.5, 30.0, -98.0, 10, pageable);
+
+        assertThat(result).containsExactly(new EventCluster(29.72, -98.32, 18));
+        verify(eventRepository).findClusters(
+                eq("Austin"),
+                eq("music"),
+                eq(29.5),
+                eq(-98.5),
+                eq(30.0),
+                eq(-98.0),
+                anyDouble(),
+                eq(pageable));
+    }
+
+    @Test
+    void getEventClusters_derivesGridSizeFromZoom() {
+        Pageable pageable = PageRequest.of(0, 100);
+        when(eventRepository.findClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                anyDouble(), any(Pageable.class)))
+                .thenReturn(Collections.emptyList());
+
+        eventService.getEventClusters(null, null, 29.5, -98.5, 30.0, -98.0, 10, pageable);
+
+        // Web Mercator: (world width m) * cellPixels / (256 px * 2^zoom).
+        double expected = 40075016.68557849 * CELL_PIXELS / (256.0 * Math.pow(2, 10));
+        ArgumentCaptor<Double> gridSize = ArgumentCaptor.forClass(Double.class);
+        verify(eventRepository).findClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                gridSize.capture(), any(Pageable.class));
+        assertThat(gridSize.getValue()).isCloseTo(expected, within(1e-6));
+    }
+
+    @Test
+    void getEventClusters_usesSmallerGridAtHigherZoom() {
+        Pageable pageable = PageRequest.of(0, 100);
+        when(eventRepository.findClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                anyDouble(), any(Pageable.class)))
+                .thenReturn(Collections.emptyList());
+
+        eventService.getEventClusters(null, null, 29.5, -98.5, 30.0, -98.0, 8, pageable);
+        eventService.getEventClusters(null, null, 29.5, -98.5, 30.0, -98.0, 14, pageable);
+
+        ArgumentCaptor<Double> gridSize = ArgumentCaptor.forClass(Double.class);
+        verify(eventRepository, times(2)).findClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                gridSize.capture(), any(Pageable.class));
+        assertThat(gridSize.getAllValues().get(0))
+                .isGreaterThan(gridSize.getAllValues().get(1));
     }
 
     @Test

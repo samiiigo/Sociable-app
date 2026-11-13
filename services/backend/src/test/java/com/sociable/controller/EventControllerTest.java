@@ -1,6 +1,7 @@
 package com.sociable.controller;
 
 import com.sociable.config.SecurityConfig;
+import com.sociable.dto.EventCluster;
 import com.sociable.model.Event;
 import com.sociable.service.AuthService;
 import com.sociable.service.EventService;
@@ -294,6 +295,34 @@ class EventControllerTest {
                 any(),
                 any(),
                 argThat(pageable -> pageable.getPageSize() == 100));
+    }
+
+    @Test
+    void getEventClusters_returnsClusters() throws Exception {
+        when(eventService.getEventClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                org.mockito.ArgumentMatchers.anyInt(), any(Pageable.class)))
+                .thenReturn(List.of(new EventCluster(29.72, -98.32, 18)));
+
+        mockMvc.perform(get("/api/events/clusters")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "-98.0")
+                        .param("zoom", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].eventCount").value(18));
+    }
+
+    @Test
+    void getEventClusters_rejectsInvalidZoom() throws Exception {
+        mockMvc.perform(get("/api/events/clusters")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "-98.0")
+                        .param("zoom", "23"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
