@@ -1,6 +1,7 @@
 package com.sociable.controller;
 
 import com.sociable.dto.CreateEventRequest;
+import com.sociable.dto.EventCluster;
 import com.sociable.model.Event;
 import com.sociable.service.EventService;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -65,6 +67,46 @@ public class EventController {
         }
 
         return eventService.getEvents(city, category, pageable);
+    }
+
+    @GetMapping("/clusters")
+    public List<EventCluster> getEventClusters(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String category,
+            @RequestParam double minLatitude,
+            @RequestParam double minLongitude,
+            @RequestParam double maxLatitude,
+            @RequestParam double maxLongitude,
+            @RequestParam int zoom,
+            @PageableDefault(size = 100) Pageable pageable) {
+        validateViewport(minLatitude, minLongitude, maxLatitude, maxLongitude);
+        if (zoom < 0 || zoom > 22) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Zoom must be between 0 and 22");
+        }
+
+        return eventService.getEventClusters(
+                city,
+                category,
+                minLatitude,
+                minLongitude,
+                maxLatitude,
+                maxLongitude,
+                zoom,
+                pageable);
+    }
+
+    private void validateViewport(
+            double minLatitude,
+            double minLongitude,
+            double maxLatitude,
+            double maxLongitude) {
+        if (minLatitude < -90 || minLatitude > 90
+                || maxLatitude < -90 || maxLatitude > 90
+                || minLongitude < -180 || minLongitude > 180
+                || maxLongitude < -180 || maxLongitude > 180
+                || minLatitude > maxLatitude) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid viewport bounds");
+        }
     }
 
     @GetMapping("/{id}")
