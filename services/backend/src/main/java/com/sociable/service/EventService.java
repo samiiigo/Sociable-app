@@ -23,6 +23,24 @@ public class EventService {
         return eventRepository.findByFilters(city, category, pageable);
     }
 
+    public Page<Event> getEvents(
+            String city,
+            String category,
+            double minLatitude,
+            double minLongitude,
+            double maxLatitude,
+            double maxLongitude,
+            Pageable pageable) {
+        return eventRepository.findByViewport(
+                city,
+                category,
+                minLatitude,
+                minLongitude,
+                maxLatitude,
+                maxLongitude,
+                pageable);
+    }
+
     public Optional<Event> getEventById(UUID id) {
         return eventRepository.findById(id);
     }

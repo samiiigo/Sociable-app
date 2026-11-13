@@ -10,6 +10,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -27,7 +28,42 @@ public class EventController {
     public Page<Event> getEvents(
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) Double minLatitude,
+            @RequestParam(required = false) Double minLongitude,
+            @RequestParam(required = false) Double maxLatitude,
+            @RequestParam(required = false) Double maxLongitude,
             @PageableDefault(size = 20) Pageable pageable) {
+        boolean anyViewportParameter = minLatitude != null || minLongitude != null
+                || maxLatitude != null || maxLongitude != null;
+        boolean completeViewport = minLatitude != null && minLongitude != null
+                && maxLatitude != null && maxLongitude != null;
+
+        if (anyViewportParameter && !completeViewport) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "minLatitude, minLongitude, maxLatitude, and maxLongitude are required together");
+        }
+
+        if (completeViewport && (
+                minLatitude < -90 || minLatitude > 90
+                        || maxLatitude < -90 || maxLatitude > 90
+                        || minLongitude < -180 || minLongitude > 180
+                        || maxLongitude < -180 || maxLongitude > 180
+                        || minLatitude > maxLatitude)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid viewport bounds");
+        }
+
+        if (completeViewport) {
+            return eventService.getEvents(
+                    city,
+                    category,
+                    minLatitude,
+                    minLongitude,
+                    maxLatitude,
+                    maxLongitude,
+                    pageable);
+        }
+
         return eventService.getEvents(city, category, pageable);
     }
 

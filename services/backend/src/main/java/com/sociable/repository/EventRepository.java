@@ -25,6 +25,67 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
             @Param("category") String category,
             Pageable pageable);
 
+    @Query(value = """
+            SELECT *
+            FROM events e
+            WHERE (:city IS NULL OR e.city = :city)
+              AND (:category IS NULL OR e.category = :category)
+              AND e.location IS NOT NULL
+              AND (
+                    (
+                        :minLongitude <= :maxLongitude
+                        AND e.location && ST_MakeEnvelope(
+                            :minLongitude, :minLatitude, :maxLongitude, :maxLatitude, 4326
+                        )
+                    )
+                    OR (
+                        :minLongitude > :maxLongitude
+                        AND (
+                            ST_Y(e.location) BETWEEN :minLatitude AND :maxLatitude
+                            AND (
+                                ST_X(e.location) >= :minLongitude
+                                OR ST_X(e.location) <= :maxLongitude
+                            )
+                        )
+                    )
+                  )
+            ORDER BY e.event_date ASC, e.start_time ASC, e.id ASC
+            """,
+            countQuery = """
+            SELECT COUNT(*)
+            FROM events e
+            WHERE (:city IS NULL OR e.city = :city)
+              AND (:category IS NULL OR e.category = :category)
+              AND e.location IS NOT NULL
+              AND (
+                    (
+                        :minLongitude <= :maxLongitude
+                        AND e.location && ST_MakeEnvelope(
+                            :minLongitude, :minLatitude, :maxLongitude, :maxLatitude, 4326
+                        )
+                    )
+                    OR (
+                        :minLongitude > :maxLongitude
+                        AND (
+                            ST_Y(e.location) BETWEEN :minLatitude AND :maxLatitude
+                            AND (
+                                ST_X(e.location) >= :minLongitude
+                                OR ST_X(e.location) <= :maxLongitude
+                            )
+                        )
+                    )
+                  )
+            """,
+            nativeQuery = true)
+    Page<Event> findByViewport(
+            @Param("city") String city,
+            @Param("category") String category,
+            @Param("minLatitude") double minLatitude,
+            @Param("minLongitude") double minLongitude,
+            @Param("maxLatitude") double maxLatitude,
+            @Param("maxLongitude") double maxLongitude,
+            Pageable pageable);
+
     /** Lock before RSVP/group rows because ownership transfer updates another user's RSVP. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")
