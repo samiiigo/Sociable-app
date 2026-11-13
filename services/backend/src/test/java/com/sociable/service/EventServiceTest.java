@@ -65,6 +65,22 @@ class EventServiceTest {
     }
 
     @Test
+    void getEvents_passesViewportToRepository() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<Event> page = new PageImpl<>(List.of(sampleEvent()));
+        when(eventRepository.findByViewport(
+                "Austin", "music", 29.5, -98.5, 30.0, -98.0, pageable))
+                .thenReturn(page);
+
+        Page<Event> result = eventService.getEvents(
+                "Austin", "music", 29.5, -98.5, 30.0, -98.0, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        verify(eventRepository).findByViewport(
+                "Austin", "music", 29.5, -98.5, 30.0, -98.0, pageable);
+    }
+
+    @Test
     void getEvents_propagatesException_whenDatabaseFails() {
         Pageable pageable = PageRequest.of(0, 20);
         when(eventRepository.findByFilters(any(), any(), eq(pageable)))

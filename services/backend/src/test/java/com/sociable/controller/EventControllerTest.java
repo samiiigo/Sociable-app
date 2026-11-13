@@ -34,7 +34,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -254,6 +257,43 @@ class EventControllerTest {
 
         mockMvc.perform(get("/api/events"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void getEvents_filtersToViewport() throws Exception {
+        when(eventService.getEvents(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(sampleEvent())));
+
+        mockMvc.perform(get("/api/events")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "-98.0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1));
+    }
+
+    @Test
+    void getEvents_rejectsPartialViewport() throws Exception {
+        mockMvc.perform(get("/api/events")
+                        .param("minLatitude", "29.5"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getEvents_capsRequestedPageSize() throws Exception {
+        when(eventService.getEvents(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/events")
+                        .param("size", "1000"))
+                .andExpect(status().isOk());
+
+        verify(eventService).getEvents(
+                any(),
+                any(),
+                argThat(pageable -> pageable.getPageSize() == 100));
     }
 
     @Test
