@@ -71,7 +71,10 @@ class RelayAcrossReplicasTest extends RabbitMqIntegrationSupport {
                 "--app.broker.host=" + RABBITMQ.getHost(),
                 "--app.broker.port=" + RABBITMQ.getMappedPort(61613),
                 "--app.broker.virtual-host=/", "--app.broker.username=integration",
-                "--app.broker.password=integration-only", "--MESSAGING_TOKEN_SECRET=" + TestTokens.SECRET);
+                "--app.broker.password=integration-only", "--MESSAGING_TOKEN_SECRET=" + TestTokens.SECRET,
+                "--spring.datasource.url=jdbc:h2:mem:replica-" + java.util.UUID.randomUUID(),
+                "--spring.datasource.driver-class-name=org.h2.Driver",
+                "--spring.datasource.username=sa", "--spring.datasource.password=");
     }
 
     private WebSocketSession connect(ServletWebServerApplicationContext context, Probe probe, String user) throws Exception {

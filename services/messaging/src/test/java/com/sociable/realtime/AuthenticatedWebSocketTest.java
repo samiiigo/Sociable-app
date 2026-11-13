@@ -45,6 +45,10 @@ class AuthenticatedWebSocketTest {
     @Autowired SimpMessagingTemplate publisher;
     @DynamicPropertySource static void secret(DynamicPropertyRegistry registry) {
         registry.add("MESSAGING_TOKEN_SECRET", () -> TestTokens.SECRET);
+        registry.add("spring.datasource.url", () -> "jdbc:h2:mem:authenticated-ws;DB_CLOSE_DELAY=-1");
+        registry.add("spring.datasource.driver-class-name", () -> "org.h2.Driver");
+        registry.add("spring.datasource.username", () -> "sa");
+        registry.add("spring.datasource.password", () -> "");
     }
 
     @Test void validTokenConnectsAsItsUserAndExpires() throws Exception {
