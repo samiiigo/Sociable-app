@@ -61,6 +61,12 @@ The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are
 
 ## Conversation membership authorization
 
+Database setup uses the existing shared Supabase PostgreSQL database and `public` tables. Apply `supabase/migrations/20261110000000_conversations_and_messages.sql` and the following sender-preservation migration after the earlier profile/group/membership migrations. `services/backend/database/006_*` and `007_*` are reference copies, not a second migration path. The creation migration was updated before its first application; databases that already applied it would instead need a new forward migration for these changes.
+
+The current core datasource defaults to the server-only `postgres` role. Messaging does not yet open a database connection. Browser roles (`anon`, `authenticated`, and PUBLIC) have no table privileges on conversations/messages; RLS is also enabled. Before giving persistence code a dedicated database role, provision its credentials, explicit grants, and suitable RLS policies. A Supabase API key is not a JDBC database password.
+
+Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message-length validation, get-or-create conversations, and persistence dependencies remain part of the next messaging task.
+
 Messaging calls `GET /internal/conversations/{conversationId}/members/{userId}/chat-access` in core for each subscription, with `X-Service-Key`. The user UUID comes from the verified connection principal, never a client-supplied identity header. Core resolves the conversation's group in the shared database and checks the current `event_rsvps.group_id` membership. Missing conversations, nonmembers, cancelled groups, missing event end times, and access at or after event end + 24 hours are denied. A closed group can retain member chat access until that cutoff.
 
 Core requires the separate `MESSAGING_SERVICE_KEY` credential for internal requests. Browser session cookies and messaging JWTs do not grant access to internal endpoints. The local setup script now generates/reuses both this service key and the token signing secret; rerun it in the terminal before restarting core. Configure the same service key in all messaging replicas. Never expose it to the frontend.
