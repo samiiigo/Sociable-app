@@ -28,5 +28,9 @@ abstract class RabbitMqIntegrationSupport {
         registry.add("app.broker.password", () -> "integration-only");
         registry.add("app.broker.virtual-host", () -> "/");
         registry.add("MESSAGING_TOKEN_SECRET", () -> TestTokens.SECRET);
+        registry.add("spring.datasource.url", () -> "jdbc:h2:mem:broker-test;DB_CLOSE_DELAY=-1");
+        registry.add("spring.datasource.driver-class-name", () -> "org.h2.Driver");
+        registry.add("spring.datasource.username", () -> "sa");
+        registry.add("spring.datasource.password", () -> "");
     }
 }

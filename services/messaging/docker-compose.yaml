@@ -20,6 +20,13 @@ x-messaging: &messaging
       condition: service_healthy
   extra_hosts:
     - "host.docker.internal:host-gateway"
+  volumes:
+    - type: bind
+      source: ./config/application-local.properties
+      target: /app/config/application-local.properties
+      read_only: true
+      bind:
+        create_host_path: false
 
 services:
   rabbitmq:
