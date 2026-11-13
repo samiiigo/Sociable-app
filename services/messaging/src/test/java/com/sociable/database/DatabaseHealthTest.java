@@ -18,6 +18,7 @@ import static org.mockito.Mockito.*;
 
 @SpringBootTest(classes = DatabaseHealthTest.TestApp.class, properties = {
         "app.websocket.enabled=false", "spring.datasource.url=jdbc:h2:mem:db-health;DB_CLOSE_DELAY=-1",
+        "MESSAGING_TOKEN_SECRET=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa", "spring.datasource.password=" })
 @AutoConfigureMockMvc
 class DatabaseHealthTest {

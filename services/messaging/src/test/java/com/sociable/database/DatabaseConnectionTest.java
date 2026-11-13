@@ -23,7 +23,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @Testcontainers(disabledWithoutDocker = true)
-@SpringBootTest(classes = DatabaseConnectionTest.TestApp.class, properties = "app.websocket.enabled=false")
+@SpringBootTest(classes = DatabaseConnectionTest.TestApp.class, properties = {
+        "app.websocket.enabled=false", "MESSAGING_TOKEN_SECRET=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="})
 @AutoConfigureMockMvc
 class DatabaseConnectionTest {
     @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");

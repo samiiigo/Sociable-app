@@ -1,7 +1,6 @@
 package com.sociable.config;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.core.*;
@@ -15,7 +14,6 @@ import java.util.Base64;
 import java.util.UUID;
 
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty(name = "app.websocket.enabled", havingValue = "true")
 public class MessagingTokenConfig {
     @Bean
     public JwtDecoder messagingJwtDecoder(@Value("${MESSAGING_TOKEN_SECRET:}") String secret) {

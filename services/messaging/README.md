@@ -111,7 +111,15 @@ cd services/backend
 mvn spring-boot:run
 ```
 
-Core continues to start without the secret, but its messaging-token endpoint returns 503. Messaging refuses to enable WebSockets without a valid secret. Production should supply it from the deployment secret store, never a frontend environment variable. All services holding this symmetric key are trusted to mint tokens. Rotate the key on all services together; existing tokens will fail verification on new connections.
+Core continues to start without the secret, but its messaging-token endpoint returns 503. Messaging requires a valid signing secret at startup even when WebSockets are disabled, because REST authentication uses the same decoder. Production should supply it from the deployment secret store, never a frontend environment variable. All services holding this symmetric key are trusted to mint tokens. Rotate the key on all services together; existing tokens will fail verification on new connections.
+
+### REST bearer authentication
+
+Every messaging `/api/**` request requires `Authorization: Bearer <messaging-token>`. The resource-server filter validates the same HS256 signature, issuer, audience, user UUID, and five-minute expiry as STOMP CONNECT, and uses the subject UUID as the authenticated user's name. Invalid or missing tokens return HTTP 401 with a Bearer challenge. Session cookies, query parameters, and form fields cannot authenticate REST requests.
+
+REST is stateless and does not require session CSRF tokens; core's session-protected token-issuance endpoint still does. Cross-origin requests are allowed only from `APP_FRONTEND_ORIGIN`, with Authorization/Content-Type headers. Frontend messaging requests should send the bearer header and omit cookies. Health endpoints remain public, while the WebSocket HTTP upgrade is still authenticated at STOMP CONNECT.
+
+This change adds the security foundation only, not message/history controllers. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
 
 For a manual test, log in on `http://localhost:3000`, then run in the browser console:
 
