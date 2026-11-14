@@ -25,6 +25,7 @@ The following design records the request flow from Scrum 8 for implementation in
 
 - On `/map`, keep the current San Marcos map and **Reset view** control. Add a prominent **Use my location** button in the map toolbar. Do not request location on page load, login, or entry to the route.
 - Put an inline status/explanation panel directly below the toolbar, where it remains visible without covering the map. Keep the rest of the map layout as it is; do not add a side panel or a results list to this page.
+- While the location panel is open, provide a **Hide location panel** toolbar button. When hidden, keep **Show location panel** available in the same place. Hiding only collapses the panel: it preserves the location, marker, consent state, and any pending request. Request results do not reopen the panel or move focus into it while hidden. Showing it again displays the latest state without requesting another fix. **Use my location** opens the explanation again after **Not now** or **Stop using my location**; leaving the map resets panel visibility for the next visit.
 - **Browse all events** can open the existing Events screen as a fallback, without passing coordinates or applying a location filter.
 
 ### Permission timing, copy, and states

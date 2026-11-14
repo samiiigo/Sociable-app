@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import L from "leaflet";
 import { MapPin, RotateCcw } from "lucide-react";
@@ -25,6 +25,7 @@ export function MapView() {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const userMarkerRef = useRef(null);
+  const [isLocationPanelHidden, setIsLocationPanelHidden] = useState(false);
 
   const {
     status,
@@ -45,12 +46,12 @@ export function MapView() {
 
     if (status === "idle") {
       locationButtonRef.current?.focus();
-    } else {
+    } else if (!isLocationPanelHidden) {
       statusPanelRef.current?.focus();
     }
 
     previousStatusRef.current = status;
-  }, [status]);
+  }, [status, isLocationPanelHidden]);
 
   useEffect(() => {
     const map = L.map(containerRef.current, {
@@ -154,12 +155,30 @@ export function MapView() {
           </p>
         </div>
 
-  
-
         <div className="flex flex-wrap gap-2">
           {status === "idle" && (
-            <button type="button" onClick={explain} className={controlClass} ref={locationButtonRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setIsLocationPanelHidden(false);
+                explain();
+              }}
+              className={controlClass}
+              ref={locationButtonRef}
+            >
               Use my location
+            </button>
+          )}
+
+          {status !== "idle" && (
+            <button
+              type="button"
+              onClick={() => setIsLocationPanelHidden((hidden) => !hidden)}
+              aria-expanded={!isLocationPanelHidden}
+              aria-controls="location-status-panel"
+              className={controlClass}
+            >
+              {isLocationPanelHidden ? "Show location panel" : "Hide location panel"}
             </button>
           )}
 
@@ -175,7 +194,13 @@ export function MapView() {
       </div>
 
       {status !== "idle" && (
-        <div ref={statusPanelRef} tabIndex={-1} className="border-b border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text)] sm:px-6">
+        <div
+          id="location-status-panel"
+          hidden={isLocationPanelHidden}
+          ref={statusPanelRef}
+          tabIndex={-1}
+          className="border-b border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text)] sm:px-6"
+        >
           {status === "explaining" && (
             <>
               <p role="status" className="font-semibold">
