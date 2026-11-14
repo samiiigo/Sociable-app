@@ -1,19 +1,17 @@
 package com.sociable.realtime;
 
-import com.sociable.config.SecurityConfig;
-import com.sociable.service.AuthService;
+import com.sociable.config.MessagingSecurityConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.messaging.simp.stomp.StompBrokerRelayMessageHandler;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -32,22 +30,22 @@ import static org.awaitility.Awaitility.await;
         classes = WebSocketInfrastructureTest.TestApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "app.websocket.enabled=true")
-class WebSocketInfrastructureTest {
+class WebSocketInfrastructureTest extends RabbitMqIntegrationSupport {
 
     @Configuration(proxyBeanMethods = false)
-    @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
-    @Import({SecurityConfig.class, WebSocketConfig.class})
+    @EnableAutoConfiguration
+    @Import({MessagingSecurityConfig.class, WebSocketConfig.class, BrokerRelayHealthIndicator.class})
     static class TestApplication {
     }
-
-    @MockBean
-    private AuthService authService;
 
     @LocalServerPort
     private int port;
 
     @Autowired
     private SubProtocolWebSocketHandler serverSockets;
+
+    @Autowired
+    private StompBrokerRelayMessageHandler brokerRelay;
 
     @AfterEach
     void verifiesServerSessionCleanup() {
@@ -125,10 +123,12 @@ class WebSocketInfrastructureTest {
     }
 
     private WebSocketSession connect(StompProbe client) throws Exception {
+        await().atMost(15, SECONDS).until(brokerRelay::isBrokerAvailable);
         var socket = new StandardWebSocketClient()
                 .execute(client, "ws://localhost:" + port + "/ws")
                 .get(5, SECONDS);
-        socket.sendMessage(new TextMessage("CONNECT\naccept-version:1.2\nheart-beat:10000,10000\n\n\0"));
+        socket.sendMessage(new TextMessage("CONNECT\naccept-version:1.2\nheart-beat:10000,10000\nAuthorization:Bearer "
+                + TestTokens.token(TestTokens.USER) + "\n\n\0"));
         return socket;
     }
 

@@ -1,0 +1,64 @@
+name: sociable-messaging
+
+x-messaging: &messaging
+  build: .
+  image: sociable-messaging:local
+  restart: unless-stopped
+  environment: &messaging-environment
+    APP_WEBSOCKET_ENABLED: "true"
+    MESSAGING_TOKEN_SECRET: ${MESSAGING_TOKEN_SECRET:?Set the same Base64 token secret as core}
+    MESSAGING_SERVICE_KEY: ${MESSAGING_SERVICE_KEY:?Set the same internal service key as core}
+    CORE_INTERNAL_URL: ${CORE_INTERNAL_URL:-http://host.docker.internal:8080}
+    APP_FRONTEND_ORIGIN: ${APP_FRONTEND_ORIGIN:-http://localhost:3000}
+    RABBITMQ_HOST: rabbitmq
+    RABBITMQ_STOMP_PORT: "61613"
+    RABBITMQ_VHOST: /messaging
+    RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?Copy .env.example to .env first}
+    RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Copy .env.example to .env first}
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - type: bind
+      source: ./config/application-local.properties
+      target: /app/config/application-local.properties
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  rabbitmq:
+    image: rabbitmq:4.2-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:?Copy .env.example to .env first}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Copy .env.example to .env first}
+      RABBITMQ_DEFAULT_VHOST: /messaging
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    ports:
+      - "127.0.0.1:61613:61613"
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && rabbitmq-diagnostics -q check_port_listener 61613"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  messaging-1:
+    <<: *messaging
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  messaging-2:
+    <<: *messaging
+    ports:
+      - "127.0.0.1:8082:8081"
+
+volumes:
+  rabbitmq-data:

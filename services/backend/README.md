@@ -121,3 +121,6 @@ To combine with another profile, list both: `"-Dspring-boot.run.profiles=dev,scr
 - The stack keeps running after the backend stops. Stop it with `docker compose -f ../fetcher-parser/docker-compose.yaml down` (run from `services/backend`).
 - After changing scraper code, rebuild before starting the backend: `docker compose -f ../fetcher-parser/docker-compose.yaml build`.
 - The scheduler enqueues fetch jobs on its own (every ~30 seconds it re-reads `sources.yaml`). RabbitMQ UI: http://localhost:15672 (guest / guest).
+## Messaging
+
+WebSocket/STOMP infrastructure and messaging SQL scripts now live in [messaging](../messaging/README.md), an independently built service on port 8081. Core no longer exposes /ws. Shared Supabase migration history remains in supabase/migrations/.

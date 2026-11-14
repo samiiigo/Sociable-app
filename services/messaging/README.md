@@ -1,0 +1,164 @@
+# Messaging service
+
+Independent Java 21 / Spring Boot service. Every messaging instance uses the same RabbitMQ STOMP broker; there is no in-memory broker fallback.
+
+## Start two replicas locally
+
+Start Docker Desktop, configure the cloud database in `config/application-local.properties`, then run from this directory:
+
+```powershell
+Copy-Item .env.example .env  # First setup only; preserve an existing .env.
+. ./scripts/Use-LocalMessagingAuth.ps1
+docker compose up --build -d
+docker compose ps
+```
+
+- Replica 1: `ws://localhost:8081/ws`
+- Replica 2: `ws://localhost:8082/ws`
+- RabbitMQ management: `http://localhost:15672` (credentials from `.env`)
+- Readiness: `http://localhost:8081/actuator/health/readiness` and port 8082
+- Liveness: `/actuator/health/liveness`
+
+The Compose stack binds published ports to localhost. Both replicas use RabbitMQ's `/messaging` virtual host. The browser connects to Spring, not directly to RabbitMQ. Broker data persists in a named volume. Changing bootstrap credentials on an existing volume does not change existing RabbitMQ users.
+
+Check readiness on both replicas:
+
+```powershell
+Invoke-RestMethod http://localhost:8081/actuator/health/readiness
+Invoke-RestMethod http://localhost:8082/actuator/health/readiness
+```
+
+Readiness requires both the broker system connection and a working database connection. It goes DOWN on broker or database loss. Liveness is separate so an external dependency outage does not require restarting every messaging process. Stop the stack with `docker compose down` (keeps broker data).
+
+## Run messaging outside Docker
+
+Start only RabbitMQ with `docker compose up -d rabbitmq`. Supply the same credentials used in `.env` to the application process (Maven does not automatically load `.env`):
+
+```powershell
+$env:APP_WEBSOCKET_ENABLED = "true"
+$env:RABBITMQ_USERNAME = "sociable"
+$env:RABBITMQ_PASSWORD = "local-development-only" # Match your local .env.
+$env:RABBITMQ_VHOST = "/messaging"
+. ./scripts/Use-LocalMessagingAuth.ps1
+mvn spring-boot:run
+```
+
+Defaults: port 8081, frontend origin `http://localhost:3000`, broker `localhost:61613`. Override `PORT`, `APP_FRONTEND_ORIGIN`, `RABBITMQ_HOST`, `RABBITMQ_STOMP_PORT`, and `RABBITMQ_VHOST` as needed. Broker credentials are mandatory when WebSockets are enabled. Set `RABBITMQ_TLS=true` for a TLS-enabled STOMP endpoint; use its TLS port and a certificate trusted by the JVM.
+
+## Database connectivity
+
+Messaging connects independently to the same Supabase PostgreSQL database as core, using Spring JDBC, the PostgreSQL driver, and HikariCP. It does not need Supabase Auth/Storage API keys to connect to PostgreSQL. No persistence endpoints, read-tracking, or outbox migrations are added by this setup.
+
+For development, store your cloud connection settings in `services/messaging/config/application-local.properties`. This file is ignored by Git, outside `src/main/resources`, and excluded from the Docker build context. Spring loads it when started from `services/messaging`; Compose mounts the same file read-only into both replicas. Database environment variables are not required. An example file is provided in `config/application-local.example.properties`; the actual local file was populated from core's existing database settings without copying its other secrets.
+
+The local properties file contains `spring.datasource.url`, `spring.datasource.username`, and `spring.datasource.password`. These are PostgreSQL credentials for the same cloud Supabase project as core, not Supabase Auth/Storage API keys. Use a JDBC URL such as `jdbc:postgresql://<host>:<port>/postgres?sslmode=require`. A session pooler can be used if the direct endpoint is unreachable from your network. Where certificate verification is configured, prefer `sslmode=verify-full` with the appropriate trusted root certificate. Do not commit the real properties file or copy it into the image.
+
+For another checkout, copy the example to `config/application-local.properties` and supply that project's credentials. For deployment, mount an external properties file at `/app/config/application-local.properties` or configure a different external import. Environment variables remain an optional deployment alternative when no local file is supplied; no localhost database URL is selected by default. The existing `.env` remains for RabbitMQ and authentication settings only.
+
+`MESSAGING_DB_POOL_SIZE` defaults to 5 per replica, with zero minimum idle connections and a five-second connection acquisition timeout. Two messaging replicas can therefore use up to 10 database connections, in addition to core and other clients. Set the pool budget against the actual Supabase project limits before scaling. Server-side prepared statements are disabled (`prepareThreshold=0`) for pooler compatibility.
+
+Check database connectivity independently of RabbitMQ:
+
+```powershell
+Invoke-RestMethod http://localhost:8081/actuator/health/database
+```
+
+Expect `{"status":"UP"}` after successful connection validation. A database outage returns HTTP 503 and also removes readiness; liveness remains independent. Health output does not expose connection details. This check confirms connectivity, not that messaging migrations are applied or table permissions are correct. Apply/verify those separately. Application startup never creates or changes tables (`spring.sql.init.mode=never`); Supabase migrations remain authoritative.
+
+The current shared server-side database role may be reused for development. A dedicated messaging role requires explicit grants and appropriate RLS policies before use. Membership authorization still goes through core, even though messaging now has its own database connection.
+
+## Verify
+
+```powershell
+mvn clean verify
+```
+
+Unit tests and the isolated WebSocket/database-health tests do not require Docker. Broker integration tests use disposable RabbitMQ containers; `DatabaseConnectionTest` uses disposable PostgreSQL 17. These container tests are explicitly skipped when Docker is unavailable. Check the Maven test summary for skips before treating a run as an integration pass.
+
+`WebSocketInfrastructureTest` checks connection/heartbeat/disconnect behavior and rejection of application frames through the relay. `RelayAcrossReplicasTest` starts two independent embedded servers against one broker and verifies topic fan-out and private user delivery. Fixture identities and subscriptions exist only in test sources; no test publisher or identity override is exposed by the production app.
+
+## Current access boundary
+
+The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Current members may subscribe to exact `/topic/conversations/{conversationId}` destinations and unsubscribe. Client SEND and all other subscriptions remain blocked, including private inboxes and internal broker topics.
+
+## Conversation membership authorization
+
+Database setup uses the existing shared Supabase PostgreSQL database and `public` tables. Apply `supabase/migrations/20261110000000_conversations_and_messages.sql` and the following sender-preservation migration after the earlier profile/group/membership migrations. `services/backend/database/006_*` and `007_*` are reference copies, not a second migration path. The creation migration was updated before its first application; databases that already applied it would instead need a new forward migration for these changes.
+
+The current core datasource defaults to the server-only `postgres` role. Messaging uses its own datasource against the same database. Browser roles (`anon`, `authenticated`, and PUBLIC) have no table privileges on conversations/messages; RLS is also enabled. Before giving persistence code a dedicated database role, provision its credentials, explicit grants, and suitable RLS policies. A Supabase API key is not a JDBC database password.
+
+Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message-length validation and get-or-create conversations remain part of the next messaging task.
+
+Messaging calls `GET /internal/conversations/{conversationId}/members/{userId}/chat-access` in core for each subscription, with `X-Service-Key`. The user UUID comes from the verified connection principal, never a client-supplied identity header. Core resolves the conversation's group in the shared database and checks the current `event_rsvps.group_id` membership. Missing conversations, nonmembers, cancelled groups, missing event end times, and access at or after event end + 24 hours are denied. A closed group can retain member chat access until that cutoff.
+
+Core requires the separate `MESSAGING_SERVICE_KEY` credential for internal requests. Browser session cookies and messaging JWTs do not grant access to internal endpoints. The local setup script now generates/reuses both this service key and the token signing secret; rerun it in the terminal before restarting core. Configure the same service key in all messaging replicas. Never expose it to the frontend.
+
+Configure `CORE_INTERNAL_URL` for messaging: Maven defaults to `http://localhost:8080`; Compose defaults to `http://host.docker.internal:8080`. In deployment, use core's reachable internal service address with private networking and HTTPS as appropriate. The existing conversation/group/membership database migrations must be applied to core's datasource; messaging does not need database credentials for this lookup. Missing schema or database failures deny subscriptions.
+
+There is no membership cache. Core requests use 2-second connection/read timeouts; missing credentials, errors, malformed responses, and redirects deny access. Subscriptions only support automatic acknowledgements and ordinary id/destination/ack/receipt headers; client-controlled queue/binding headers are rejected. An authorization denial currently produces a STOMP ERROR and closes the connection.
+
+This is subscription-time authorization only. Leaving/removal or event cutoff after a successful subscription does not immediately revoke it; it lasts until unsubscribe, disconnect, or token expiry (at most five minutes). Immediate revocation and checks for future send/history APIs remain follow-up work.
+
+## Authentication
+
+Core issues HS256 JWTs through `POST /api/auth/messaging-token`, using its existing authenticated HTTP session and CSRF protection. Responses contain `{ token, expiresAt }` and use `Cache-Control: no-store`. The user ID comes from the server session. Messaging validates the signature, issuer, audience, user UUID, and five-minute lifetime, and binds that identity to the STOMP principal. Bearer credentials are removed before forwarding CONNECT to RabbitMQ.
+
+Set the same `MESSAGING_TOKEN_SECRET` in core and every messaging replica. It must be Base64 encoding of at least 32 cryptographically random bytes. The local script above creates or reuses a secret in the ignored messaging `.env`, loads it into the current terminal, and never prints it. Core does not automatically load that file; in the terminal where you start core, run from the repository root:
+
+```powershell
+. ./services/messaging/scripts/Use-LocalMessagingAuth.ps1
+cd services/backend
+mvn spring-boot:run
+```
+
+Core continues to start without the secret, but its messaging-token endpoint returns 503. Messaging requires a valid signing secret at startup even when WebSockets are disabled, because REST authentication uses the same decoder. Production should supply it from the deployment secret store, never a frontend environment variable. All services holding this symmetric key are trusted to mint tokens. Rotate the key on all services together; existing tokens will fail verification on new connections.
+
+### REST bearer authentication
+
+Every messaging `/api/**` request requires `Authorization: Bearer <messaging-token>`. The resource-server filter validates the same HS256 signature, issuer, audience, user UUID, and five-minute expiry as STOMP CONNECT, and uses the subject UUID as the authenticated user's name. Invalid or missing tokens return HTTP 401 with a Bearer challenge. Session cookies, query parameters, and form fields cannot authenticate REST requests.
+
+REST is stateless and does not require session CSRF tokens; core's session-protected token-issuance endpoint still does. Cross-origin requests are allowed only from `APP_FRONTEND_ORIGIN`, with Authorization/Content-Type headers. Frontend messaging requests should send the bearer header and omit cookies. Health endpoints remain public, while the WebSocket HTTP upgrade is still authenticated at STOMP CONNECT.
+
+This change adds the security foundation only, not message/history controllers. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
+
+For a manual test, log in on `http://localhost:3000`, then run in the browser console:
+
+```javascript
+const { getMessagingToken } = await import('/src/services/authService.js');
+const { token } = await getMessagingToken();
+window.messagingSocket = new WebSocket('ws://localhost:8081/ws', 'v12.stomp');
+messagingSocket.onopen = () => messagingSocket.send(
+  `CONNECT\naccept-version:1.2\nheart-beat:0,0\nAuthorization:Bearer ${token}\n\n\0`
+);
+messagingSocket.onmessage = ({ data }) => console.log(data);
+messagingSocket.onclose = ({ code }) => console.log('Messaging closed:', code);
+```
+
+Expect STOMP CONNECTED. Missing/invalid tokens receive ERROR and disconnect. A raw HTTP 101 upgrade alone does not prove authentication. Request a fresh token before reconnecting; retain it in memory, never localStorage or URL parameters. Application logout must disconnect its client and clear the token. This simple version has no server-side immediate revocation: an issued token can be used until its five-minute expiry even after core logout. Existing sockets also close at expiry and must reconnect with a fresh token. Login-session and membership revocation remain separate follow-up work.
+
+After CONNECTED, subscribe using an existing conversation UUID whose group you belong to:
+
+```javascript
+messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversations/CONVERSATION_UUID\nack:auto\n\n\0');
+// When closing that conversation:
+messagingSocket.send('UNSUBSCRIBE\nid:conversation-1\n\n\0');
+```
+
+Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. Message publication APIs and automatic conversation creation are not implemented by this change.
+
+The relay configures `/topic`, `/queue`, and `/exchange`, plus `/user` resolution and internal user-registry/unresolved-user broadcasts. Never permit browser subscriptions to the `sociable.internal.*` topics. For future private inboxes, RabbitMQ's `/user/exchange/amq.direct/conversation-updates` form creates auto-delete subscription queues; define authorization and delivery semantics before enabling it.
+
+## Deploy and scale
+
+Build using `services/messaging` as the Docker context. Deploy the same image to each replica with HTTP/WSS ingress and shared broker configuration. Configure readiness and liveness probes using the endpoints above. A single frontend messaging URL should load-balance WebSocket handshakes; existing sockets stay with their original replica. The two local Compose ports are verification endpoints, not a production load balancer.
+
+Use private broker networking, credentials from a secret store, TLS where required, and a dedicated messaging virtual host. The local single RabbitMQ node is a development topology, not a highly available broker deployment. Production broker high availability and connection limits must be provisioned separately. Budget for one broker TCP connection per WebSocket plus each replica's system connection.
+
+Still required before production chat: immediate session/membership revocation, PostgreSQL message/history APIs with access checks, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
+
+## References
+
+- [RabbitMQ STOMP plugin](https://www.rabbitmq.com/docs/stomp)
+- [Supabase PostgreSQL connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
+- [Spring broker relay](https://docs.spring.io/spring-framework/reference/6.2/web/websocket/stomp/handle-broker-relay.html)
+- [Spring multi-server user destinations](https://docs.spring.io/spring-framework/reference/6.2/web/websocket/stomp/user-destination.html)
