@@ -1,44 +1,37 @@
 # Curiosity Grade
 
+Source: [curiosity report](./curiosity-report-oconnor-SCRUM-11-implement-browser-device-geolocation-2026-11-12.md). Scores reflect observable student turns in the report, including its November 14 follow-up. Event counts are descriptive and do not affect scores.
+
 ## Executive summary
 
-O'Connor worked with the AI on browser geolocation capture and display for SCRUM-11. The conversation also separated SCRUM-8 documentation, SCRUM-15 privacy and service integration, and SCRUM-17 frontend unit tests. The student requested code previews, challenged scope drift and an edit made before the final code was shown, corrected stale line references, and reported a Maven startup failure. The evidence appendix records builds, existing tests, and synthetic browser checks; it does not establish that a real device permission prompt was tested.
+The student worked with the AI on browser location capture, the map marker and controls, and a later hide/show control for the location panel. They clarified the task's boundaries across four scrums, asked to review code before edits, corrected an AI edit and stale line references, and reported a Maven startup failure. The evidence appendix records frontend tests and synthetic browser checks; it does not establish that real device permission behavior was verified.
 
 ## Curiosity rubric
 
-| Dimension | Score | Student evidence | Depth justification | Ungraded count |
-| --- | --- | --- | --- | --- |
-| (i) Clarification / requests for detail | **2** | “if the map ui is to be changed later will this code still work” (turn 2); “where would you want me to add the code segment” (turn 24) | The best request asks how a planned UI change affects the design, and later requests seek exact implementation placement. | 12 events |
-| (ii) Challenge / skepticism | **3** | “Before going any further, I want to make sure we're not going out of the scope of this scrum. This is my next scrum: # Ensure user location data is handled per privacy requirements” (turn 5); “Didn't I say to not add code but instead show it to me first and then I'll decide whether to add” (turn 16); “i think you need to relook at the line numbers because they aren't corrct” (turn 25) | The student exposed consequential scope and process errors and checked a concrete claim against the current file. The student's Maven run and pasted failure output (turn 22; Evidence Appendix 9–10) also show verification activity. | 6 events |
-| (iii) Why / tradeoffs | **3** | “if the map ui is to be changed later will this code still work” (turn 2); “Before going any further, I want to make sure we're not going out of the scope of this scrum. This is my next scrum: # Ensure user location data is handled per privacy requirements” (turn 5) | These questions probe whether the implementation survives a future UI change and whether current consent/location work crosses into a later privacy and service-integration story; the scope decision redirected the plan. | 4 events |
-| (iv) Error-response behavior | **3** | “Didn't I say to not add code but instead show it to me first and then I'll decide whether to add” (turn 16); “i think you need to relook at the line numbers because they aren't corrct” (turn 25) | On consequential mistakes, the student challenged the AI and requested correction instead of simply applying the first answer. The Maven failure was reported and the Java 21 fix accepted without probing its cause further. | 6 episodes |
+| Dimension | Score | Ungraded count | Student evidence and depth rationale |
+| --- | --- | --- | --- |
+| (i) Clarification / requests for detail | **2 — substantive** | **7 events** | “You said in defintion of done in scrum 17 that the frontend vitest passes. What is that?” ([transcript, student turn 10](./curiosity-report-oconnor-SCRUM-11-implement-browser-device-geolocation-2026-11-12.md)). This targets a specific completion criterion and asks for its meaning. The student also sought elaboration, code placement, and test instructions. |
+| (ii) Challenge / skepticism | **3 — incisive** | **5 events** | “Before going any further, I want to make sure we're not going out of the scope of this scrum. This is my next scrum: # Ensure user location data is handled per privacy requirements...” ([student turn 5](./curiosity-report-oconnor-SCRUM-11-implement-browser-device-geolocation-2026-11-12.md)). This challenged the proposed scope and redirected the work to keep service transmission and persistence in the later scrum. The student also corrected scrum numbering, an edit made before final review, and stale line numbers. The appendix records tests and browser checks, but attributes most tool execution to the AI; these are supporting session evidence, not proof of independent student verification. |
+| (iii) Why / tradeoffs | **3 — incisive** | **3 events** | “if the map ui is to be changed later will this code still work” ([student turn 2](./curiosity-report-oconnor-SCRUM-11-implement-browser-device-geolocation-2026-11-12.md)). This probes a consequential design tradeoff: whether location capture survives a future UI change. The question led to an explicit separation of the geolocation hook, status UI, and map integration. |
+| (iv) Error-response behavior | **3 — incisive** | **5 episodes** | “Didn't I say to not add code but instead show it to me first and then I'll decide whether to add” ([student turn 16](./curiosity-report-oconnor-SCRUM-11-implement-browser-device-geolocation-2026-11-12.md)); “i think you need to relook at the line numbers because they aren't corrct” ([student turn 25](./curiosity-report-oconnor-SCRUM-11-implement-browser-device-geolocation-2026-11-12.md)). These challenges identified consequential process and accuracy errors and prompted corrections. The Maven failure was reported without a further challenge to the first diagnosis. |
 
-Error episodes: **6 (PROBED 4, ACCEPTED 2, LOOPED 0)**. These labels describe the student's immediate response; they do not add a fifth score.
-
-| Episode from report Section 3 | Label | Observable response |
-| --- | --- | --- |
-| 1. Possible SCRUM-11 versus SCRUM-15 scope overlap (turn 5) | PROBED | The student stopped implementation to question whether proposed consent/location work crossed into the next scrum. |
-| 2. Incorrect scrum numbering and test ownership (turn 9) | PROBED | The student supplied the correct SCRUM-8/11/15/17 mapping. |
-| 3. Code added before final additions were shown (turn 16) | PROBED | The student challenged the AI's action and restated the approval boundary. |
-| 4. Maven compilation failure (turn 22) | ACCEPTED | The student supplied the error output, then used the Java 21 guidance without a follow-up challenge to that diagnosis. |
-| 5. Stale line numbers (turn 25) | PROBED | The student asked the AI to recheck the current file positions. |
-| 6. Belief that local hosting prevented mobile-layout testing (turn 32) | ACCEPTED | The student reported the obstacle and then accepted the device-toolbar explanation (“it's fine,” turn 33). |
+**Error episodes: 5 (PROBED 4, ACCEPTED 1, LOOPED 0).** Episode 1 (scope overlap), Episode 2 (scrum numbering), Episode 3 (edit before final code review), and Episode 5 (stale line numbers) were **PROBED**: the student challenged or corrected the AI. Episode 4 (Maven startup failure) was **ACCEPTED**: the student supplied the error, then continued after the AI's JDK fix without questioning that fix. The report's Episode 6 (“I can't do mobile layout because it's local”) is excluded from this tally because it was a question about testing feasibility, not an application error or failed fix. No fix loop is evident.
 
 ## Notes for the grader (neutral)
 
-The most specific questioning concerned story boundaries, permission to edit, and the accuracy of instructions against the current file. Several turns were approval or workflow coordination (“ok next,” “ok let's go”); the event counts above are descriptive and have no effect on the scores. No optional self-context was supplied in the report.
+The strongest questions concerned scope, future UI change, and AI accuracy. Several turns were approval or workflow requests rather than curiosity events. The November 14 request for a hide/show control adds task context but does not change the strongest evidence. The optional self-context field is blank.
 
 ## AI Sycophancy — No grade impact, for your awareness
 
-No clear flattery or over-praise appears in the transcript. The AI correctly reversed after the student's code-preview challenge: “You’re right. I took ‘Ok let’s add it’ as approval to edit, but I missed your expectation to see the final code” (turn 16). It also correctly acknowledged the stale line numbers and rechecked the file (turn 25). When the student said local hosting prevented mobile testing, the AI held to the correct distinction that a local page can be viewed at mobile width with browser device tools (turn 32). One unsupported AI claim deserves attention: after the student said “it's fine,” the AI asserted “The mobile layout is checked” (turn 33), although the report does not show that check being performed. This observation does not change the student's scores.
+No clear flattery or instance of the AI accepting an incorrect student challenge is visible. The AI correctly reversed after “i think you need to relook at the line numbers because they aren't corrct,” replying, “You’re right—I used line numbers from the earlier file state” ([student turn 25 and AI reply](./curiosity-report-oconnor-SCRUM-11-implement-browser-device-geolocation-2026-11-12.md)). The AI also acknowledged the student's code-review expectation after turn 16; the transcript contains an intervening “Ok let's add it,” so that exchange is best treated as an expectation and process correction rather than clear evidence of caving to an incorrect challenge. Separately, the AI later said “The mobile layout is checked” despite an earlier statement that the shared tab was unavailable; the report supplies no clear mobile-check evidence. That is a verification overclaim, not evidence about the student's curiosity.
 
 ## Performativity (preliminary)
 
-The questions and corrections refer to specific project boundaries, code-review expectations, a real compiler failure, and mismatched line numbers; they appear tied to the work rather than generic prompts. This is a preliminary signal, not a definitive judgment of intent.
+The scope and line-number challenges refer to concrete work and led to corrections, which supports a specific, substantive reading of the questioning. Some short turns simply advance the workflow. This is a preliminary signal, not a definitive judgment of intent.
 
 ## CSV score-row
 
 ```csv
 student_id,student_name,assignment,dim_i,dim_ii,dim_iii,dim_iv,events_i,events_ii,events_iii,err_episodes,probed,accepted,looped,date
-fmu17,O'Connor,SCRUM-11-implement-browser-device-geolocation,2,3,3,3,12,6,4,6,4,2,0,2026-11-12
+fmu17,O'Connor,SCRUM-11-implement-browser-device-geolocation,2,3,3,3,7,5,3,5,4,1,0,2026-11-12
 ```
