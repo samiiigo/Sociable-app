@@ -100,10 +100,6 @@ public class SecurityConfig {
                 )
             )
             .authorizeHttpRequests(auth -> {
-                if (websocketEnabled) {
-                    auth.requestMatchers(HttpMethod.GET, "/ws").permitAll();
-                }
-
                 auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                 .requestMatchers(
@@ -136,6 +132,7 @@ public class SecurityConfig {
                 ).authenticated()
 
                 .requestMatchers(HttpMethod.POST, "/api/events/*/rsvp").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/auth/messaging-token").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/events/*/rsvp").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/events/*/groups").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/events/*/groups").authenticated()

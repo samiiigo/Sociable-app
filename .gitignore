@@ -52,6 +52,7 @@ Thumbs.db
 .claude
 
 services/backend/src/main/resources/application-local.properties
+services/messaging/config/application-local.properties
 
 # Local environment files (Docker / secrets)
 .env

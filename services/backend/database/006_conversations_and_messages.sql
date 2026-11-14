@@ -1,5 +1,7 @@
 -- Messaging schema: conversations + messages for RSVP group chat.
 -- Lives in the shared Supabase Postgres alongside event_groups / profiles.
+-- Core reads conversations for membership checks; messaging owns conversation/message writes.
+-- Apply through Supabase migrations once, not separately from each application's startup.
 
 -- 1. conversations — one per event group (1:1)
 CREATE TABLE IF NOT EXISTS public.conversations (
@@ -29,6 +31,17 @@ CREATE TABLE IF NOT EXISTS public.messages (
 CREATE INDEX IF NOT EXISTS idx_messages_conversation
   ON public.messages (conversation_id, created_at DESC, id DESC);
 
--- RLS: Spring JDBC authorizes; Data API stays locked without policies.
+-- Profile deletion sets sender_id to NULL; index the referencing column for that operation.
+CREATE INDEX IF NOT EXISTS idx_messages_sender
+  ON public.messages (sender_id) WHERE sender_id IS NOT NULL;
+
+-- Browser clients must use messaging APIs, not direct Supabase table access.
+-- Revoke table privileges as well as enabling RLS (RLS does not cover every table operation).
+REVOKE ALL PRIVILEGES ON TABLE public.conversations, public.messages
+  FROM PUBLIC, anon, authenticated;
+
+-- The current core datasource defaults to postgres, which can read these tables as owner.
+-- A future dedicated JDBC role needs explicit table grants AND a suitable RLS policy.
+-- These migrations deliberately do not create login roles or contain database passwords.
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
