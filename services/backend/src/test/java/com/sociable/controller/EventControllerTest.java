@@ -326,6 +326,18 @@ class EventControllerTest {
     }
 
     @Test
+    void getEventClusters_returns400_whenZoomMissing() throws Exception {
+        mockMvc.perform(get("/api/events/clusters")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "-98.0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Missing required parameter 'zoom'"));
+    }
+
+    @Test
     void createEvent_isPublicWithValidCsrf() throws Exception {
         when(eventService.createEvent(any())).thenReturn(sampleEvent());
 
