@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
 import { MapView } from '../components/map/MapView';
-import { EventMapCard, hasMapCoordinates } from '../components/map/EventMapPins';
+import { EventMapCard, hasMapCoordinates, normalizeMapCoordinates } from '../components/map/EventMapPins';
 import { mockEvents } from './fixtures/mapEvents';
 
 function SelectedEventPage() {
@@ -25,11 +25,21 @@ describe('map event locations', () => {
   it('accepts zero coordinates and rejects missing, nonnumeric, and out-of-range positions', () => {
     expect(hasMapCoordinates({ latitude: 0, longitude: 0 })).toBe(true);
     for (const coords of [null, {}, { latitude: null, longitude: 0 },
-      { latitude: '29.88', longitude: -97.94 }, { latitude: 91, longitude: 0 },
+      { latitude: '', longitude: 0 }, { latitude: '   ', longitude: 0 },
+      { latitude: false, longitude: 0 }, { latitude: [], longitude: 0 },
+      { latitude: 'invalid', longitude: 0 }, { latitude: 'Infinity', longitude: 0 },
+      { latitude: '91', longitude: 0 }, { latitude: 91, longitude: 0 },
       { latitude: 0, longitude: -181 }, { latitude: NaN, longitude: Infinity }]) {
       expect(hasMapCoordinates(coords)).toBe(false);
     }
     expect(mockEvents.every(hasMapCoordinates)).toBe(true);
+  });
+
+  it('normalizes numeric strings without mutating event data', () => {
+    const event = { latitude: ' 29.88 ', longitude: '-97.9400' };
+    expect(normalizeMapCoordinates(event)).toEqual([29.88, -97.94]);
+    expect(normalizeMapCoordinates({ latitude: '0', longitude: '0' })).toEqual([0, 0]);
+    expect(event.latitude).toBe(' 29.88 ');
   });
 });
 
@@ -58,6 +68,24 @@ describe('map event card', () => {
 });
 
 describe('interactive event pins', () => {
+  it('groups equivalent numeric strings and numbers without rebuilding pins on unrelated renders', () => {
+    const events = [mockEvents[0], {
+      ...mockEvents[0], id: 'string-coordinates', title: 'String coordinates',
+      latitude: ' 29.8800 ', longitude: '-97.9400',
+    }];
+    const { rerender } = render(<MemoryRouter><MapView events={events} /></MemoryRouter>);
+    const pin = screen.getByRole('button', { name: /Show 2 events at/ });
+    fireEvent.click(pin);
+    fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
+    expect(screen.getByRole('heading', { name: 'String coordinates' })).toBeInTheDocument();
+    rerender(<MemoryRouter><MapView events={events} isPreview /></MemoryRouter>);
+    expect(screen.getByRole('button', { name: /Show 2 events at/ })).toBe(pin);
+    expect(screen.getByRole('heading', { name: 'String coordinates' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View events' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View String coordinates on map' }));
+    expect(screen.getByRole('heading', { name: 'String coordinates' })).toBeInTheDocument();
+  });
+
   it('groups colocated events and cycles forward and backward', () => {
     const first = mockEvents[0];
     const second = { ...first, id: 'second', title: 'Evening market' };

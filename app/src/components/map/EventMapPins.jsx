@@ -4,9 +4,22 @@ import L from 'leaflet';
 import { Calendar, MapPin, Clock } from 'lucide-react';
 import { formatEventDate, formatEventTime, formatShortLocation } from '../../lib/format';
 
+function coordinateNumber(value) {
+  if (typeof value === 'number') return value;
+  if (typeof value !== 'string' || !value.trim()) return NaN;
+  return Number(value.trim());
+}
+
+export function normalizeMapCoordinates(event) {
+  const latitude = coordinateNumber(event?.latitude);
+  const longitude = coordinateNumber(event?.longitude);
+  return Number.isFinite(latitude) && Math.abs(latitude) <= 90
+    && Number.isFinite(longitude) && Math.abs(longitude) <= 180
+    ? [latitude, longitude] : null;
+}
+
 export function hasMapCoordinates(event) {
-  return Number.isFinite(event?.latitude) && Math.abs(event.latitude) <= 90
-    && Number.isFinite(event?.longitude) && Math.abs(event.longitude) <= 180;
+  return normalizeMapCoordinates(event) !== null;
 }
 
 function eventIcon(count) {
@@ -41,7 +54,7 @@ export function useEventMapPins(mapRef, events, onViewDetails) {
     const layer = L.layerGroup().addTo(map);
     const groups = new Map();
     events.filter(hasMapCoordinates).forEach((event) => {
-      const key = `${event.latitude},${event.longitude}`;
+      const key = normalizeMapCoordinates(event).join(',');
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(event);
     });
@@ -49,7 +62,7 @@ export function useEventMapPins(mapRef, events, onViewDetails) {
       const event = items[0];
       const container = document.createElement('div');
       const label = items.length === 1 ? `Show details for ${event.title || 'event'}` : `Show ${items.length} events at ${formatShortLocation(event) || 'this location'}`;
-      const marker = L.marker([event.latitude, event.longitude], {
+      const marker = L.marker(normalizeMapCoordinates(event), {
         icon: eventIcon(items.length), title: label, keyboard: true, riseOnHover: true,
       }).addTo(layer);
       marker.getElement()?.setAttribute('aria-label', label);
@@ -76,13 +89,13 @@ export function useEventMapPins(mapRef, events, onViewDetails) {
     popups.forEach(({ marker }) => {
       if (marker.isPopupOpen()) marker.getPopup().update();
     });
-  }, [popups, selected]);
+  }, [popups, selected, onViewDetails]);
 
   function showEvent(event) {
     const entry = popups.find(({ items }) => items.includes(event));
     if (!entry) return;
     setSelected((previous) => ({ ...previous, [entry.key]: entry.items.indexOf(event) }));
-    mapRef.current?.setView([event.latitude, event.longitude], 16);
+    mapRef.current?.setView(normalizeMapCoordinates(event), 16);
     entry.marker.openPopup();
     entry.marker.getElement()?.focus({ preventScroll: true });
   }

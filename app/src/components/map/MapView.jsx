@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import L from "leaflet";
 import { MapPin, RotateCcw } from "lucide-react";
@@ -124,9 +124,10 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
     map.setView(position, LOCATION_ZOOM);
   }, [coordinates]);
 
-  const { popups: eventPopups, showEvent } = useEventMapPins(mapRef, isLoading ? EMPTY_EVENTS : events, (event) => {
+  const viewEventDetails = useCallback((event) => {
     navigate(event.id == null ? "/events" : `/events/${encodeURIComponent(event.id)}`);
-  });
+  }, [navigate]);
+  const { popups: eventPopups, showEvent } = useEventMapPins(mapRef, isLoading ? EMPTY_EVENTS : events, viewEventDetails);
   const mapEvents = isLoading ? EMPTY_EVENTS : events.filter(hasMapCoordinates);
   const pinCount = mapEvents.length;
 
