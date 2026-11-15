@@ -1663,10 +1663,278 @@ It is **expected behavior**, not a bug in the application or tests.
 
 It could be improved for convenience by adding a root-level package script, but the current error is normal for the project structure.
 
+### STUDENT
+
+Currently map has event pin features I wanted to add filter option so that user will be able to select the event that can view as per date like add caladner and user can select which dates range like or can select show all to see all events how can i implement it provide me sekeleton code. The option should be avialable in the side of the view events
+
+### AI
+
+Your existing map already has a **View events** control in [MapView.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/MapView.jsx>). Add the date filter beside that control and pass the filtered events to the map pins.
+
+## 1. Add date filtering logic
+
+Create `app/src/components/map/eventDateFilter.js`:
+
+```js
+function toDateKey(value) {
+  if (!value) return null;
+
+  // Prefer event_date when available.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  return String(value).slice(0, 10);
+}
+
+export function eventMatchesDateRange(event, startDate, endDate) {
+  if (!startDate && !endDate) return true;
+
+  const eventStart = toDateKey(event.event_date || event.starts_at);
+  const eventEnd = toDateKey(event.ends_at || event.event_date || event.starts_at);
+
+  if (!eventStart) return false;
+
+  const selectedStart = startDate || endDate;
+  const selectedEnd = endDate || startDate;
+
+  // Inclusive date-range overlap.
+  return eventStart <= selectedEnd && eventEnd >= selectedStart;
+}
+```
+
+## 2. Add a filter component
+
+Create `app/src/components/map/MapDateFilter.jsx`:
+
+```jsx
+import { Calendar } from "lucide-react";
+
+export function MapDateFilter({
+  mode,
+  startDate,
+  endDate,
+  onModeChange,
+  onStartDateChange,
+  onEndDateChange,
+  onClear,
+}) {
+  return (
+    <div className="sociable-map-date-filter" aria-label="Filter map events by date">
+      <label className="sociable-map-date-filter-label">
+        <Calendar size={15} aria-hidden="true" />
+        <span>Date</span>
+
+        <select
+          value={mode}
+          onChange={(event) => onModeChange(event.target.value)}
+          className="sociable-map-date-select"
+        >
+          <option value="all">Show all</option>
+          <option value="range">Choose date range</option>
+        </select>
+      </label>
+
+      {mode === "range" && (
+        <div className="sociable-map-date-fields">
+          <label>
+            From
+            <input
+              type="date"
+              value={startDate}
+              onChange={(event) => onStartDateChange(event.target.value)}
+            />
+          </label>
+
+          <label>
+            To
+            <input
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(event) => onEndDateChange(event.target.value)}
+            />
+          </label>
+
+          <button type="button" onClick={onClear}>
+            Clear
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+## 3. Update `MapView.jsx`
+
+Add imports:
+
+```jsx
+import { MapDateFilter } from "./MapDateFilter";
+import { eventMatchesDateRange } from "./eventDateFilter";
+```
+
+Add state inside `MapView`:
+
+```jsx
+const [dateMode, setDateMode] = useState("all");
+const [startDate, setStartDate] = useState("");
+const [endDate, setEndDate] = useState("");
+```
+
+Filter the events before passing them to the map pins:
+
+```jsx
+const dateFilteredEvents =
+  dateMode === "all"
+    ? events
+    : events.filter((event) =>
+        eventMatchesDateRange(event, startDate, endDate),
+      );
+
+const visibleEvents = isLoading
+  ? EMPTY_EVENTS
+  : dateFilteredEvents;
+```
+
+Then place the filter beside the existing **View events** button.
+
+## 4. Add CSS to `map.css`
+
+```css
+.sociable-map-date-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+}
+```
+
+Your existing event list will automatically use the filtered results because it already maps over `mapEvents`.
+
+### STUDENT
+
+What are the files that need changes
+
+### AI
+
+### Files to modify
+
+1. **[app/src/components/map/MapView.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/MapView.jsx>)**
+   - Add date filter state.
+   - Filter events before rendering pins.
+   - Add the filter beside **View events**.
+
+2. **[app/src/App.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/App.jsx>)**
+   - Pass real events to the map through `useOutletContext()`.
+   - Replace the development-only preview event route with a `MapRoute` component.
+
+### New files to create
+
+3. **[app/src/components/map/MapDateFilter.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/MapDateFilter.jsx>)**
+   - Calendar controls.
+   - “Show all” and date-range options.
+
+4. **[app/src/components/map/eventDateFilter.js](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/eventDateFilter.js>)**
+   - Date-range matching logic.
+
+### Styling
+
+5. **[app/src/components/map/map.css](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/map.css>)**
+   - Layout and responsive styling for the calendar/filter controls.
+
+### Recommended tests
+
+6. **[app/src/tests/eventMapPins.test.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/tests/eventMapPins.test.jsx>)**
+   - Test “Show all”.
+   - Test filtering by start date and end date.
+   - Test that pins update after changing the range.
+
+### STUDENT
+
+Map has fiilter option but it is displaying the past events as well how could I not allow the map to show past events
+
+### AI
+
+Filter out past events **before** applying the calendar range filter. The best place is [MapView.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/MapView.jsx>).
+
+You already have `isEventOver()` in [eventTime.js](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/lib/eventTime.js>):
+
+```jsx
+import { isEventOver } from "../../lib/eventTime";
+```
+
+Then update the filtering logic:
+
+```jsx
+const now = Date.now();
+
+const upcomingEvents = events.filter(
+  (event) => !isEventOver(event, now),
+);
+
+const dateFilteredEvents =
+  dateMode === "all"
+    ? upcomingEvents
+    : upcomingEvents.filter((event) =>
+        eventMatchesDateRange(event, startDate, endDate),
+      );
+
+const visibleEvents = isLoading
+  ? EMPTY_EVENTS
+  : dateFilteredEvents;
+```
+
+Use `visibleEvents` for both pins and the event list.
+
+If events have no `ends_at`, add an `isPastEvent` helper to `eventTime.js` and use it to hide events whose start date has passed.
+
+### STUDENT
+
+The filter panel is taking more space provide me alterantive way to make the UI better for user experience
+
+### AI
+
+A better UX is to replace the always-visible date fields with a compact **“Filter dates” button**. Open the calendar controls only when needed in a small popover.
+
+Recommended layout:
+
+```text
+[ 12 events on map ]     [ Filter dates ] [ View events ]
+```
+
+When clicked, show a small card containing the date options and Apply/Clear controls. Position it absolutely on desktop and as a bottom card on mobile.
+
+### STUDENT
+
+How about instead of having a filteral panel we can have a card pop up that has show all today and next7 days
+
+### AI
+
+Yes, that is a cleaner UX. Use a compact **date filter card** with three options:
+
+```text
+[ Filter dates ▾ ]
+
+┌─────────────────────┐
+│ Show events          │
+│ ○ All events         │
+│ ○ Today              │
+│ ○ Next 7 days        │
+└─────────────────────┘
+```
+
+Create [MapDateFilterCard.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/MapDateFilterCard.jsx>) with `all`, `today`, and `next7` buttons. Add `matchesMapDateFilter` to [eventDateFilter.js](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/eventDateFilter.js>), filter out past events first in [MapView.jsx](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/MapView.jsx>), and style the compact card in [map.css](<D:/Texas State University/2026 Fall/CS 3398/Project/sociable/app/src/components/map/map.css>).
+
+
 ## 3. Error & Unexpected-Behavior Episodes (factual index, NOT graded)
 
 - Episode 1: Running `npm test` from the repository root failed with `ENOENT` because the root did not contain `package.json` — see Transcript turn ~33.
 - Episode 2: The initial request to view `EventMapPins.js` found that the repository contained `EventMapPins.jsx` instead — see tool activity around the coordinate-normalization check.
+- Episode 3: The map date filter was reported to display past events — see the transcript turn beginning “Map has fiilter option”.
+- Episode 4: The always-visible filter panel was reported to take too much space — see the transcript turn beginning “The filter panel is taking more space”.
 
 ## 4. Evidence Appendix (best-effort)
 
@@ -1677,3 +1945,4 @@ It could be improved for convenience by adding a root-level package script, but 
 | 3   | Attempted `npm test -- --run src/tests/eventMapPins.test.jsx src/tests/eventService.test.js` from repository root                                                       | Failed with `ENOENT`: `D:\Texas State University\2026 Fall\CS 3398\Project\sociable\package.json` did not exist.              |
 | 4   | Ran `Set-Location 'D:\Texas State University\2026 Fall\CS 3398\Project\sociable\app'; npm test -- --run src/tests/eventMapPins.test.jsx src/tests/eventService.test.js` | Passed: 2 test files and 30 tests passed.                                                                                     |
 | 5   | Inspected `EventMapPins.jsx` and `eventMapPins.test.jsx`                                                                                                                | Confirmed coordinate normalization, validation, grouping, popup interaction, list/map selection, and marker cleanup coverage. |
+| 6   | Inspected `MapView.jsx`, `EventMapPins.jsx`, `App.jsx`, `map.css`, `eventService.js`, `eventTime.js`, fixtures, and tests | Identified the existing View events control, event date fields, map pin lifecycle, live-event helper, and route data flow. |

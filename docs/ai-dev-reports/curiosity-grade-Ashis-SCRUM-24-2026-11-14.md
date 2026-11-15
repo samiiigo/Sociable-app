@@ -2,13 +2,13 @@
 
 ## Summary
 
-You consistently steered the discussion toward an implementable Leaflet design: separating pin logic, validating coordinates, handling overlapping events, synchronizing list and map views, and testing without the backend. Your strongest moments questioned safety and correctness, especially when you asked whether an HTML string could make event descriptions unsafe and whether coordinate normalization actually worked. The session also included one genuine error episode: the test command was run from the repository root and failed because the frontend `package.json` is under `app/`.
+You consistently steered the discussion toward an implementable Leaflet design: separating pin logic, validating coordinates, handling overlapping events, synchronizing list and map views, and testing without the backend. Your strongest moments questioned safety and correctness, especially when you asked whether an HTML string could make event descriptions unsafe and whether coordinate normalization actually worked. The report identifies four error or unexpected-behavior episodes, including the test command run from the repository root and the date-filter and layout issues.
 
 ## Narrative feedback
 
 You did well at challenging implementation details that could affect correctness and security. For example, you asked, “Would inserting an HTML string cause problems with event descriptions?” That question exposed an XSS risk in the earlier popup approach and redirected the solution toward `textContent` or React rendering. You also asked, “Check now does the normilaztion of the coordinates work?” and the subsequent test evidence showed that the coordinate cases were actually verified rather than merely described.
 
-Your curiosity concentrated on architecture and edge cases: file boundaries, fixture placement, invalid coordinates, grouped markers, mobile behavior, React/Leaflet lifecycle, and browser validation. You generally accepted design explanations after receiving them, but you did return to specific assumptions when they mattered. What would make this stronger is asking for a concrete verification step immediately after important design claims—for example, testing that popup React roots unmount, or checking that the list-to-marker lookup works after events are replaced.
+Your curiosity concentrated on architecture and edge cases: file boundaries, fixture placement, invalid coordinates, grouped markers, mobile behavior, React/Leaflet lifecycle, filtering, and browser validation. You generally accepted design explanations after receiving them, but you did return to specific assumptions and unexpected behavior when they mattered. What would make this stronger is asking for a concrete verification step immediately after important design claims—for example, testing that popup React roots unmount, or checking that the list-to-marker lookup works after events are replaced.
 
 ## Curiosity rubric
 
@@ -40,17 +40,17 @@ Your curiosity concentrated on architecture and edge cases: file boundaries, fix
 
 ### (iv) Error-response behavior — **3/3**
 
-**Evidence:** “why did the npm test running from room throw an error and how can we solve it”
+**Evidence:** “why did the npm test running from room throw an error and how can we solve it” and “The filter panel is taking more space provide me alterantive way to make the UI better for user experience”
 
-**Depth justification:** When the test command failed, you asked for the cause and a solution rather than silently accepting a replacement command. The response identified the working-directory/package boundary, and the focused tests were then run successfully from `app`.
+**Depth justification:** You asked for the cause of the failed test command and requested an alternative when the filter layout created a UX problem, rather than silently accepting the first approach. The response identified the working-directory/package boundary, and the focused tests were then run successfully from `app`; the date-filter issue was also redirected toward excluding past events.
 
-**Error episodes:** 1 (PROBED 1, ACCEPTED 0, LOOPED 0)
+**Error episodes:** 4 (PROBED 3, ACCEPTED 1, LOOPED 0)
 
 ## Next steps — try this
 
 1. After an architectural recommendation, ask for a failure case and a test. For example: “What test would fail if old Leaflet markers were not removed when `events` changes?”
 2. After choosing React portals for popups, verify lifecycle cleanup. Try: “How can I test that every `createRoot` is unmounted when the event layer is removed?”
-3. When the AI makes a claim about an existing helper, ask it to point to the exact code and distinguish preservation from normalization. For example: “Does `eventService.js` convert coordinate strings and enforce ranges, or does it only copy the values? Show the relevant lines and a test for each behavior.”
+3. When a filter or layout issue appears, ask for the expected behavior and a regression test. Try: “What test proves past events are excluded and that the compact filter card does not push the map controls out of view?”
 4. Extend the successful focused-test habit to browser-only behavior. Try: “Which popup positioning and touch interactions cannot be proven in Vitest, and what exact manual cases should I run on a narrow viewport?”
 
 ## AI Sycophancy — No effect on your scores, for your awareness
@@ -67,5 +67,5 @@ Your questions generally referenced concrete implementation choices and changed 
 
 ```csv
 student_id,student_name,assignment,dim_i,dim_ii,dim_iii,dim_iv,events_i,events_ii,events_iii,err_episodes,probed,accepted,looped,date
-qpe10,Ashis Shrestha,SCRUM-24 Design and Enhance Map Component UI and Functionality,2,3,3,3,6,4,7,1,1,0,0,2026-11-14
+qpe10,Ashis Shrestha,SCRUM-24 Design and Enhance Map Component UI and Functionality,2,3,3,3,6,4,7,4,3,1,0,2026-11-14
 ```
