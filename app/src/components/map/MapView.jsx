@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import L from "leaflet";
-import { MapPin, RotateCcw } from "lucide-react";
+import { MapPin, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useGeolocation } from "../../hooks/useGeolocation";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 import { hasMapCoordinates, useEventMapPins } from "./EventMapPins";
+import { isMapEventCurrent, localDay, matchesMapDateRange } from "./mapDateFilter.jsx";
+import { DateFilterPopover } from "./DateFilterPopover.jsx";
+import { delayUntil, nextEventBoundary } from "../../lib/eventTime";
 
 const SAN_MARCOS = [29.8833, -97.9414];
 const DEFAULT_ZOOM = 13;
@@ -27,7 +30,35 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
   const mapRef = useRef(null);
   const userMarkerRef = useRef(null);
   const [isEventListOpen, setIsEventListOpen] = useState(false);
+  const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
+  const [fromDate, setFromDate] = useState(() => localDay(new Date()));
+  const [toDate, setToDate] = useState('');
+  const [clock, setClock] = useState(() => Date.now());
+  const now = new Date(clock);
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const filterButtonRef = useRef(null);
+  const closeDateFilter = useCallback(() => {
+    setIsDateFilterOpen(false);
+    filterButtonRef.current?.focus();
+  }, []);
+  const hasDateFilter = Boolean((fromDate && fromDate !== today) || toDate);
   const [isLocationPanelHidden, setIsLocationPanelHidden] = useState(false);
+
+  useEffect(() => {
+    const current = Date.now();
+    const midnight = new Date(current);
+    midnight.setHours(24, 0, 0, 0);
+    const boundary = nextEventBoundary(events, current);
+    const timer = setTimeout(() => setClock(Date.now()), delayUntil(Math.min(boundary ?? Infinity, midnight.getTime()), current));
+    const refreshClock = () => setClock(Date.now());
+    window.addEventListener('focus', refreshClock);
+    document.addEventListener('visibilitychange', refreshClock);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', refreshClock);
+      document.removeEventListener('visibilitychange', refreshClock);
+    };
+  }, [events, clock]);
 
   const {
     status,
@@ -127,8 +158,10 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
   const viewEventDetails = useCallback((event) => {
     navigate(event.id == null ? "/events" : `/events/${encodeURIComponent(event.id)}`);
   }, [navigate]);
-  const { popups: eventPopups, showEvent } = useEventMapPins(mapRef, isLoading ? EMPTY_EVENTS : events, viewEventDetails);
-  const mapEvents = isLoading ? EMPTY_EVENTS : events.filter(hasMapCoordinates);
+  const mapEvents = useMemo(() => isLoading ? EMPTY_EVENTS : events.filter(
+    (event) => hasMapCoordinates(event) && isMapEventCurrent(event, clock) && matchesMapDateRange(event, fromDate, toDate),
+  ), [events, isLoading, fromDate, toDate, clock]);
+  const { popups: eventPopups, showEvent } = useEventMapPins(mapRef, mapEvents, viewEventDetails);
   const pinCount = mapEvents.length;
 
   function recenter() {
@@ -326,10 +359,16 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
       <div className="sociable-map-summary">
         <span role="status" className="sociable-map-summary-status">
         <span className="sociable-map-legend" aria-hidden="true" />
-        {isLoading ? 'Loading event pins…' : pinCount ? `${pinCount} event${pinCount === 1 ? '' : 's'} on the map` : 'No events with a map location yet. Check back soon.'}
+        {isLoading ? 'Loading event pins…' : pinCount ? `${pinCount} event${pinCount === 1 ? '' : 's'} on the map` : hasDateFilter ? 'No events in this date range. Try other dates or Show all.' : 'No events with a map location yet. Check back soon.'}
         </span>
         {isPreview && <span className="text-[10px] text-[var(--color-muted)]">Test data</span>}
         {pinCount > 0 && <button type="button" className="sociable-map-list-toggle" aria-expanded={isEventListOpen} aria-controls="map-event-list" onClick={() => setIsEventListOpen((open) => !open)}>{isEventListOpen ? 'Hide events' : 'View events'}</button>}
+        <div className="sociable-map-filter-anchor">
+        <button ref={filterButtonRef} type="button" className="sociable-map-filter-toggle" aria-label="Filter dates" aria-expanded={isDateFilterOpen} aria-controls="map-date-filter" data-active={hasDateFilter || undefined} onClick={() => setIsDateFilterOpen((open) => !open)}>
+          <SlidersHorizontal size={14} aria-hidden="true" /><span>Filter</span>{hasDateFilter && <span className="sociable-map-filter-dot" aria-label="Date filter active" />}
+        </button>
+          {isDateFilterOpen && <DateFilterPopover from={fromDate} to={toDate} today={today} onClose={closeDateFilter} onApply={(from, to) => { setFromDate(from); setToDate(to); closeDateFilter(); }} />}
+        </div>
       </div>
       {isEventListOpen && pinCount > 0 && <div id="map-event-list" className="sociable-map-event-list" role="region" aria-label="Events on the map">
         <ul>{mapEvents.map((event, index) => <li key={`${event.id ?? 'event'}-${index}`}>

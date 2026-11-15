@@ -15,6 +15,8 @@
 }
 
 .sociable-map-summary {
+    position: relative;
+    z-index: 500;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -25,6 +27,31 @@
     font-size: 12px;
 }
 
+.sociable-map-filter-anchor { position: relative; margin-left: auto; }
+.sociable-date-popover { position: absolute; top: calc(100% + 10px); right: 0; width: min(328px, calc(100vw - 32px)); max-height: 65dvh; overflow-y: auto; padding: 18px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 16px 48px #0003; font-size: 12px; }
+.sociable-date-popover header, .sociable-date-popover header div, .sociable-date-popover footer { display: flex; align-items: center; }
+.sociable-date-popover header { justify-content: space-between; }
+.sociable-date-popover header div { gap: 8px; }
+.sociable-date-popover h2 { font-size: 14px; font-weight: 650; }
+.sociable-date-popover header svg { color: var(--color-accent-text); }
+.sociable-date-popover header button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--color-surface-2); }
+.sociable-date-intro { margin: 4px 0 16px; color: var(--color-muted); font-size: 11px; }
+.sociable-date-presets { display: flex; gap: 6px; margin-bottom: 18px; }
+.sociable-date-presets button { flex: 1; padding: 8px 4px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 11px; white-space: nowrap; }
+.sociable-date-presets button[aria-pressed='true'] { border-color: var(--color-accent-text); background: var(--color-accent-soft); color: var(--color-accent-text); }
+.sociable-date-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.sociable-date-fields label { display: flex; flex-wrap: wrap; align-content: start; gap: 6px 3px; min-width: 0; font-size: 11px; font-weight: 600; }
+.sociable-date-fields label span { color: var(--color-muted); font-weight: 400; }
+.sociable-date-fields input { width: 100%; min-width: 0; height: 40px; padding: 6px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-2); color: var(--color-text); font: inherit; font-weight: 400; }
+.sociable-date-hint, .sociable-date-error { margin: 10px 0 16px; font-size: 11px; line-height: 1.5; color: var(--color-muted); }
+.sociable-date-error { color: var(--color-text); font-weight: 600; }
+.sociable-date-popover footer { justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.sociable-date-popover footer button { padding: 10px 14px; border-radius: 8px; min-height: 40px; font-weight: 600; }
+.sociable-date-popover .sociable-date-apply { background: var(--color-accent); color: white; }
+.sociable-date-popover .sociable-date-apply:disabled { opacity: .45; cursor: not-allowed; }
+.sociable-date-popover button { cursor: pointer; }
+.sociable-date-popover button:focus-visible, .sociable-date-popover input:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+
 .sociable-map-legend {
     width: 9px;
     height: 9px;
@@ -34,6 +61,10 @@
 
 .sociable-map-summary-status { display: flex; align-items: center; gap: 6px; }
 .sociable-map-list-toggle { color: var(--color-accent-text); font-weight: 600; padding: 6px; cursor: pointer; }
+.sociable-map-filter-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-muted); font-size: 11px; cursor: pointer; flex-shrink: 0; }
+.sociable-map-filter-toggle[data-active], .sociable-map-filter-toggle:hover { color: var(--color-accent-text); background: var(--color-accent-soft); }
+.sociable-map-filter-toggle:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+.sociable-map-filter-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--color-accent-text); }
 .sociable-map-event-list { flex-shrink: 0; max-height: 26dvh; overflow-y: auto; background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
 .sociable-map-event-list ul { margin: 0; padding: 0 16px; list-style: none; }
 .sociable-map-event-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); font-size: 12px; }
