@@ -1,15 +1,57 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import L from "leaflet";
 import { MapPin, RotateCcw } from "lucide-react";
+import { useGeolocation } from "../../hooks/useGeolocation";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 
 const SAN_MARCOS = [29.8833, -97.9414];
 const DEFAULT_ZOOM = 13;
+const LOCATION_ZOOM = 14;
+
+const controlClass =
+  "rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]";
+
+const userIcon = L.divIcon({
+  className: "sociable-user-location-icon",
+  html: '<span class="sociable-user-location-dot" aria-hidden="true"></span>',
+  iconSize: [36, 36],
+  iconAnchor: [18, 18],
+});
 
 export function MapView() {
+  const navigate = useNavigate();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const userMarkerRef = useRef(null);
+  const [isLocationPanelHidden, setIsLocationPanelHidden] = useState(false);
+
+  const {
+    status,
+    coordinates,
+    explain,
+    decline,
+    continueRequest,
+    refresh,
+    stop,
+  } = useGeolocation();
+
+  const locationButtonRef = useRef(null);
+  const statusPanelRef = useRef(null);
+  const previousStatusRef = useRef(status);
+
+  useEffect(() => {
+    if (previousStatusRef.current === status) return;
+
+    if (status === "idle") {
+      locationButtonRef.current?.focus();
+    } else if (!isLocationPanelHidden) {
+      statusPanelRef.current?.focus();
+    }
+
+    previousStatusRef.current = status;
+  }, [status, isLocationPanelHidden]);
 
   useEffect(() => {
     const map = L.map(containerRef.current, {
@@ -41,13 +83,57 @@ export function MapView() {
 
     const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(containerRef.current);
+
     return () => {
       observer.disconnect();
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       tiles.off();
       map.remove();
       mapRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!coordinates) {
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      return;
+    }
+
+    const position = [coordinates.latitude, coordinates.longitude];
+
+    if (userMarkerRef.current) {
+      userMarkerRef.current.setLatLng(position);
+    } else {
+      const marker = L.marker(position, {
+        icon: userIcon,
+        title: "You are here",
+        keyboard: true,
+      }).addTo(map);
+
+      marker.getElement()?.setAttribute("aria-label", "You are here");
+      userMarkerRef.current = marker;
+    }
+
+    map.setView(position, LOCATION_ZOOM);
+  }, [coordinates]);
+
+  function recenter() {
+    if (!coordinates) return;
+
+    mapRef.current?.setView(
+      [coordinates.latitude, coordinates.longitude],
+      LOCATION_ZOOM,
+    );
+  }
+
+  function browseEvents() {
+    navigate("/events");
+  }
 
   return (
     <section
@@ -69,15 +155,163 @@ export function MapView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => mapRef.current?.setView(SAN_MARCOS, DEFAULT_ZOOM)}
-          className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
-        >
-          <RotateCcw aria-hidden="true" className="size-3.5" />
-          Reset view
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {status === "idle" && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsLocationPanelHidden(false);
+                explain();
+              }}
+              className={controlClass}
+              ref={locationButtonRef}
+            >
+              Use my location
+            </button>
+          )}
+
+          {status !== "idle" && (
+            <button
+              type="button"
+              onClick={() => setIsLocationPanelHidden((hidden) => !hidden)}
+              aria-expanded={!isLocationPanelHidden}
+              aria-controls="location-status-panel"
+              className={controlClass}
+            >
+              {isLocationPanelHidden ? "Show location panel" : "Hide location panel"}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => mapRef.current?.setView(SAN_MARCOS, DEFAULT_ZOOM)}
+            className={controlClass}
+          >
+            <RotateCcw aria-hidden="true" className="mr-1 inline size-3.5" />
+            Reset view
+          </button>
+        </div>
       </div>
+
+      {status !== "idle" && (
+        <div
+          id="location-status-panel"
+          hidden={isLocationPanelHidden}
+          ref={statusPanelRef}
+          tabIndex={-1}
+          className="border-b border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text)] sm:px-6"
+        >
+          {status === "explaining" && (
+            <>
+              <p role="status" className="font-semibold">
+                Show your location on the map?
+              </p>
+              <p className="mt-1">
+                Sociable will use your current location to center the map and
+                show where you are. We won't save your location. Your browser
+                may ask for permission.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={continueRequest} className={controlClass}>
+                  Continue
+                </button>
+                <button type="button" onClick={decline} className={controlClass}>
+                  Not now
+                </button>
+              </div>
+            </>
+          )}
+
+          {status === "requesting" && (
+            <>
+              <p role="status" className="flex items-center gap-2">
+                <span className="sociable-location-spinner" aria-hidden="true" />
+                Finding your location…
+              </p>
+              <div className="mt-3">
+                <button type="button" onClick={browseEvents} className={controlClass}>
+                  Browse all events
+                </button>
+              </div>
+            </>
+          )}
+
+          {status === "success" && (
+            <>
+              <p role="status" className="font-semibold">
+                Showing your location
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={recenter} className={controlClass}>
+                  Recenter
+                </button>
+                <button type="button" onClick={refresh} className={controlClass}>
+                  Refresh location
+                </button>
+                <button type="button" onClick={stop} className={controlClass}>
+                  Stop using my location
+                </button>
+              </div>
+            </>
+          )}
+
+          {status === "denied" && (
+            <>
+              <p role="status" className="font-semibold">
+                Location access is off.
+              </p>
+              <p className="mt-1">
+                You can still explore the map and browse events. To try again,
+                allow location in your browser settings.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={explain} className={controlClass}>
+                  Try again
+                </button>
+                <button type="button" onClick={browseEvents} className={controlClass}>
+                  Browse all events
+                </button>
+              </div>
+            </>
+          )}
+
+          {status === "unavailable" && (
+            <>
+              <p role="status" className="font-semibold">
+                Location isn't available here.
+              </p>
+              <p className="mt-1">
+                Use a supported browser and a secure connection, or browse all
+                events.
+              </p>
+              <div className="mt-3">
+                <button type="button" onClick={browseEvents} className={controlClass}>
+                  Browse all events
+                </button>
+              </div>
+            </>
+          )}
+
+          {(status === "timeout" || status === "error") && (
+            <>
+              <p role="status" className="font-semibold">
+                We couldn't find your location.
+              </p>
+              <p className="mt-1">
+                Check your device's location settings and try again.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={explain} className={controlClass}>
+                  Try again
+                </button>
+                <button type="button" onClick={browseEvents} className={controlClass}>
+                  Browse all events
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <div
         ref={containerRef}
