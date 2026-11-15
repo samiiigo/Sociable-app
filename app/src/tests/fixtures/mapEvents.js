@@ -12,7 +12,7 @@ export const mockEvents = [{
   external_source_id: 'src-kickoff', created_at: '2099-01-01T00:00:00Z', updated_at: '2099-01-02T00:00:00Z',
 }];
 
-export const mapPreviewEvents = [
+const previewTemplates = [
   ...mockEvents,
   { ...mockEvents[0], id: '22222222-2222-2222-2222-222222222222', title: 'TXSTHack Workshop', description: 'Build and learn together.', starts_at: '2099-06-02T18:00:00Z', ends_at: '2099-06-02T20:00:00Z', event_date: '2099-06-02', external_source_id: 'src-workshop' },
   { ...mockEvents[0], id: '33333333-3333-3333-3333-333333333333', title: 'Riverside Meetup', description: 'Meet friends by the river.', category: 'Community', venue: 'Sewell Park', location: 'Sewell Park · San Marcos', latitude: 29.8891, longitude: -97.9344, external_source_id: 'src-riverside' },
@@ -54,4 +54,23 @@ export const mapPreviewEvents = [
     starts_at: '2099-06-06T20:00:00Z', ends_at: '2099-06-06T22:00:00Z', event_date: '2099-06-06',
     external_source_id: 'src-board-games',
   },
+];
+
+// Relative local dates keep the development preview useful on any day.
+function previewSchedule(offset, startHour = 10, endHour = 12) {
+  const start = new Date();
+  start.setDate(start.getDate() + offset);
+  start.setHours(startHour, 0, 0, 0);
+  const end = new Date(start);
+  end.setHours(endHour, 59, 59, 999);
+  const event_date = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+  return { starts_at: start.toISOString(), ends_at: end.toISOString(), event_date };
+}
+
+const offsets = [0, 1, 0, 2, 1, 3, 5, 7];
+export const mapPreviewEvents = [
+  ...previewTemplates.map((event, index) => ({
+    ...event, ...previewSchedule(offsets[index], offsets[index] === 0 ? 0 : 10, offsets[index] === 0 ? 23 : 12),
+  })),
+  { ...mockEvents[0], id: '99999999-9999-9999-9999-999999999999', title: 'Yesterday’s Meetup (hidden)', external_source_id: 'src-past-preview', ...previewSchedule(-1) },
 ];
