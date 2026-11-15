@@ -1,8 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
 import { MapView } from '../components/map/MapView';
 import { EventMapCard, hasMapCoordinates, normalizeMapCoordinates } from '../components/map/EventMapPins';
-import { mockEvents } from './fixtures/mapEvents';
+import { mockEvents, mapPreviewEvents } from './fixtures/mapEvents';
+import { localDay } from '../components/map/mapDateFilter.jsx';
+
+function applyAndReopen() {
+  fireEvent.click(screen.getByRole('button', { name: 'Apply dates' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Filter dates' }));
+}
 
 function SelectedEventPage() {
   const { eventId } = useParams();
@@ -68,6 +74,131 @@ describe('map event card', () => {
 });
 
 describe('interactive event pins', () => {
+  it('discards draft dates on Cancel, Escape, or an outside click', () => {
+    render(<MemoryRouter><MapView events={mapPreviewEvents} /></MemoryRouter>);
+    const toggle = screen.getByRole('button', { name: 'Filter dates' });
+    for (const dismiss of [
+      () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })),
+      () => fireEvent.keyDown(document, { key: 'Escape' }),
+      () => fireEvent.pointerDown(document.body),
+    ]) {
+      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+      expect(screen.getByText('8 events on the map')).toBeInTheDocument();
+      dismiss();
+      expect(screen.queryByRole('dialog', { name: 'Filter events by date' })).not.toBeInTheDocument();
+      expect(toggle).toHaveFocus();
+      fireEvent.click(toggle);
+      expect(screen.getByLabelText('To')).toHaveValue('');
+      fireEvent.click(screen.getByRole('button', { name: 'Close date filter' }));
+    }
+  });
+
+  it('defaults to today with an open end and places the compact panel below its toggle', () => {
+    render(<MemoryRouter><MapView events={mapPreviewEvents} /></MemoryRouter>);
+    expect(screen.getByText('8 events on the map')).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Filter dates' });
+    fireEvent.click(toggle);
+    const panel = screen.getByRole('dialog', { name: 'Filter events by date' });
+    expect(toggle.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText('From')).toHaveValue(localDay(new Date()));
+    expect(screen.getByLabelText('To')).toHaveValue('');
+    expect(screen.getByText(/No end date/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: localDay(new Date()) } });
+    expect(screen.getByText('8 events on the map')).toBeInTheDocument();
+    applyAndReopen();
+    expect(screen.getByText('2 events on the map')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '' } });
+    const future = new Date();
+    future.setDate(future.getDate() + 2);
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: localDay(future) } });
+    applyAndReopen();
+    expect(screen.getByText('4 events on the map')).toBeInTheDocument();
+    expect(screen.getByLabelText('To')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    applyAndReopen();
+    expect(screen.getByText('8 events on the map')).toBeInTheDocument();
+  });
+
+  it('hides ended events even with Show all and removes ongoing events when they end', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
+    let unmount;
+    try {
+      const events = [
+        { ...mockEvents[0], id: 'ended', title: 'Ended event', starts_at: '2026-11-15T10:00:00Z', ends_at: '2026-11-15T11:00:00Z' },
+        { ...mockEvents[0], id: 'ongoing', title: 'Ongoing event', starts_at: '2026-11-14T10:00:00Z', ends_at: '2026-11-15T12:01:00Z' },
+        { ...mockEvents[0], id: 'future', title: 'Future event' },
+      ];
+      ({ unmount } = render(<MemoryRouter><MapView events={events} /></MemoryRouter>));
+      expect(screen.getByText('2 events on the map')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Filter dates' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    applyAndReopen();
+      fireEvent.click(screen.getByRole('button', { name: 'View events' }));
+      expect(screen.queryByRole('button', { name: 'View Ended event on map' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'View Ongoing event on map' })).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(60000));
+      expect(screen.getByText('1 event on the map')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'View Ongoing event on map' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'View Future event on map' })).toBeInTheDocument();
+    } finally {
+      unmount?.();
+      vi.useRealTimers();
+    }
+  });
+
+  it('prevents past dates and keeps the compact filter beside the map summary', () => {
+    render(<MemoryRouter><MapView events={mockEvents} /></MemoryRouter>);
+    const filter = screen.getByRole('button', { name: 'Filter dates' });
+    expect(filter.closest('.sociable-map-summary')).not.toBeNull();
+    fireEvent.click(filter);
+    const from = screen.getByLabelText('From');
+    const to = screen.getByLabelText('To');
+    const date = new Date();
+    const day = (value) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+    expect(from).toHaveAttribute('min', day(date));
+    expect(to).toHaveAttribute('min', day(date));
+    date.setDate(date.getDate() - 1);
+    fireEvent.change(from, { target: { value: day(date) } });
+    expect(from).toHaveValue(day(date));
+    expect(screen.getByRole('button', { name: 'Apply dates' })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose today or a future date.');
+    fireEvent.change(to, { target: { value: day(date) } });
+    expect(to).toHaveValue(day(date));
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    applyAndReopen();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('From')).toHaveValue(day(new Date()));
+  });
+
+  it('filters grouped pins and the list by calendar date and restores all events', () => {
+    const first = mockEvents[0];
+    const second = { ...first, id: 'later', title: 'Later workshop', event_date: '2099-06-03', starts_at: '2099-06-03T12:00:00', ends_at: '2099-06-03T14:00:00' };
+    render(<MemoryRouter><MapView events={[first, second]} /></MemoryRouter>);
+    expect(screen.getByRole('button', { name: /Show 2 events at/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Filter dates' }));
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2099-06-03' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2099-06-03' } });
+    applyAndReopen();
+    expect(screen.getByText('1 event on the map')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Show 2 events at/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View events' }));
+    expect(screen.getByRole('button', { name: 'View Later workshop on map' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `View ${first.title} on map` })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2099-06-04' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('End date must be');
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2099-06-04' } });
+    applyAndReopen();
+    expect(screen.getByText(/No events in this date range/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    applyAndReopen();
+    expect(screen.getByLabelText('From')).toHaveValue(localDay(new Date()));
+    expect(screen.getByLabelText('To')).toHaveValue('');
+    expect(screen.getByText('2 events on the map')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Show 2 events at/ })).toBeInTheDocument();
+  });
+
   it('groups equivalent numeric strings and numbers without rebuilding pins on unrelated renders', () => {
     const events = [mockEvents[0], {
       ...mockEvents[0], id: 'string-coordinates', title: 'String coordinates',
