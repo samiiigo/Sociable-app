@@ -24,7 +24,6 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final double clusterCellPixels;
-
     public EventService(
             EventRepository eventRepository,
             @Value("${app.events.clustering.cell-pixels:60}") double clusterCellPixels) {
