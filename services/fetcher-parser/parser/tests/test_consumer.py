@@ -107,3 +107,22 @@ def test_message_matches_what_the_fetcher_publishes_and_ignores_new_fields():
 def test_message_missing_storage_key_is_rejected():
     with pytest.raises(ValidationError):
         FetchResultMessage(job_id="j", url="https://x.com", status_code=200)
+
+
+def test_feed_is_routed_by_requested_url_when_redirected():
+    """The Marc's /exec URL redirects to a temporary googleusercontent URL. Routing must
+    still pick The Marc's parser, or the feed yields no events."""
+    from parser.themarc_parser import SCRIPT_ID
+
+    feed = json.dumps({"ok": True, "shows": [
+        {"id": "1", "title": "Late Show", "date": "2099-01-02", "doors": "9:00 PM", "url": "", "img": ""},
+    ]})
+    rec = Recorder(html=feed)
+    count = run(make_result(
+        source_id="the-marc",
+        url=f"https://script.google.com/macros/s/{SCRIPT_ID}/exec",
+        final_url="https://script.googleusercontent.com/macros/echo?user_content_key=abc&lib=xyz",
+    ), rec)
+
+    assert count == 1
+    assert rec.stored[0][0][0].venue == "The Marc"

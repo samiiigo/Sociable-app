@@ -25,7 +25,7 @@ import structlog
 
 from parser.blob_reader import close_blob_client, read_html
 from parser.config import settings
-from parser.event_parser import parse_events
+from parser.event_parser import has_own_parser, parse_events
 from parser.messages import FetchResultMessage
 from parser.sink import store_events, geocoder
 
@@ -49,7 +49,10 @@ async def process_result(
         return None
 
     html = await read_html_fn(result.storage_key)
-    page_url = result.final_url or result.url
+    # Usually the page's own URL after redirects. But some feeds redirect to a temporary
+    # URL (The Marc's Google script -> script.googleusercontent.com/macros/echo?...), so
+    # when the requested URL picks a site-specific parser, use the requested URL.
+    page_url = result.url if has_own_parser(result.url) else (result.final_url or result.url)
     # parse_events is synchronous CPU work; keep it off the event loop.
     events = await asyncio.to_thread(parse_events, html, page_url)
     await store_fn(events, result)
