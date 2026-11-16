@@ -1,5 +1,6 @@
 package com.sociable.controller;
 
+import com.sociable.config.IngestKeyFilter;
 import com.sociable.config.SecurityConfig;
 import com.sociable.model.Event;
 import com.sociable.service.AuthService;
@@ -39,9 +40,18 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(EventController.class)
+@WebMvcTest(controllers = EventController.class, properties = "app.ingest-api-key=" + EventControllerTest.INGEST_KEY)
 @Import(SecurityConfig.class)
 class EventControllerTest {
+
+    static final String INGEST_KEY = "test-ingest-key";
+
+    private static final String VALID_BODY = """
+            {
+              "title": "Test Event",
+              "startTime": "2026-10-01T10:00:00Z"
+            }
+            """;
 
     @Autowired
     private MockMvc mockMvc;
@@ -181,32 +191,92 @@ class EventControllerTest {
                 .andExpect(jsonPath("$.status").value(400));
     }
 
-    // POST /api/events
+    // POST /api/events (scraper ingestion, X-Ingest-Key)
 
     @Test
-    void createEvent_returns201_whenRequestIsValid() throws Exception {
-        when(eventService.createEvent(any())).thenReturn(sampleEvent());
+    void createEvent_returns201_whenKeyIsValidAndEventIsNew() throws Exception {
+        when(eventService.saveEvent(any())).thenReturn(new EventService.SaveResult(sampleEvent(), true));
 
+        mockMvc.perform(post("/api/events")
+                        .header(IngestKeyFilter.HEADER, INGEST_KEY)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("Test Event"));
+    }
+
+    @Test
+    void createEvent_returns200_whenEventAlreadyExists() throws Exception {
+        when(eventService.saveEvent(any())).thenReturn(new EventService.SaveResult(sampleEvent(), false));
+
+        mockMvc.perform(post("/api/events")
+                        .header(IngestKeyFilter.HEADER, INGEST_KEY)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void createEvent_needsNoCsrfOrSession_withValidKey() throws Exception {
+        when(eventService.saveEvent(any())).thenReturn(new EventService.SaveResult(sampleEvent(), true));
+
+        // Exactly what the parser sends: no cookie, no CSRF token.
+        mockMvc.perform(post("/api/events")
+                        .header(IngestKeyFilter.HEADER, INGEST_KEY)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void createEvent_returns401_whenKeyIsMissing() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    void createEvent_returns401_whenKeyIsWrong() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .header(IngestKeyFilter.HEADER, "not-the-key")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    void createEvent_returns401_forAnonymousCallerWithCsrf() throws Exception {
+        // Used to be allowed: anyone could create events with only a CSRF token.
         mockMvc.perform(post("/api/events")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        // Keep the existing content and assertions.
+                        .content(VALID_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    void createEvent_returns403_forSignedInUserWithoutKey() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .session(signedInSession())
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "title": "Test Event",
-                                  "startTime": "2026-10-01T10:00:00Z"
-                                }
-                                """))
-                .andExpect(status().isCreated());
+                        .content(VALID_BODY))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(eventService);
     }
 
     @Test
     void createEvent_returns400_whenTitleIsMissing() throws Exception {
         mockMvc.perform(post("/api/events")
-                        .session(signedInSession())
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .header(IngestKeyFilter.HEADER, INGEST_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -220,10 +290,8 @@ class EventControllerTest {
 
     @Test
     void createEvent_returns400_whenStartTimeIsMissing() throws Exception {
-        mockMvc.perform(post("/api/events")  
-                        .session(signedInSession())
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/events")
+                        .header(IngestKeyFilter.HEADER, INGEST_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -238,9 +306,7 @@ class EventControllerTest {
     @Test
     void createEvent_returns400_whenBodyIsMalformed() throws Exception {
         mockMvc.perform(post("/api/events")
-                        .session(signedInSession())
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .header(IngestKeyFilter.HEADER, INGEST_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{broken"))
                 .andExpect(status().isBadRequest())
@@ -255,39 +321,4 @@ class EventControllerTest {
         mockMvc.perform(get("/api/events"))
                 .andExpect(status().isOk());
     }
-
-    @Test
-    void createEvent_isPublicWithValidCsrf() throws Exception {
-        when(eventService.createEvent(any())).thenReturn(sampleEvent());
-
-        mockMvc.perform(post("/api/events")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                "title": "Test Event",
-                                "startTime": "2026-10-01T10:00:00Z"
-                                }
-                                """))
-                .andExpect(status().isCreated());
-    }
-
-    @Test
-    void createEvent_returns403_whenCsrfIsMissing() throws Exception {
-        mockMvc.perform(post("/api/events")
-                        .session(signedInSession())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                "title": "Test Event",
-                                "startTime": "2026-10-01T10:00:00Z"
-                                }
-                                """))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(eventService);
-    }
-
-
-
 }
