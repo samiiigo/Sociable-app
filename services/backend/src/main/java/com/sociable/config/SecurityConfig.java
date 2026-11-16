@@ -26,6 +26,7 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
 import org.springframework.web.util.HttpSessionMutexListener;
 import com.sociable.service.AuthService;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -68,7 +69,8 @@ public class SecurityConfig {
             CorsConfigurationSource corsConfigurationSource, 
             SecurityContextRepository contextRepository,
             CsrfTokenRepository csrfTokenRepository,
-            AuthService authService) throws Exception {
+            AuthService authService,
+            @Value("${app.ingest-api-key:}") String ingestApiKey) throws Exception {
 
         http
             .cors(cors ->
@@ -76,6 +78,8 @@ public class SecurityConfig {
             )
             .csrf(csrf -> csrf
             .csrfTokenRepository(csrfTokenRepository)
+            // The scraper authenticates with a header key, not a session cookie, so CSRF does not apply.
+            .ignoringRequestMatchers(IngestKeyFilter.INGEST_ROUTE)
             )
             .securityContext(context -> context
             .securityContextRepository(contextRepository)
@@ -83,6 +87,9 @@ public class SecurityConfig {
             )
             .addFilterAfter(
             new SessionExpiryFilter(authService), CsrfFilter.class)
+            // After SessionExpiryFilter, which clears the context for requests without a session.
+            .addFilterBefore(
+            new IngestKeyFilter(ingestApiKey), AuthorizationFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
@@ -107,9 +114,11 @@ public class SecurityConfig {
                     "/api/auth/register",
                     "/api/auth/login",
                     "/api/auth/confirm",
-                    "/api/auth/resend-verification",
-                    "/api/events"
+                    "/api/auth/resend-verification"
                 ).permitAll()
+
+                // Only the scraper (X-Ingest-Key) may create events.
+                .requestMatchers(HttpMethod.POST, "/api/events").hasRole(IngestKeyFilter.ROLE)
 
                 .requestMatchers(
                     HttpMethod.GET,

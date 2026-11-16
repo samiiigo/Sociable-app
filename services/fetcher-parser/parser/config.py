@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     # Backend event API
     backend_url: str = "http://localhost:8080"
     backend_timeout_seconds: float = 15.0
+    # Shared ingest key; must equal the backend's app.ingest-api-key (INGEST_API_KEY).
+    backend_api_key: SecretStr | None = None
 
     # Optional geocode.maps.co fallback; local venue lookup needs no API key.
     geocoding_api_key: SecretStr | None = None

@@ -15,6 +15,11 @@ JSON_FEEDS = (
 )
 
 
+def has_own_parser(url: str | None) -> bool:
+    """True if this URL belongs to a source with its own parser (see JSON_FEEDS)."""
+    return any(belongs_to_source(url) for belongs_to_source, _ in JSON_FEEDS)
+
+
 def parse_events(raw_html: str, source: str | None = None) -> list[Event]:
     if not isinstance(raw_html, str) or not raw_html.strip():
         return []

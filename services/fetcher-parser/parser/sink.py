@@ -33,8 +33,10 @@ async def store_events(events: list[Event], result: FetchResultMessage) -> None:
     await send_events(
         events,
         settings.backend_url,
+        api_key=settings.backend_api_key.get_secret_value() if settings.backend_api_key else None,
         timeout=settings.backend_timeout_seconds,
         source_url=result.final_url or result.url,
+        source_id=result.source_id,
     )
     if events:
         log.info(

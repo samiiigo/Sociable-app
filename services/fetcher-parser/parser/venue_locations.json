@@ -1540,5 +1540,35 @@
     "address": "220 W Woods St",
     "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
     "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Industry",
+    "aliases": [
+      "Industry San Marcos",
+      "Industry SMTX"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "110 E Martin Luther King Dr",
+    "address_source": "https://www.austinchronicle.com/columns/day-trips-industry-san-marcos-11774510/"
+  },
+  {
+    "name": "Tantra",
+    "aliases": [
+      "Tantra SMTX",
+      "Tantra",
+      "Tantra San Marcos",
+      "Tantra Coffeehouse"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "217 W Hopkins St",
+    "address_source": "https://communityimpact.com/austin/san-marcos-buda-kyle/dining/2024/08/05/new-and-grown-up-tantra-offers-food-drinks-and-live-music-in-san-marcos",
+    "latitude": 29.8825984,
+    "longitude": -97.9433169,
+    "source": "https://www.openstreetmap.org/node/702833476",
+    "license": "OpenStreetMap contributors, ODbL"
   }
 ]
