@@ -38,9 +38,10 @@ public class EventController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /** Scraper ingestion: 201 for a new event, 200 when an event with the same externalSourceId was updated. */
     @PostMapping
     public ResponseEntity<Event> createEvent(@Valid @RequestBody CreateEventRequest request) {
-        Event saved = eventService.createEvent(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        EventService.SaveResult result = eventService.saveEvent(request);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.event());
     }
 }

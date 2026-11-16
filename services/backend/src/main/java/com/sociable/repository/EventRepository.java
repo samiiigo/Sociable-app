@@ -25,6 +25,8 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
             @Param("category") String category,
             Pageable pageable);
 
+    Optional<Event> findByExternalSourceId(String externalSourceId);
+
     /** Lock before RSVP/group rows because ownership transfer updates another user's RSVP. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")
