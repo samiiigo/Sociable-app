@@ -17,6 +17,7 @@ import { Header } from './components/Header'
 import { EventList } from './components/events/EventList'
 import { EventDetails } from './components/events/EventDetails'
 import { MapView } from './components/map/MapView'
+import { mapPreviewEvents } from './tests/fixtures/mapEvents'
 import { GroupList } from './components/groups/GroupList'
 import { GroupDetail } from './components/groups/GroupDetail'
 import { SettingsPage } from './components/settings/SettingsPage'
@@ -85,7 +86,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<RedirectToEvents />} />
           <Route path="events/:eventId?" element={<EventsRoute />} />
-          <Route path="map" element={<MapView />} />
+          <Route path="map" element={<MapView events={import.meta.env.DEV ? mapPreviewEvents : undefined} isPreview={import.meta.env.DEV} />} />
           <Route path="groups/:groupId?" element={<GroupsRoute />} />
           <Route path="profile/edit?" element={<ProfileRoute />} />
           <Route path="settings" element={<SettingsPage />} />
