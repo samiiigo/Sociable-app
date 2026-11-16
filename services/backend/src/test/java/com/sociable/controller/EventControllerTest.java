@@ -34,11 +34,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.mockito.ArgumentCaptor;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -335,6 +339,95 @@ class EventControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Missing required parameter 'zoom'"));
+    }
+
+    @Test
+    void getEvents_rejectsLatitudeOutOfRange() throws Exception {
+        mockMvc.perform(get("/api/events")
+                        .param("minLatitude", "-91")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "-98.0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getEvents_rejectsReversedLatitudeBounds() throws Exception {
+        mockMvc.perform(get("/api/events")
+                        .param("minLatitude", "35")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30")
+                        .param("maxLongitude", "-98.0"))
+                .andExpect(status().isBadRequest());
+
+        // Invalid bounds must be rejected before the service (and DB) are touched.
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    void getEvents_rejectsMaxLatitudeOutOfRange() throws Exception {
+        mockMvc.perform(get("/api/events")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "91")
+                        .param("maxLongitude", "-98.0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getEvents_rejectsMaxLongitudeOutOfRange() throws Exception {
+        mockMvc.perform(get("/api/events")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "181"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getEvents_rejectsMinLongitudeOutOfRange() throws Exception {
+        mockMvc.perform(get("/api/events")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-181")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "-98.0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getEventClusters_passesBoundaryZoomLevelsToService() throws Exception {
+        when(eventService.getEventClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                anyInt(), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        for (String zoom : List.of("0", "22")) {
+            mockMvc.perform(get("/api/events/clusters")
+                            .param("minLatitude", "29.5")
+                            .param("minLongitude", "-98.5")
+                            .param("maxLatitude", "30.0")
+                            .param("maxLongitude", "-98.0")
+                            .param("zoom", zoom))
+                    .andExpect(status().isOk());
+        }
+
+        // The boundary zoom values must reach the service unchanged.
+        ArgumentCaptor<Integer> zoom = ArgumentCaptor.forClass(Integer.class);
+        verify(eventService, times(2)).getEventClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                zoom.capture(), any(Pageable.class));
+        assertThat(zoom.getAllValues()).containsExactly(0, 22);
+    }
+
+    @Test
+    void getEventClusters_rejectsNegativeZoom() throws Exception {
+        mockMvc.perform(get("/api/events/clusters")
+                        .param("minLatitude", "29.5")
+                        .param("minLongitude", "-98.5")
+                        .param("maxLatitude", "30.0")
+                        .param("maxLongitude", "-98.0")
+                        .param("zoom", "-1"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
