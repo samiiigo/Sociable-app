@@ -44,7 +44,7 @@ All endpoints are prefixed with `/api/events`.
 
 | Method | Path              | Description              | Request Body         |
 |--------|-------------------|--------------------------|----------------------|
-| GET    | `/api/events`     | List all events          | —                    |
+| GET    | `/api/events`     | List events, optionally filtered by city/category or map viewport | — |
 | GET    | `/api/events/{id}`| Get a single event by ID | —                    |
 | POST   | `/api/events`     | Create a new event       | `CreateEventRequest` |
 
@@ -73,6 +73,42 @@ All endpoints are prefixed with `/api/events`.
 
 `title` and `startTime` are required. All other fields are optional.
 
+### Map viewport search
+
+Pass all four bounds to return only events inside the visible map rectangle:
+
+```
+GET /api/events?minLatitude=29.5&minLongitude=-98.5&maxLatitude=30.0&maxLongitude=-98.0&page=0&size=20
+```
+
+`minLatitude`, `minLongitude`, `maxLatitude`, and `maxLongitude` must be supplied
+together. Latitude must be between -90 and 90, longitude between -180 and 180,
+and `minLatitude` cannot exceed `maxLatitude`. Results use the existing Spring
+`Page` response (`content`, `totalElements`, `totalPages`, and pagination links).
+The database uses the PostGIS GiST index on `events.location`; events without
+coordinates are excluded from viewport results. A viewport crossing the
+international date line is supported by setting `minLongitude` greater than
+`maxLongitude`.
+
+### Map clustering
+
+For dense maps, return aggregated clusters instead of individual events:
+
+```
+GET /api/events/clusters?minLatitude=29.0&minLongitude=-99.0&maxLatitude=31.0&maxLongitude=-96.0&zoom=10
+```
+
+All four bounds are required, plus `zoom` (0–22, the map zoom level). Events are
+grouped into a grid whose cell size shrinks as `zoom` increases (Web Mercator,
+via PostGIS `ST_SnapToGrid`). The response is a JSON array of clusters:
+
+```json
+[ { "latitude": 29.8888, "longitude": -97.9431, "eventCount": 5 } ]
+```
+
+Each cluster's position is the centroid of its member events. Events without
+coordinates are excluded. Optional `city`/`category` filters also apply.
+
 ### Error Responses
 
 | Status | Meaning                                      |
@@ -81,13 +117,49 @@ All endpoints are prefixed with `/api/events`.
 | 404    | Event not found                              |
 | 500    | Unexpected server error                      |
 
-## Running Tests
+## Testing
+
+### Automated tests
 
 ```bash
 mvn test
 ```
 
-Tests cover the service layer (`EventServiceTest`) and controller layer (`EventControllerTest`) using JUnit 5 and Mockito.
+Covers the service and controller layers (`EventServiceTest`, `EventControllerTest`)
+with JUnit 5 + Mockito, plus a real-PostGIS integration test
+(`EventRepositoryPostgisTest`) using Testcontainers. The integration test is
+skipped automatically when Docker is unavailable or incompatible.
+
+### Manually testing the map endpoints (viewport & clustering)
+
+1. Start local Supabase (`supabase start`) and load the demo data:
+   ```bash
+   docker exec -i -e PGPASSWORD=postgres supabase_db_sociable \
+     psql -U postgres -d postgres < database/seed/demo_events.sql
+   ```
+2. Run the backend against local Supabase (the override keeps cloud credentials
+   in `application-local.properties` from loading):
+   ```bash
+   mvn spring-boot:run "-Dspring-boot.run.jvmArguments=-Dspring.config.import= -Dsupabase.publishable-key=dummy"
+   ```
+3. Hit the endpoints (browser or curl) and confirm the expected results:
+
+   | Request | Expected |
+   |---|---|
+   | `GET /api/events?minLatitude=29.85&minLongitude=-98.0&maxLatitude=29.92&maxLongitude=-97.90` | 5 events (`totalElements: 5`) |
+   | `GET /api/events/clusters?minLatitude=29.0&minLongitude=-99.0&maxLatitude=31.0&maxLongitude=-96.0&zoom=10` | 1 cluster, `eventCount: 5` |
+   | `GET /api/events/clusters?minLatitude=29.0&minLongitude=-99.0&maxLatitude=31.0&maxLongitude=-96.0&zoom=17` | 4 clusters (counts 2, 1, 1, 1) |
+   | `GET /api/events?minLatitude=29.5` (partial bounds) | 400 |
+   | `GET /api/events/clusters?...&zoom=99` | 400 |
+
+4. Clean up the demo data when done:
+   ```bash
+   docker exec -e PGPASSWORD=postgres supabase_db_sociable \
+     psql -U postgres -d postgres -c "DELETE FROM public.events WHERE external_source_id LIKE 'scrum23-demo-%';"
+   ```
+
+See [docs/events-map/README.md](../../docs/events-map/README.md) for the design
+and the geospatial query details.
 
 ## Project Structure
 

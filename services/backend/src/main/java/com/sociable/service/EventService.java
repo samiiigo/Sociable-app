@@ -1,15 +1,18 @@
 package com.sociable.service;
 
 import com.sociable.dto.CreateEventRequest;
+import com.sociable.dto.EventCluster;
 import com.sociable.model.Event;
 import com.sociable.repository.EventRepository;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,13 +23,65 @@ public class EventService {
     public record SaveResult(Event event, boolean created) {}
 
     private final EventRepository eventRepository;
+    private final double clusterCellPixels;
 
-    public EventService(EventRepository eventRepository) {
+    public EventService(
+            EventRepository eventRepository,
+            @Value("${app.events.clustering.cell-pixels:60}") double clusterCellPixels) {
         this.eventRepository = eventRepository;
+        this.clusterCellPixels = clusterCellPixels;
     }
 
     public Page<Event> getEvents(String city, String category, Pageable pageable) {
         return eventRepository.findByFilters(city, category, pageable);
+    }
+
+    public Page<Event> getEvents(
+            String city,
+            String category,
+            double minLatitude,
+            double minLongitude,
+            double maxLatitude,
+            double maxLongitude,
+            Pageable pageable) {
+        return eventRepository.findByViewport(
+                city,
+                category,
+                minLatitude,
+                minLongitude,
+                maxLatitude,
+                maxLongitude,
+                pageable);
+    }
+
+    public List<EventCluster> getEventClusters(
+            String city,
+            String category,
+            double minLatitude,
+            double minLongitude,
+            double maxLatitude,
+            double maxLongitude,
+            int zoom,
+            Pageable pageable) {
+        double worldWidthMeters = 40075016.68557849;
+        double gridSizeMeters = worldWidthMeters * clusterCellPixels
+                / (256.0 * Math.pow(2, zoom));
+
+        return eventRepository.findClusters(
+                        city,
+                        category,
+                        minLatitude,
+                        minLongitude,
+                        maxLatitude,
+                        maxLongitude,
+                        gridSizeMeters,
+                        pageable)
+                .stream()
+                .map(row -> new EventCluster(
+                        ((Number) row[0]).doubleValue(),
+                        ((Number) row[1]).doubleValue(),
+                        ((Number) row[2]).longValue()))
+                .toList();
     }
 
     public Optional<Event> getEventById(UUID id) {
