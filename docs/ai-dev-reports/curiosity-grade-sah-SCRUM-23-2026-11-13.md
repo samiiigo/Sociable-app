@@ -2,63 +2,66 @@
 
 ## Executive summary
 
-The report documents a sustained exploration of a Spring Boot/PostGIS viewport and clustering feature. The student's questions moved beyond implementation details into validation, database semantics, frontend behavior, environment choice, microservice boundaries, and independent scaling. The strongest evidence is the student's repeated testing of what the implementation actually proves, especially the distinction between mocked tests, real PostGIS behavior, and browser behavior.
+The report documents the student's exploration of a Spring Boot/PostGIS viewport and clustering feature. The student asked for implementation explanations, challenged whether tests proved actual map behavior, examined service and microservice tradeoffs, and later questioned the minimum necessary validation coverage. The updated portion also investigates a discrepancy between two cluster counts and considers whether repeated seeding created duplicate rows. Verification evidence includes focused and full Maven test runs, although the real PostGIS tests were skipped because Docker was unavailable.
 
 ## Curiosity rubric
 
 ### (i) Clarification / requests for detail — 3/3
 
-**Evidence:** “Explain me what code changes have you made and tell me how clustering algorithm was implemented?” (Transcript turn 14) and “explain how the clustering query works step by step” (Transcript turn 28).
+**Evidence:** “explain how the clustering query works step by step” (Transcript turn 28) and “How will I be able to add more test cases for the endpoint check?” (updated transcript).
 
-**Depth justification:** These requests ask for structured, line-level and algorithm-level explanations of a consequential implementation rather than accepting a high-level description.
+**Depth justification:** The student repeatedly requested concrete, stepwise explanations of SQL execution, code responsibilities, and how to extend the test suite.
 
-**Ungraded event count:** 8 clarification/detail events.
+**Ungraded event count:** 10 clarification/detail events.
 
 ### (ii) Challenge / skepticism — 3/3
 
-**Evidence:** “How do we know how our logic works without actually testing if it shows correctly in the map in the frontend?” (Transcript turn 26) and “did you test on cloud or local supabase? Which is the preferred environment to test?” (Transcript turn 32).
+**Evidence:** “How do we know how our logic works without actually testing if it shows correctly in the map in the frontend?” (Transcript turn 26) and “I meant that do -181, 181, -91, 91, and reversed bounds each test something different or just repeat the same validation?” (updated transcript).
 
-**Depth justification:** The student directly challenged whether the reported tests established the claimed behavior and exposed the gap between unit-test evidence, real database execution, and frontend verification.
+**Depth justification:** The student tested whether the evidence actually supported the implementation and challenged an overly broad interpretation of the validation tests rather than simply accepting the first explanation.
 
-**Ungraded event count:** 6 challenge/verification events.
+**Supporting verification evidence:** The report records focused controller testing with 24 passing tests and a full backend run with 189 passing tests, while explicitly noting five skipped PostGIS tests.
+
+**Ungraded event count:** 8 challenge/verification events.
 
 ### (iii) Why / tradeoffs — 3/3
 
-**Evidence:** “why can't a normal database do map queries? What's a bounding box, and how is it different from events near me?” (Transcript turn 23) and “but why can't we scale each of them separately in the same database?” (Transcript turn 37).
+**Evidence:** “but why can't we scale each of them separately in the same database?” (Transcript turn 37) and “What's the fewest of these needed to prove it works?” (updated transcript).
 
-**Depth justification:** These questions examine alternative designs and system-level tradeoffs involving GIS versus ordinary columns, viewport versus radius semantics, service boundaries, deployment, and database contention.
+**Depth justification:** These questions examine architectural tradeoffs and the evidentiary cost of additional tests, including deployment boundaries, shared databases, validation coverage, and real versus mocked testing.
 
-**Ungraded event count:** 8 why/tradeoff events.
+**Ungraded event count:** 9 why/tradeoff events.
 
-### (iv) Error-response behavior — 2/3
+### (iv) Error-response behavior — 3/3
 
-**Evidence:** “Why isn't there EventService test for the updated code?” (Transcript turn 8) and “How do we know how our logic works without actually testing if it shows correctly in the map in the frontend?” (Transcript turn 26).
+**Evidence:** “while my teammate ran this and he got eventCount as 10? What is the error?” followed by “Did the number mismatch occur because he seeded the duplicate events twice” (updated transcript).
 
-**Depth justification:** The student probed verification gaps and questioned missing coverage, but the transcript does not show sustained, step-by-step probing of the specific Mockito or generic-type failures after the first fixes.
+**Depth justification:** The student did not merely accept the differing result; they investigated plausible causes, distinguished repeated endpoint calls from repeated seeding, and connected the discrepancy to the query's `COUNT(*)` behavior and database state.
 
-**Ungraded event count:** 2 probing/error-response events.
+**Ungraded event count:** 3 probed error/unexpected-behavior episodes.
 
-**Error episodes:** 5 total (PROBED 2, ACCEPTED 3, LOOPED 0).
+**Error episodes:** 6 total (PROBED 3, ACCEPTED 3, LOOPED 0).
 
-- Episode 1, repository-root Maven failure: ACCEPTED; no student follow-up about that command failure is recorded.
-- Episode 2, Mockito constructor-injection failure: ACCEPTED; no direct student follow-up about that failure is recorded.
-- Episode 3, `List<Object[]>` generic-type failure: ACCEPTED; no direct student follow-up about that failure is recorded.
-- Episode 4, frontend map not wired to cluster markers: PROBED; the student asked how to verify the behavior in the actual frontend (Transcript turn 26).
-- Episode 5, no real PostGIS/cloud execution: PROBED; the student explicitly asked which environment had been tested and how to test real scraper data (Transcript turns 32 and 34).
+- Episode 1, Maven was initially run from the repository root without a `pom.xml`: ACCEPTED.
+- Episode 2, Mockito could not construct `EventService` after the constructor change: ACCEPTED.
+- Episode 3, the cluster-row test had a generic `List<Object[]>` inference failure: ACCEPTED.
+- Episode 4, the frontend map was not wired to fetch and display cluster markers: PROBED.
+- Episode 5, real PostGIS/cloud execution had not been performed: PROBED.
+- Episode 6, the student's and teammate's cluster counts differed (`5` versus `10`): PROBED.
 
 ## Notes for the grader (neutral)
 
-Curiosity concentrated on correctness and system boundaries: what validation guarantees, what tests actually execute, how GIS differs from numeric filtering, how clustering behaves at different zoom levels, and whether an endpoint should become a separately scalable service. The student also requested progressively more detailed explanations, including file responsibilities, line-level behavior, query execution order, and frontend/backend interaction. Some implementation failures were resolved in the tool activity without a recorded student follow-up specifically probing those failure messages.
+Curiosity is concentrated on implementation reasoning, verification boundaries, and architecture. The student moved from asking how the feature works to asking what each test proves, how many tests are actually necessary, and why two environments could produce different counts. Several earlier implementation failures were resolved in the tool activity without a recorded student follow-up specifically probing those failure messages; later testing and data discrepancies were questioned directly.
 
 ## AI Sycophancy — No grade impact
 
-No material flattery or over-praise was observed in the captured AI responses. The AI correctly held ground on several technical distinctions, including that an endpoint is not itself a microservice, that unit tests do not prove PostGIS SQL correctness, and that the frontend map was not yet wired to render clustering. The AI also acknowledged the missing real-database verification rather than presenting mocked tests as proof of end-to-end behavior.
+No material flattery or over-praise was observed. The AI correctly held its ground when explaining that passing controller/service tests does not prove PostGIS SQL or browser behavior, and when distinguishing an endpoint from a separately deployed microservice. The AI also treated the cluster-count mismatch as a diagnosis to verify rather than claiming duplicate seeding as proven fact.
 
 ## Performativity (preliminary)
 
-The questioning appears specific and substantive rather than generic: the student repeatedly connected questions to concrete code, test behavior, SQL operators, deployment boundaries, and the fetcher-parser data path. This is a preliminary signal, not a definitive judgment of intent.
+The questioning appears specific and substantive: it refers to concrete coordinates, zoom values, test branches, Maven results, SQL counting behavior, and database seeding. This is a preliminary signal, not a definitive judgment of intent.
 
 ```csv
 student_id,student_name,assignment,dim_i,dim_ii,dim_iii,dim_iv,events_i,events_ii,events_iii,err_episodes,probed,accepted,looped,date
-A05374784,Aayush Raj Sah,SCRUM-23,3,3,3,2,8,6,8,5,2,3,0,2026-11-13
+A05374784,Aayush Raj Sah,SCRUM-23,3,3,3,3,10,8,9,6,3,3,0,2026-11-15
 ```
