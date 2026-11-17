@@ -40,3 +40,32 @@ sources:
     enabled: true
     next_page_selector: 'button:has-text("Load More")'
 
+  - id: industry-san-marcos
+    name: Industry San Marcos (Elfsight calendar)
+    urls:
+      - "https://core.service.elfsight.com/p/boot/?page=https%3A%2F%2Fsmtx-industrytx-com.filesusr.com%2Fhtml%2F4262bf_6cedf46e7934ee0bb788af7e891f7f2e.html&w=bec62c3d-6c45-434d-a362-4360c5434e00"
+    mode: fetch
+    render: false        # plain JSON, no browser needed
+    interval_minutes: 720
+    enabled: true
+
+  - id: the-marc
+    name: The Marc (San Marcos venue)
+    urls:
+      - "https://script.google.com/macros/s/AKfycbw9mrBBlgtHf2JRC4EIhLVWbLLwlQE4FJRjQYY7gYyfYHSe8iTJyyNMUnxvKhWEEqwk/exec"
+    mode: fetch
+    render: false
+    interval_minutes: 720
+    enabled: true
+
+  - id: tantra-san-marcos
+    name: Tantra San Marcos (venue events)
+    urls:
+      - https://www.tantrasanmarcos.com/general-4
+    mode: listing
+    render: false
+    link_selector: 'a[href^="https://www.tantrasanmarcos.com/event-info/"], a[href^="/event-info/"]'
+    max_pages: 1
+    max_links: 30
+    interval_minutes: 720
+    enabled: true

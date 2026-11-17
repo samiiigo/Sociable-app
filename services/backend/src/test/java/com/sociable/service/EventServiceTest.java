@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -95,20 +96,92 @@ class EventServiceTest {
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void createEvent_savesAndReturnsEvent() {
-        CreateEventRequest request = new CreateEventRequest(
-                "Test Event", null, null, null, null, null,
-                null, null, null, OffsetDateTime.now(),
-                null, null, null, null, null, null, null
+    private CreateEventRequest request(String externalSourceId) {
+        return new CreateEventRequest(
+                "Test Event", "desc", "Venue", "San Marcos", null, null,
+                null, null, null, OffsetDateTime.parse("2026-12-01T19:30:00-06:00"),
+                null, null, null, "https://example.com/e", null, null, externalSourceId
         );
-        Event saved = sampleEvent();
-        when(eventRepository.save(any(Event.class))).thenReturn(saved);
+    }
 
-        Event result = eventService.createEvent(request);
+    @Test
+    void saveEvent_withoutKey_alwaysInserts() {
+        when(eventRepository.save(any(Event.class))).thenAnswer(call -> call.getArgument(0));
 
-        assertThat(result).isNotNull();
-        assertThat(result.getTitle()).isEqualTo("Test Event");
-        verify(eventRepository).save(any(Event.class));
+        EventService.SaveResult result = eventService.saveEvent(request(null));
+
+        assertThat(result.created()).isTrue();
+        assertThat(result.event().getTitle()).isEqualTo("Test Event");
+        assertThat(result.event().getExternalSourceId()).isNull();
+        verify(eventRepository, never()).findByExternalSourceId(any());
+    }
+
+    @Test
+    void saveEvent_blankKey_isTreatedAsNoKey() {
+        when(eventRepository.save(any(Event.class))).thenAnswer(call -> call.getArgument(0));
+
+        EventService.SaveResult result = eventService.saveEvent(request("  "));
+
+        assertThat(result.created()).isTrue();
+        assertThat(result.event().getExternalSourceId()).isNull();
+        verify(eventRepository, never()).findByExternalSourceId(any());
+    }
+
+    @Test
+    void saveEvent_newKey_insertsWithKey() {
+        when(eventRepository.findByExternalSourceId("abc")).thenReturn(Optional.empty());
+        when(eventRepository.saveAndFlush(any(Event.class))).thenAnswer(call -> call.getArgument(0));
+
+        EventService.SaveResult result = eventService.saveEvent(request("abc"));
+
+        assertThat(result.created()).isTrue();
+        assertThat(result.event().getExternalSourceId()).isEqualTo("abc");
+    }
+
+    @Test
+    void saveEvent_existingKey_updatesTheSameRowInsteadOfInserting() {
+        UUID id = UUID.randomUUID();
+        OffsetDateTime created = OffsetDateTime.parse("2026-11-01T00:00:00Z");
+        Event existing = Event.builder().id(id).title("Old title").externalSourceId("abc")
+                .startTime(OffsetDateTime.now()).createdAt(created).build();
+        when(eventRepository.findByExternalSourceId("abc")).thenReturn(Optional.of(existing));
+        when(eventRepository.save(any(Event.class))).thenAnswer(call -> call.getArgument(0));
+
+        EventService.SaveResult result = eventService.saveEvent(request("abc"));
+
+        assertThat(result.created()).isFalse();
+        assertThat(result.event().getId()).isEqualTo(id);
+        assertThat(result.event().getTitle()).isEqualTo("Test Event");
+        assertThat(result.event().getDescription()).isEqualTo("desc");
+        assertThat(result.event().getCreatedAt()).isEqualTo(created);
+        assertThat(result.event().getUpdatedAt()).isNotNull();
+        verify(eventRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void saveEvent_lostInsertRace_updatesTheWinningRow() {
+        Event winner = Event.builder().id(UUID.randomUUID()).title("Test Event").externalSourceId("abc")
+                .startTime(OffsetDateTime.now()).build();
+        when(eventRepository.findByExternalSourceId("abc"))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(winner));
+        when(eventRepository.saveAndFlush(any(Event.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"));
+        when(eventRepository.save(any(Event.class))).thenAnswer(call -> call.getArgument(0));
+
+        EventService.SaveResult result = eventService.saveEvent(request("abc"));
+
+        assertThat(result.created()).isFalse();
+        assertThat(result.event().getId()).isEqualTo(winner.getId());
+    }
+
+    @Test
+    void saveEvent_integrityErrorForAnotherReason_isRethrown() {
+        when(eventRepository.findByExternalSourceId("abc")).thenReturn(Optional.empty());
+        when(eventRepository.saveAndFlush(any(Event.class)))
+                .thenThrow(new DataIntegrityViolationException("null value in column"));
+
+        assertThatThrownBy(() -> eventService.saveEvent(request("abc")))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

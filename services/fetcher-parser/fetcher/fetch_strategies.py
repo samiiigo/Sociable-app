@@ -25,7 +25,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urljoin, urlparse
-from urllib.robotparser import RobotFileParser
 
 import httpx
 import structlog
@@ -35,6 +34,7 @@ from playwright.async_api import Error as PlaywrightError
 
 from fetcher import metrics
 from fetcher.config import settings
+from fetcher.robots import RobotsParser
 
 log = structlog.get_logger()
 
@@ -166,14 +166,14 @@ class RobotsCache:
     """Small in-memory cache of robots.txt rules, keyed by domain."""
 
     def __init__(self):
-        self._cache: dict[str, RobotFileParser] = {}
+        self._cache: dict[str, RobotsParser] = {}
 
     async def is_allowed(self, url: str, client: httpx.AsyncClient) -> bool:
         if not settings.respect_robots_txt:
             return True
         domain = urlparse(url).netloc
         if domain not in self._cache:
-            rp = RobotFileParser()
+            rp = RobotsParser()
             robots_url = f"{urlparse(url).scheme}://{domain}/robots.txt"
             try:
                 #Identify ourselves here too, not just on page requests.

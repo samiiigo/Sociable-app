@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "shows": [
+    {
+      "id": "f6f1949a",
+      "type": "club",
+      "title": "Perreo Thursdays",
+      "subtitle": "Perreo, cumbia and Latin club sounds",
+      "date": "2026-11-12",
+      "doors": "10:00 PM",
+      "url": "",
+      "img": "https://lh3.googleusercontent.com/d/1OuTy9yJ2kLDKn2TAwKJpbhRkTYiAvcT4=w1200"
+    },
+    {
+      "id": "42266a7a",
+      "type": "club",
+      "title": "House Party: Fall Edition",
+      "subtitle": "Hip-hop, R&B and throwbacks",
+      "date": "2026-11-14",
+      "doors": "10:00 PM",
+      "url": "",
+      "img": "https://lh3.googleusercontent.com/d/1jLHnt5QGWKkXoG8HTug2KTJmg2oGO7D9=w1200"
+    },
+    {
+      "id": "7b9d5f09",
+      "type": "ticketed",
+      "title": "Our Last Daze Food Drive",
+      "subtitle": "Local Metal bands for a cause! Come rock out and support hungry families this season ~ featuring Our Last Daze, Hatewaker & more! FREE ADMISSION",
+      "date": "2026-11-19",
+      "doors": "7:00 PM",
+      "url": "https://www.instagram.com/p/DfVsGaqgJil/?utm_source=ig_web_copy_link&vrfl=MzRlODBiNWFlZA==&srtk=MzRlODBiNWFlZA==",
+      "img": "https://lh3.googleusercontent.com/d/1IQY8K3sXb4ltOTcXuPsAzD85-eSX8zj6=w1200"
+    },
+    {
+      "id": "9c151387",
+      "type": "ticketed",
+      "title": "Bingo Loco",
+      "subtitle": "Name That Song bingo party",
+      "date": "2026-12-04",
+      "doors": "",
+      "url": "https://us.bingoloco.com/texas?search%5BState%5D%5B%5D=Texas&search%5Bcity%5D=San%20Marcos",
+      "img": "https://lh3.googleusercontent.com/d/1d4guqKTRYp5uAM3xF7W9unQdAtcecuVg=w1200"
+    },
+    {
+      "id": "4.63E+51",
+      "type": "ticketed",
+      "title": "Richard Finger",
+      "subtitle": "AfterDark & Special Delivery present",
+      "date": "2027-02-05",
+      "doors": "",
+      "url": "https://www.etix.com/ticket/p/96525275/richard-finger-san-marcos-the-marc-sd-presents",
+      "img": "https://lh3.googleusercontent.com/d/1hTy91Ta3Wo_7OJAM5xXs8wVenhFQqSv2=w1200"
+    },
+    {
+      "id": "03b7414e",
+      "type": "ticketed",
+      "title": "Effin: Heartbeats Tour",
+      "subtitle": "AfterDark & Special Delivery present",
+      "date": "2027-03-13",
+      "doors": "",
+      "url": "https://www.etix.com/ticket/p/97355575/effin-heartbeats-tour-san-marcos-the-marc-sd-presents",
+      "img": "https://lh3.googleusercontent.com/d/1pRkF1v-p-rvgs5lBqD11L5nud2K06JPh=w1200"
+    }
+  ],
+  "updated": "2026-11-11T10:24:13.683Z"
+}
