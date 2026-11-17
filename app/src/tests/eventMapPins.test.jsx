@@ -1,9 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
-import { MapView } from '../components/map/MapView';
+import { MapView as MapViewComponent } from '../components/map/MapView';
+import { useGeolocation } from '../hooks/useGeolocation';
 import { EventMapCard, hasMapCoordinates, normalizeMapCoordinates } from '../components/map/EventMapPins';
 import { mockEvents, mapPreviewEvents } from './fixtures/mapEvents';
 import { localDay } from '../components/map/mapDateFilter.jsx';
+
+function MapView(props) {
+  const geolocation = useGeolocation();
+  return <MapViewComponent {...props} geolocation={geolocation} />;
+}
 
 function applyAndReopen() {
   fireEvent.click(screen.getByRole('button', { name: 'Apply dates' }));

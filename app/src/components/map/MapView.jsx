@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import L from "leaflet";
 import { MapPin, RotateCcw, SlidersHorizontal } from "lucide-react";
-import { useGeolocation } from "../../hooks/useGeolocation";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 import { hasMapCoordinates, useEventMapPins } from "./EventMapPins";
@@ -24,7 +23,7 @@ const userIcon = L.divIcon({
   iconAnchor: [18, 18],
 });
 
-export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = false }) {
+export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = false, geolocation }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -68,7 +67,7 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
     continueRequest,
     refresh,
     stop,
-  } = useGeolocation();
+  } = geolocation;
 
   const locationButtonRef = useRef(null);
   const statusPanelRef = useRef(null);
@@ -250,9 +249,18 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
                 Show your location on the map?
               </p>
               <p className="mt-1">
-                Sociable will use your current location to center the map and
-                show where you are. We won't save your location. Your browser
-                may ask for permission.
+                Sociable will use your device&apos;s location to center the map and
+                show your position. Your coordinates stay temporarily in this
+                page&apos;s memory while you navigate around the app. We don&apos;t
+                save them to your account or send them to Sociable&apos;s backend.
+                They are cleared when you stop using location, log out, or reload
+                the page.
+              </p>
+
+              <p className="mt-1">
+                Map tiles are loaded from OpenStreetMap, which receives your IP
+                address and requests identifying the area you view. Your browser
+                may also ask for location permission.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={continueRequest} className={controlClass}>
@@ -291,9 +299,7 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
                 <button type="button" onClick={refresh} className={controlClass}>
                   Refresh location
                 </button>
-                <button type="button" onClick={stop} className={controlClass}>
-                  Stop using my location
-                </button>
+          
               </div>
             </>
           )}
@@ -352,6 +358,22 @@ export function MapView({ events = EMPTY_EVENTS, isLoading = false, isPreview = 
                 </button>
               </div>
             </>
+          )}
+          {(status === "requesting" || coordinates !== null) && (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={stop}
+                className={controlClass}
+              >
+                Stop using my location
+              </button>
+
+              <p className="mt-1 text-xs">
+                This clears your location from the map. Browser location
+                permission is managed separately in your browser settings.
+              </p>
+            </div>
           )}
         </div>
       )}

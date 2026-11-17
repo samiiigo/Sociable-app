@@ -46,6 +46,7 @@ import { useEventRsvp } from './hooks/useEventRsvp'
 import { useRsvpCounts } from './hooks/useRsvpCounts'
 import { useMyGroups } from './hooks/useMyGroups'
 import { useGroupMembers } from './hooks/useGroupMembers'
+import { useGeolocation } from './hooks/useGeolocation'
 import { getMyRsvps } from './services/rsvpService'
 
 function eventPath(id) {
@@ -86,7 +87,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<RedirectToEvents />} />
           <Route path="events/:eventId?" element={<EventsRoute />} />
-          <Route path="map" element={<MapView events={import.meta.env.DEV ? mapPreviewEvents : undefined} isPreview={import.meta.env.DEV} />} />
+          <Route path="map" element={<MapRoute />} />
           <Route path="groups/:groupId?" element={<GroupsRoute />} />
           <Route path="profile/edit?" element={<ProfileRoute />} />
           <Route path="settings" element={<SettingsPage />} />
@@ -97,7 +98,21 @@ export default function App() {
   )
 }
 
+function MapRoute() {
+  const { geolocation } = useOutletContext()
+
+  return (
+    <MapView
+      geolocation={geolocation}
+      events={import.meta.env.DEV ? mapPreviewEvents : undefined}
+      isPreview={import.meta.env.DEV}
+    />
+  )
+}
+
 function AppShell() {
+  // Keep the last fix across child-route navigation, until this shell unmounts.
+  const geolocation = useGeolocation()
   const navigate = useNavigate()
   const location = useLocation()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -332,6 +347,7 @@ function AppShell() {
         <div className="flex min-h-0 w-full min-w-0 flex-1 overflow-hidden">
           <Outlet
             context={{
+              geolocation,
               events,
               filteredEvents,
               liveEvents,

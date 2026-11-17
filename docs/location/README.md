@@ -6,14 +6,14 @@
 | --- | --- | --- |
 | **8 — Request-flow README** | Document permission timing, explanation copy, UI states, map behavior, and fallback UX. | Design documented below; implementation belongs to Scrum 11. |
 | **11 — Current: capture and display** | Request browser location permission per the design, center/pan the map, render the user's marker, and handle permission denial and other failures. | Frontend only; temporary coordinates and permission-flow state. No location payload is sent to Sociable services. |
-| **15 — Next: privacy and nearby-events integration** | Decide whether/how location is persisted, define appropriate consent tracking, and implement or verify secure location delivery from the client to the nearby-events microservice. | Persistence, consent-record design, and service contract are pending decisions. Do not implement this work as part of Scrum 11. |
+| **15 — Map-only privacy** | Document no persistence, temporary consent tracking, disclosure, and withdrawal behavior. | Nearby-events integration is deferred. No device-location payload is sent to Sociable services. |
 | **17 — Frontend unit tests** | Write frontend unit tests for location capture, map behavior, lifecycle, and agreed privacy behavior. | New frontend unit-test authoring belongs here. Service and deployment verification remain in Scrum 15. |
 
-Event locations, event pins, and event selection on the map belong to a separate user story owned by a teammate. Event filtering, results panels, and changes to the Events screen are outside these scrums unless separately agreed. Scrum 15 covers the location payload flow; it does not implicitly include a nearby-events UI.
+Event locations, event pins, and event selection on the map belong to a separate user story owned by a teammate. Event filtering, results panels, and changes to the Events screen are outside these scrums unless separately agreed. Scrum 15 now covers map-only privacy; nearby-events transport and UI are deferred.
 
 ## Current starting point
 
-- The `/map` route uses Leaflet, opens on San Marcos, and has a Reset view button. It has no user marker yet ([MapView](../../app/src/components/map/MapView.jsx)).
+- The `/map` route uses Leaflet, opens on San Marcos, and has Reset view, browser geolocation, and a user marker ([MapView](../../app/src/components/map/MapView.jsx)).
 - The map route is inside the authenticated app ([App](../../app/src/App.jsx)). Showing a local user marker requires no new backend authentication rule or endpoint.
 - Scrum 11 needs no profile location attribute: the user's coordinates remain temporarily in frontend memory. Scrum 15 must document its persistence decision before any storage changes.
 
@@ -30,7 +30,7 @@ The following design records the request flow from Scrum 8 for implementation in
 
 ### Permission timing, copy, and states
 
-The first click on **Use my location** opens the app's inline explanation. Only the **Continue** action in that explanation calls the browser Geolocation API. Choosing **Not now** closes it. **Try again** after a denial or temporary failure returns to this explanation; **Refresh location** after a grant requests a new fix directly because the user already opted in during this visit. This preserves a clear decision point even if the browser has remembered a previous permission choice.
+The first click on **Use my location** opens the app's inline explanation. Only the **Continue** action in that explanation calls the browser Geolocation API. Choosing **Not now** closes it. **Try again** after a denial or temporary failure returns to this explanation; **Refresh location** after a grant requests a new fix directly because the user already opted in during this signed-in page session. Navigating between app pages preserves the last fix and consent state without requesting a new fix. Stop, logout, or reload clears that state and requires fresh app opt-in.
 
 | State | Visible copy and actions | Map behavior |
 | --- | --- | --- |
@@ -63,22 +63,22 @@ Implement the Scrum 8 design above. New frontend unit tests are reserved for Scr
 
 ### Frontend work
 
-1. Add a small geolocation controller or hook to hold `idle`, `explaining`, `requesting`, `success`, and error states. Check `window.isSecureContext` and `navigator.geolocation`; guard against late callbacks after route unmount or a newer request. Treat browser permission state as advisory: `navigator.permissions` may be absent or inconsistent, so the geolocation callback determines the result.
+1. Add a small geolocation controller or hook to hold `idle`, `explaining`, `requesting`, `success`, and error states. Check `window.isSecureContext` and `navigator.geolocation`; guard against late callbacks after the authenticated shell unmounts, Stop, or a newer request. Treat browser permission state as advisory: `navigator.permissions` may be absent or inconsistent, so the geolocation callback determines the result.
 2. Update [MapView](../../app/src/components/map/MapView.jsx) and [map.css](../../app/src/components/map/map.css) for the explanation, status/fallback UI, **You are here** marker, and reduced-motion styling. Keep the user marker synchronized with React state and remove its layer/listeners on cleanup. Validate finite latitude/longitude before rendering or centering. Do not add event marker layers.
 3. Request a single fix with `getCurrentPosition()` after opt-in, with a finite timeout. Support explicit refresh; do not start continuous location tracking. Keep coordinates out of event services, URLs, browser storage, and analytics.
-4. Clear the fix and ignore pending callbacks on **Stop using my location**, logout, or leaving the map route. Returning to the map starts the app's opt-in flow again; browser permission may still be remembered separately. Do not change event fetching, distance settings, or the Events screen.
-5. Keep browser capture and permission state in a reusable hook, explanation/status rendering in the UI, and marker/centering behavior in the Leaflet integration. Own the hook in a stable map-route component so visual layout changes do not reset the current visit. Leaving that route still clears location. A future map-library replacement should require adapting the map integration rather than rewriting browser capture.
+4. Clear the fix and ignore pending callbacks on **Stop using my location**, logout/session expiry, or reload. Navigating to another authenticated app route preserves the fix and consent; returning to the map displays the last fix without a new device request. A pending one-shot request may finish during navigation. Do not change event fetching, distance settings, or the Events screen.
+5. Keep browser capture and permission state in a reusable hook, explanation/status rendering in the UI, and marker/centering behavior in the Leaflet integration. Own the hook once in the authenticated AppShell and pass its value to the map through outlet context. Map unmount removes Leaflet layers but does not discard the shared fix. The shell unmounts on logout/session expiry. A future map-library replacement should require adapting the map integration rather than rewriting browser capture.
 
 ### Privacy and security requirements for Scrum 11
 
-- **Consent:** The app explanation and affirmative button are the product-level consent step; the browser prompt is a separate platform permission. Track the choice and request status in component memory for the current map visit (`not requested`, `declined`, `requested`, `granted`, `denied`, `unavailable`). This temporary state supports the permission UI; it is not a persistent consent record. Do not launch geolocation automatically on later visits based on a previously granted browser permission. Scrum 11 adds no server-side consent storage; Scrum 15 decides whether a separate consent record is needed.
-- **Retention:** Keep coordinates only in frontend memory while the map feature is active. Do not write them to the profile, database, localStorage, sessionStorage, event cache, or telemetry. Clear the fix on **Stop using my location**, logout, or leaving the map route; a page reload also clears it. Browser permission is managed separately by the browser.
+- **Consent:** The app explanation and affirmative button are the product-level consent step; the browser prompt is a separate platform permission. Track the choice and request status in component memory for the current signed-in page session (`not requested`, `declined`, `requested`, `granted`, `denied`, `unavailable`). This temporary state supports the permission UI; it is not a persistent consent record. Reuse the last fix on route return, but never start a new device request automatically. After Stop, logout, or reload, require app opt-in again regardless of remembered browser permission. No server-side consent storage is added.
+- **Retention:** Keep coordinates only in authenticated-shell memory across app navigation. Do not write them to the profile, database, localStorage, sessionStorage, event cache, or telemetry. Clear the fix on **Stop using my location**, logout/session expiry, or reload. Closing the page discards this in-memory state. Browser permission is managed separately by the browser.
 - **Transport:** Use HTTPS in deployment for browser geolocation (localhost is allowed for development). During Scrum 11, no location payload is sent to Sociable's backend, Supabase, or a nearby-events microservice, and no new API or CSRF flow is required. Do not put coordinates in URLs, error messages, or logs. Scrum 15 must define and verify its service transport separately before enabling transmission.
 - **Third parties:** Centering the OpenStreetMap tile layer on a user's location causes tile requests that can reveal the viewed area to the tile provider. Review that disclosure and the tile provider's policy before release; if this is unacceptable, serve tiles through an approved provider/proxy and document its retention policy. The user marker should never expose the coordinate to other users.
 
 ### Implementation verification
 
-Run the existing frontend Vitest suite, then manually check permission allow/deny, stop, refresh, reset, returning to the map, and mobile/desktop layouts in a secure browser context. Verify a granted fix displays the user marker, denial leaves the map usable, and leaving the route or logging out clears location. Inspect storage and network behavior to confirm no coordinate persistence or location payload to Sociable services. Record cases that cannot be exercised manually for follow-up in Scrum 17.
+Run the existing frontend Vitest suite, then manually check permission allow/deny, stop, refresh, reset, returning to the map, and mobile/desktop layouts in a secure browser context. Verify a granted fix displays the user marker, denial leaves the map usable, route return restores the last fix without a device request, and Stop, logout, and reload clear location. Inspect storage and network behavior to confirm no coordinate persistence or location payload to Sociable services. Record cases that cannot be exercised manually for follow-up in Scrum 17.
 
 New frontend geolocation, marker, lifecycle, and privacy unit tests belong to Scrum 17. Backend nearby-endpoint verification belongs to Scrum 15; no such endpoint is implemented in Scrum 11.
 
@@ -89,9 +89,42 @@ New frontend geolocation, marker, lifecycle, and privacy unit tests belong to Sc
 - Coordinates remain temporary frontend state and are not stored in Supabase or sent to a nearby-events service.
 - Existing frontend checks pass; permission, map controls, lifecycle, and temporary location handling are manually verified. New frontend unit-test coverage remains assigned to Scrum 17.
 
-## Scrum 15 — Privacy and nearby-events integration
+## Scrum 15 — Map-only privacy
 
-**Status: planned; decisions below are pending.** Completing Scrum 11 does not complete this scrum or authorize sending coordinates to a service. Its objective is to ensure user location data is handled per privacy requirements: decide whether/how location is persisted, add appropriate consent tracking, and confirm the location payload flows securely from the client to the nearby-events microservice.
+**Status: scope revised to map-only privacy; verification pending.** Nearby-events integration is deferred. The following decisions supersede earlier references to pending map-only persistence and consent decisions. They do not authorize location transmission to Sociable services.
+
+**Lifecycle revision:** Location ownership now lives in AppShell and is passed through outlet context to MapView. The explanation reflects retention across authenticated app navigation in memory. Earlier route-exit-clearing checks do not verify this revised behavior; browser navigation, Stop, logout, and reload must be rechecked.
+
+After this move, the production frontend build and all 120 existing tests across 14 files passed. The existing bundle-size warning remains. The map-pin test setup now supplies the location prop; no new geolocation tests were added. The user's browser was left untouched for manual verification of the revised lifecycle.
+
+### Agreed decisions
+
+- **Purpose and precision:** Use browser-provided coordinates without rounding to center the map and display the user's marker. Actual accuracy depends on the browser and device.
+- **Persistence:** Keep coordinates only in frontend memory. Do not persist them in profiles, databases, localStorage, sessionStorage, event caches, analytics, or logs.
+- **Consent:** Continue is the affirmative app action after the explanation; browser permission is separate. Keep the existing consent/request-flow state in memory for the current signed-in page session, across app navigation. No persistent consent record is added, and this temporary state is not an enduring audit record.
+- **Withdrawal and lifecycle:** Stop clears coordinates and invalidates pending callbacks. Completed logout/session expiry unmounts the authenticated shell; reload also clears its state. Navigating away from the map only removes its visual layers. Returning reuses the last fix without a new request; the fix may be stale, so Refresh explicitly requests an update. A pending one-shot request may finish while another app page is open. Browser permission remains controlled by browser settings.
+- **Transport:** No device-location payload is sent to Sociable services. Browser geolocation requires a secure context, with localhost allowed for development.
+- **Third parties:** OpenStreetMap receives tile requests revealing the viewed area and the requesting IP address. Disclose this before Continue. Stopping location does not recall tile requests already received or stop ordinary map tile loading.
+
+### Remaining work and verification
+
+1. Keep the map-only explanation and OpenStreetMap disclosure visible before Continue.
+2. Make Stop available while requesting location and whenever coordinates remain, including after a failed refresh. Its conditional must be outside the success-only UI block.
+3. Manually check Continue, Not now, Stop during a pending request, failed refresh followed by Stop, navigation away and back (including during a pending request), logout, and reload. Route return must reuse the fix without another device request. Late callbacks after Stop or logout must not restore the marker.
+4. Inspect browser storage and network requests using synthetic coordinates: no coordinate persistence or device-location payload to Sociable services; expected map-tile requests remain.
+5. Review the tile provider's privacy policy before release. Run existing frontend checks; new frontend unit tests remain in Scrum 17.
+
+### Definition of done for the revised scope
+
+- The agreed no-persistence and temporary-consent decisions are documented.
+- The explanation accurately describes local location use and third-party tile requests.
+- Stop works during requests and whenever coordinates remain; navigation preserves the in-memory fix, while logout/session expiry and reload clear location state.
+- Manual privacy checks and existing frontend checks pass, with any unverified cases recorded.
+- Nearby-events integration is explicitly deferred, not represented as implemented or verified.
+
+## Deferred — Nearby-events integration
+
+The service decisions, implementation steps, verification, and definition of done below are retained for future work. They are outside the current map-only scope.
 
 ### Decisions required before enabling transmission
 
@@ -133,7 +166,7 @@ Verify service integration and deployed privacy behavior in Scrum 15. New fronte
 
 ## Scrum 17 — Frontend unit tests
 
-Write frontend unit tests for the implementations from Scrum 11 and Scrum 15, using mocked browser geolocation and service responses. Align expectations with the final Scrum 15 decisions; mocked frontend requests cannot prove deployed transport or server retention.
+Write frontend unit tests for the map-only implementations from Scrum 11 and Scrum 15, using mocked browser geolocation. Service-response, service-transmission, and service-failure cases below are deferred until nearby-events integration resumes. Mocked frontend requests cannot prove deployed transport or server retention.
 
 ### Planned coverage
 
@@ -141,7 +174,7 @@ Write frontend unit tests for the implementations from Scrum 11 and Scrum 15, us
 | --- | --- |
 | Frontend geolocation | Mock granted, denied, API unavailable, insecure context, timeout, and generic error; verify explanation precedes the browser request, Not now makes no request, retry/fallback text appears, and no request runs on initial render. Check invalid coordinates and duplicate-request prevention. |
 | Frontend map | Given mock coordinates, verify marker creation, accessible label, centering, recentering without a device request, explicit refresh, reset preserving the marker, cleanup, and no duplicate markers. Verify reduced-motion handling where testable; retain a browser check for visual CSS behavior. Ensure this location feature adds no event markers. |
-| Location lifecycle | Verify stop, logout, and route exit clear the fix; late or older callbacks cannot restore or overwrite it. Returning to the map requires app opt-in again. |
+| Location lifecycle | Verify navigation preserves the last fix and consent, including a pending one-shot request, and route return makes no new device request. Stop, logout/session expiry, and reload clear the fix; late or older callbacks cannot restore or overwrite it. Fresh app opt-in is required after clearing. |
 | Privacy and service boundary | Verify coordinates stay out of URLs, logs, and analytics. For the map-only flow, verify no location payload is sent to Sociable services. For the Scrum 15 integration, verify transmission occurs only after the agreed consent step and contains only agreed fields. Assert storage, consent tracking, and withdrawal behavior against the documented decisions. |
 | Service failure | Mock timeout and service-error responses; verify usable fallbacks and that pending responses cannot restore stopped location state. |
 
