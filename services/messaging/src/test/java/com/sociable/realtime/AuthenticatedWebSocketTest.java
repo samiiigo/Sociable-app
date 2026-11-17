@@ -83,6 +83,7 @@ class AuthenticatedWebSocketTest {
         UUID conversation = UUID.randomUUID();
         String destination = "/topic/conversations/" + conversation;
         when(access.canAccess(conversation, UUID.fromString(TestTokens.USER))).thenReturn(true);
+        when(access.canDeliver(conversation, UUID.fromString(TestTokens.USER))).thenReturn(true);
         var probe = new Probe();
         try (var socket = connect(probe, TestTokens.token(TestTokens.USER))) {
             assertThat(probe.frames.poll(5, SECONDS)).startsWith("CONNECTED\n");
@@ -96,7 +97,8 @@ class AuthenticatedWebSocketTest {
             assertThat(probe.frames.poll(250, TimeUnit.MILLISECONDS)).isNull();
             assertThat(socket.isOpen()).isTrue();
         }
-        verify(access, times(2)).canAccess(conversation, UUID.fromString(TestTokens.USER));
+        verify(access).canAccess(conversation, UUID.fromString(TestTokens.USER));
+        verify(access).canDeliver(conversation, UUID.fromString(TestTokens.USER));
     }
 
     @Test void nonmemberCannotSubscribeToAValidConversation() throws Exception {

@@ -9,9 +9,9 @@ import org.springframework.messaging.support.ChannelInterceptor;
 
 import java.util.UUID;
 
-/** Rechecks authoritative membership and expiry before delivering conversation data. */
+/** Uses bounded live grants; REST and subscriptions retain fresh authorization. */
 final class ConversationDeliveryInterceptor implements ChannelInterceptor {
-    private static final String PREFIX = "/topic/conversations/";
+    private static final String PREFIX = ConversationTopics.PREFIX;
     private final ChatAccessService access;
     private final AuthenticatedSocketRegistry sockets;
 
@@ -31,7 +31,7 @@ final class ConversationDeliveryInterceptor implements ChannelInterceptor {
         String userId = sockets.userId(sessionId);
         try {
             if (sockets.isAuthenticated(sessionId) && userId != null
-                    && access.canAccess(UUID.fromString(destination.substring(PREFIX.length())),
+                    && access.canDeliver(UUID.fromString(destination.substring(PREFIX.length())),
                             UUID.fromString(userId))) {
                 return message;
             }
