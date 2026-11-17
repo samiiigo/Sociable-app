@@ -497,23 +497,7 @@ class EventControllerTest {
     }
 
     @Test
-    void createEvent_isPublicWithValidCsrf() throws Exception {
-        when(eventService.saveEvent(any())).thenReturn(new EventService.SaveResult(sampleEvent(), true));
-
-        mockMvc.perform(post("/api/events")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                "title": "Test Event",
-                                "startTime": "2026-10-01T10:00:00Z"
-                                }
-                                """))
-                .andExpect(status().isCreated());
-    }
-
-    @Test
-    void createEvent_returns403_whenCsrfIsMissing() throws Exception {
+    void createEvent_returns403_forSignedInUserWithoutKeyOrCsrf() throws Exception {
         mockMvc.perform(post("/api/events")
                         .session(signedInSession())
                         .contentType(MediaType.APPLICATION_JSON)
