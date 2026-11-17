@@ -6,6 +6,8 @@ x-messaging: &messaging
   restart: unless-stopped
   environment: &messaging-environment
     APP_WEBSOCKET_ENABLED: "true"
+    MESSAGING_OUTBOX_POLL_MS: ${MESSAGING_OUTBOX_POLL_MS:-250}
+    MESSAGING_LIVE_ACCESS_CACHE_TTL_MS: ${MESSAGING_LIVE_ACCESS_CACHE_TTL_MS:-5000}
     MESSAGING_TOKEN_SECRET: ${MESSAGING_TOKEN_SECRET:?Set the same Base64 token secret as core}
     MESSAGING_SERVICE_KEY: ${MESSAGING_SERVICE_KEY:?Set the same internal service key as core}
     CORE_INTERNAL_URL: ${CORE_INTERNAL_URL:-http://host.docker.internal:8080}

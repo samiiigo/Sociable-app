@@ -45,7 +45,9 @@ public class MessagingSecurityConfig {
                 .oauth2ResourceServer(resource -> resource.jwt(Customizer.withDefaults()))
                 .addFilterAfter(new MessageBodyLimitFilter(),
                         org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
+                .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+                        .anyRequest().authenticated());
         return http.build();
     }
 
@@ -59,6 +61,8 @@ public class MessagingSecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
+                    // Preserve REST error statuses on the container's internal /error dispatch.
+                    auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll();
                     if (websocketEnabled) {
                         auth.requestMatchers(HttpMethod.GET, "/ws").permitAll();

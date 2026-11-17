@@ -47,7 +47,7 @@ Defaults: port 8081, frontend origin `http://localhost:3000`, broker `localhost:
 
 ## Database connectivity
 
-Messaging connects independently to the same Supabase PostgreSQL database as core, using Spring JDBC, the PostgreSQL driver, and HikariCP. It does not need Supabase Auth/Storage API keys to connect to PostgreSQL. No persistence endpoints, read-tracking, or outbox migrations are added by this setup.
+Messaging connects independently to the same Supabase PostgreSQL database as core, using Spring JDBC, the PostgreSQL driver, and HikariCP. It does not need Supabase Auth/Storage API keys to connect to PostgreSQL. Message persistence and live publication are described below; read tracking is not implemented.
 
 For development, store your cloud connection settings in `services/messaging/config/application-local.properties`. This file is ignored by Git, outside `src/main/resources`, and excluded from the Docker build context. Spring loads it when started from `services/messaging`; Compose mounts the same file read-only into both replicas. Database environment variables are not required. An example file is provided in `config/application-local.example.properties`; the actual local file was populated from core's existing database settings without copying its other secrets.
 
@@ -79,7 +79,7 @@ Unit tests and the isolated WebSocket/database-health tests do not require Docke
 
 ## Current access boundary
 
-The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Current members may subscribe to exact `/topic/conversations/{conversationId}` destinations and unsubscribe. Client SEND and all other subscriptions remain blocked, including private inboxes and internal broker topics.
+The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Current members may subscribe to exact `/topic/conversations.{conversationId}` destinations and unsubscribe. Client SEND and all other subscriptions remain blocked, including private inboxes and internal broker topics.
 
 ## Conversation membership authorization
 
@@ -97,7 +97,7 @@ Configure `CORE_INTERNAL_URL` for messaging: Maven defaults to `http://localhost
 
 There is no membership cache. Core requests use 2-second connection/read timeouts; missing credentials, errors, malformed responses, and redirects deny access. Subscriptions only support automatic acknowledgements and ordinary id/destination/ack/receipt headers; client-controlled queue/binding headers are rejected. An authorization denial currently produces a STOMP ERROR and closes the connection.
 
-Membership and event expiry are checked on subscription and again before each outgoing conversation message. Delivery uses the authenticated transport identity, not broker-supplied user headers. If access is denied or core is unavailable, the message is dropped and the entire socket closes (including its other subscriptions). Idle subscriptions are not proactively removed; token expiry still closes idle sockets within five minutes. Each delivery adds an uncached core lookup; event-driven revocation is a future scalability improvement. Send and history APIs reuse this same access policy. A membership change racing an already-authorized delivery can still allow that in-flight message.
+REST sends/history and subscriptions always check current membership and chat expiry. Live delivery uses a short positive permission cache keyed by conversation and user, populated by successful fresh checks. Delivery uses the authenticated transport identity, never broker-supplied user headers. Grants expire at the earlier of the configured lifetime and the known event-end-plus-24-hours deadline. When a grant expires, the next delivery revalidates with core; a denial or failure drops delivery and closes the entire socket, including its other subscriptions. Valid cached grants may continue during a core outage until their deadline. Idle subscriptions are not proactively revalidated; token expiry still closes idle sockets within five minutes. Membership-change events remain future work.
 
 ## Authentication
 
@@ -139,7 +139,7 @@ Expect STOMP CONNECTED. Missing/invalid tokens receive ERROR and disconnect. A r
 After CONNECTED, subscribe using an existing conversation UUID whose group you belong to:
 
 ```javascript
-messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversations/CONVERSATION_UUID\nack:auto\n\n\0');
+messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversations.CONVERSATION_UUID\nack:auto\n\n\0');
 // When closing that conversation:
 messagingSocket.send('UNSUBSCRIBE\nid:conversation-1\n\n\0');
 ```
@@ -154,7 +154,7 @@ Build using `services/messaging` as the Docker context. Deploy the same image to
 
 Use private broker networking, credentials from a secret store, TLS where required, and a dedicated messaging virtual host. The local single RabbitMQ node is a development topology, not a highly available broker deployment. Production broker high availability and connection limits must be provisioned separately. Budget for one broker TCP connection per WebSocket plus each replica's system connection.
 
-Still required before production chat: proactive session/membership revocation, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
+Still required before production chat: proactive session/membership revocation, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
 
 ## References
 
@@ -184,7 +184,7 @@ Both the first open and subsequent opens return 200 with `Cache-Control: no-stor
 {"id":"<conversation-uuid>","groupId":"<group-uuid>","createdAt":"2026-11-16T12:00:00Z"}
 ```
 
-Subscribe using the returned `id` at `/topic/conversations/{id}`. This endpoint returns conversation metadata only. Concurrent opens use PostgreSQL `ON CONFLICT DO NOTHING` and the unique group constraint, then read the winning row within a READ COMMITTED transaction. Reopening does not reset creation time or expiry. Apply the existing conversation migration before using this API; no new migration is needed.
+Subscribe using the returned `id` at `/topic/conversations.{id}`. This endpoint returns conversation metadata only. Concurrent opens use PostgreSQL `ON CONFLICT DO NOTHING` and the unique group constraint, then read the winning row within a READ COMMITTED transaction. Reopening does not reset creation time or expiry. Apply the existing conversation migration before using this API; no new migration is needed.
 
 ## Send a message (REST persistence)
 
@@ -210,7 +210,7 @@ Status codes: 400 for invalid JSON/UUID/missing fields/invalid text, 401 for inv
 
 A PostgreSQL token bucket permits a burst of five requests, refilling one token per second per authenticated user across all conversations and replicas. Parsed invalid-content requests, forbidden requests, and retries consume this allowance. Malformed JSON and oversized requests are rejected before reaching the bucket. The allowance commits separately so a failed write does not refund it. Ingress IP/request limits, connection limits, and timeouts are separate deployment work for DDoS protection. Rate bucket rows are retained per user; future pruning must only remove rows old enough to have fully refilled.
 
-This endpoint saves messages in PostgreSQL. RabbitMQ publication and outbox processing have been deferred. A 201 confirms persistence only. Notifications, unread indicators, and retention cleanup remain separate work.
+This endpoint saves messages and a pending publication event in PostgreSQL together. A 201 confirms persistence and queuing for live publication, not receipt by subscribers. Notifications, unread indicators, and retention cleanup remain separate work.
 
 ## Message history
 
@@ -228,3 +228,43 @@ The first request returns the newest 30 messages, ordered oldest-to-newest for d
 Each message uses the same response object as the send endpoint. A page with older messages remaining includes `hasMore: true` and an opaque, URL-safe `nextCursor`. The cursor represents the oldest returned message's full-precision timestamp and UUID, is versioned, and is bound to the conversation. Clients store and return it unchanged. Pagination uses the existing `(conversation_id, created_at DESC, id DESC)` index and fetches one extra row to determine hasMore. Timestamp ties are broken by message UUID. Soft-deleted messages are excluded.
 
 Current members can retrieve messages sent before they joined. Authentication, current membership and chat expiry are checked on every page; 401 means invalid authentication, 403 means conversation access denied, and 400 means an invalid cursor or limit. Successful responses use Cache-Control: no-store. Empty chats and the final page have nextCursor null and hasMore false. History reads do not consume the send-message rate allowance. No new database migration or RabbitMQ integration is required.
+
+## Bounded live authorization cache
+
+`MESSAGING_LIVE_ACCESS_CACHE_TTL_MS` configures the live-delivery grant lifetime (default 5000 ms, allowed range 0-30000 ms). Set 0 for a fresh membership check on every delivery; conversation-to-group mapping can still be reused. A grant's lifetime starts before the authorization lookup, does not slide on cache hits, and is capped by the known chat expiry. Concurrent deliveries sharing a user/conversation reuse one refresh. Sends, history, conversation opening and new subscriptions always query current core membership, irrespective of cached permissions. Fresh REST/subscription denials clear that user's local live grant.
+
+Conversation-to-group mappings are cached for 60 seconds, up to 5,000 entries per replica. These mappings are stable in the current API (conversations cannot be reassigned to another group). Permissions are capped at 10,000 entries per replica. Both caches evict least-recently-used entries at capacity and check expiry on reads. No external cache or database migration is needed. A restart clears the caches. Permissions are never transferred between users or conversations.
+
+Tradeoff: a departed member may receive live messages for the remaining grant lifetime (up to five seconds by default), plus any message already authorized/in flight. Group cancellation/deletion and changed event end times have the same bounded stale-fact window. Core failures do not extend an existing grant; revalidation failures deny delivery. Cache eviction can cause earlier revalidation and denial. REST sends/history remain fresh.
+
+Possible follow-ups:
+
+- Reduce the lifetime to 1000 ms for a smaller departure window and more core traffic, or set 0 for per-delivery membership checks.
+- Publish membership/group changes from a core transactional outbox, and give every messaging replica its own revocation subscription. Immediately invalidate matching permissions on receipt, retaining the short lifetime as a fallback. Event delivery remains asynchronous.
+- If immediate revocation is mandatory, retain authoritative delivery checks or introduce coordinated revocation acknowledgements with a defined timeout/failure policy. Events plus caching alone do not guarantee a zero-delay cutoff.
+
+Real-time messages use the outbox and RabbitMQ publisher below. The membership-event pipeline remains separate work.
+
+## Live messages across replicas
+
+Apply `supabase/migrations/20261116000001_message_outbox.sql` after the existing message migrations before restarting messaging. It creates a private outbox table with a foreign key to messages. A dedicated JDBC role requires grants and RLS policies on this table; the development server role already has owner privileges. No historic messages are backfilled into the outbox.
+
+The existing Compose configuration already enables WebSockets on both replicas and points them to the same RabbitMQ STOMP host, port, credentials and /messaging virtual host. The publisher reuses those settings; no AMQP listener or extra service is required. Build/restart the replicas after the migration:
+
+```powershell
+docker compose up --build -d
+```
+
+The RabbitMQ-compatible subscription destination is now `/topic/conversations.{conversationId}` (a dot before the UUID). The old nested slash topic was rejected by RabbitMQ and must be updated in clients. ConversationTopics defines the shared prefix used by authorization and publication. Browser STOMP SEND remains blocked; send through the authenticated REST API.
+
+Flow: REST validation/access/rate checks -> commit message + outbox -> one worker claims the event -> RabbitMQ -> connected group subscribers on every replica. The worker uses FOR UPDATE SKIP LOCKED so replicas claim different events. It reuses the stored message response and publishes:
+
+```json
+{"type":"message.created","message":{"id":"<message UUID>","clientMessageId":"<client UUID>","conversationId":"<conversation UUID>","senderId":"<user UUID>","body":"Hello!","messageType":"text","createdAt":"2026-11-16T12:00:00Z"}}
+```
+
+A separate server-only STOMP connection per active replica sends persistent messages with receipts. The outbox row is removed after broker confirmation. Failed attempts back off exponentially up to 60 seconds; the publisher reconnects as needed. Database changes and publication are not one transaction, so a crash after confirmation but before deleting/committing the outbox row can cause repeat live delivery. Clients merge REST results, history and live events by message id. REST retries never create another outbox row. Events can arrive out of order across workers/retries; use message timestamps and ids for display ordering. Soft-deleted pending messages are discarded rather than published.
+
+Workers poll every 250 ms by default with bounded batches of 20; configure MESSAGING_OUTBOX_POLL_MS to adjust it. They run only when APP_WEBSOCKET_ENABLED=true. With WebSockets disabled, sends still save/queue messages and publication resumes when enabled. Broker outage does not prevent saving; a database/outbox write failure rolls back the new message. The browser must reconnect with a fresh token at token expiry and reload history to recover missed events. RabbitMQ topic subscriptions are live, not offline storage.
+
+Authorization at delivery uses the bounded live grants described above. Membership revocation events, notifications and unread indicators are not added here.
