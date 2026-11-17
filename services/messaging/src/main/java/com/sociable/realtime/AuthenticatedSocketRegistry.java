@@ -13,6 +13,12 @@ import java.util.concurrent.*;
 /** Tracks transport sessions, authentication deadlines, and token expiration without HTTP session sharing. */
 public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFactory, AutoCloseable {
     private final com.sociable.service.UnreadService unread;
+    private final com.sociable.service.ChatRevocationService revocations;
+    private final ScheduledThreadPoolExecutor revocationScheduler = new ScheduledThreadPoolExecutor(1, runnable -> {
+        var thread = new Thread(runnable, "messaging-access-revocation");
+        thread.setDaemon(true);
+        return thread;
+    });
     private final Map<String, Entry> sockets = new ConcurrentHashMap<>();
     private final ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(1, runnable -> {
         var thread = new Thread(runnable, "messaging-token-expiry");
@@ -22,9 +28,41 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
 
     public AuthenticatedSocketRegistry() { this(null); }
     public AuthenticatedSocketRegistry(com.sociable.service.UnreadService unread) {
+        this(unread, null);
+    }
+    public AuthenticatedSocketRegistry(com.sociable.service.UnreadService unread,
+            com.sociable.service.ChatRevocationService revocations) {
         this.unread = unread;
+        this.revocations = revocations;
         scheduler.setRemoveOnCancelPolicy(true);
         if (unread != null) { scheduler.scheduleWithFixedDelay(this::renewPresence, 10, 10, TimeUnit.SECONDS); }
+        if (revocations != null) { revocationScheduler.scheduleWithFixedDelay(this::checkRevocations, 2, 2, TimeUnit.SECONDS); }
+    }
+
+    void checkRevocations() {
+        var connected = new java.util.HashMap<String, java.util.UUID>();
+        sockets.forEach((id, entry) -> {
+            synchronized (entry) {
+                if (entry.userId != null) { connected.put(id, java.util.UUID.fromString(entry.userId)); }
+            }
+        });
+        if (connected.isEmpty()) { return; }
+        try {
+            var current = revocations.revisions(new java.util.HashSet<>(connected.values()));
+            connected.forEach((id, user) -> {
+                var entry = sockets.get(id);
+                if (entry == null) { return; }
+                synchronized (entry) {
+                    if (!java.util.Objects.equals(entry.revision, current.get(user))) {
+                        revocations.invalidate(user);
+                        revoke(id);
+                    }
+                }
+            });
+        } catch (RuntimeException exception) {
+            // Fail closed when the shared revocation state cannot be checked.
+            connected.forEach((id, user) -> { revocations.invalidate(user); revoke(id); });
+        }
     }
 
     private void renewPresence() {
@@ -77,6 +115,7 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
             if (entry.expiresAt != null || !entry.session.isOpen() || !expiresAt.isAfter(Instant.now())) {
                 throw new IllegalArgumentException("Invalid connection authentication");
             }
+            if (revocations != null && userId != null) { entry.revision = revocations.revision(java.util.UUID.fromString(userId)); }
             if (unread != null && userId != null) { unread.connect(sessionId, java.util.UUID.fromString(userId), expiresAt); }
             entry.expiresAt = expiresAt;
             entry.userId = userId;
@@ -130,6 +169,7 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
     }
 
     @Override public void close() {
+        revocationScheduler.shutdownNow();
         scheduler.shutdownNow();
         sockets.forEach((id, entry) -> {
             disconnected(entry);
@@ -142,6 +182,7 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
         final WebSocketSession session;
         Instant expiresAt;
         String userId;
+        java.util.UUID revision;
         ScheduledFuture<?> timeout;
         Entry(WebSocketSession session) { this.session = session; }
     }

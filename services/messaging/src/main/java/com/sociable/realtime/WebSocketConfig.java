@@ -86,8 +86,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Bean(destroyMethod = "close")
     public static AuthenticatedSocketRegistry authenticatedSocketRegistry(
-            org.springframework.beans.factory.ObjectProvider<com.sociable.service.UnreadService> unread) {
-        return new AuthenticatedSocketRegistry(unread.getIfAvailable());
+            org.springframework.beans.factory.ObjectProvider<com.sociable.service.UnreadService> unread,
+            org.springframework.beans.factory.ObjectProvider<com.sociable.service.ChatRevocationService> revocations) {
+        return new AuthenticatedSocketRegistry(unread.getIfAvailable(), revocations.getIfAvailable());
     }
 
     @Override

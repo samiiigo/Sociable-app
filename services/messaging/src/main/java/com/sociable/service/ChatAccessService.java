@@ -110,6 +110,9 @@ public class ChatAccessService {
     }
 
     private record AccessKey(UUID conversation, UUID user) { }
+    public void invalidateLiveUser(UUID user) {
+        livePermissions.removeIf(key -> key.user().equals(user));
+    }
     private record TimedValue<V>(V value, Instant expiresAt) { }
 
     /** Bounded per-replica caches: expiry is checked on every read, with LRU eviction. */
@@ -128,5 +131,6 @@ public class ChatAccessService {
             if (entries.size() > maximum) { entries.remove(entries.keySet().iterator().next()); }
         }
         synchronized void remove(K key) { entries.remove(key); }
+        synchronized void removeIf(java.util.function.Predicate<K> predicate) { entries.keySet().removeIf(predicate); }
     }
 }
