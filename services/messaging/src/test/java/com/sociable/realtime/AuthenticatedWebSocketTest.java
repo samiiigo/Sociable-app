@@ -81,7 +81,7 @@ class AuthenticatedWebSocketTest {
 
     @Test void memberCanSubscribeReceiveAndUnsubscribe() throws Exception {
         UUID conversation = UUID.randomUUID();
-        String destination = "/topic/conversations/" + conversation;
+        String destination = "/topic/conversations." + conversation;
         when(access.canAccess(conversation, UUID.fromString(TestTokens.USER))).thenReturn(true);
         when(access.canDeliver(conversation, UUID.fromString(TestTokens.USER))).thenReturn(true);
         var probe = new Probe();
@@ -106,7 +106,7 @@ class AuthenticatedWebSocketTest {
         var probe = new Probe();
         try (var socket = connect(probe, TestTokens.token(TestTokens.USER))) {
             assertThat(probe.frames.poll(5, SECONDS)).startsWith("CONNECTED\n");
-            socket.sendMessage(new TextMessage("SUBSCRIBE\nid:1\ndestination:/topic/conversations/" + conversation + "\n\n\0"));
+            socket.sendMessage(new TextMessage("SUBSCRIBE\nid:1\ndestination:/topic/conversations." + conversation + "\n\n\0"));
             assertThat(probe.frames.poll(5, SECONDS)).startsWith("ERROR\n");
         }
         verify(access).canAccess(conversation, UUID.fromString(TestTokens.USER));

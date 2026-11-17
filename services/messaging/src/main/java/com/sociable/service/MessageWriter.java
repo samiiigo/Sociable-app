@@ -24,6 +24,7 @@ public class MessageWriter {
         access.requireAccess(conversation, user);
         var inserted = messages.insert(conversation, user, request.clientMessageId(), request.body());
         if (inserted.isPresent()) {
+            messages.enqueue(inserted.get().id());
             return new Result(inserted.get(), true);
         }
         var existing = messages.findRetry(conversation, user, request.clientMessageId());

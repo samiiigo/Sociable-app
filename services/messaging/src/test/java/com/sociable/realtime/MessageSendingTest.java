@@ -56,7 +56,7 @@ class MessageSendingTest {
         Path root = Path.of("").toAbsolutePath();
         while (root != null && !root.resolve("supabase/migrations").toFile().isDirectory()) { root = root.getParent(); }
         assertThat(root).isNotNull();
-        for (String migration : List.of("20261110000000_conversations_and_messages.sql", "20261116000000_message_sending.sql")) {
+        for (String migration : List.of("20261110000000_conversations_and_messages.sql", "20261116000000_message_sending.sql", "20261116000001_message_outbox.sql")) {
             new ResourceDatabasePopulator(new FileSystemResource(root.resolve("supabase/migrations/" + migration)))
                     .execute(Objects.requireNonNull(jdbc.getDataSource()));
         }

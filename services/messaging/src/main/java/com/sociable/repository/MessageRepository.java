@@ -34,6 +34,10 @@ public class MessageRepository {
                 """, MAPPER, conversation, sender, clientId);
     }
 
+    public void enqueue(UUID messageId) {
+        jdbc.update("INSERT INTO public.message_outbox (message_id) VALUES (?)", messageId);
+    }
+
     public List<MessageResponse> history(UUID conversation, OffsetDateTime beforeTime, UUID beforeId, int limit) {
         String query = "SELECT * FROM public.messages WHERE conversation_id = ? AND deleted_at IS NULL ";
         String order = "ORDER BY created_at DESC, id DESC LIMIT ?";

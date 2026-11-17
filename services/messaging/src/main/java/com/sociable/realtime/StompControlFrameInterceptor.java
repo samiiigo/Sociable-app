@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 
 final class StompControlFrameInterceptor implements ChannelInterceptor {
     private static final Pattern CONVERSATION = Pattern.compile(
-            "^/topic/conversations/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$");
+            "^" + Pattern.quote(ConversationTopics.PREFIX)
+                    + "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$");
     private final ChatAccessService access;
 
     StompControlFrameInterceptor(ChatAccessService access) { this.access = access; }
