@@ -87,7 +87,7 @@ Database setup uses the existing shared Supabase PostgreSQL database and `public
 
 Messaging uses its own datasource against the same database. Core no longer reads conversation/message tables for chat authorization. Browser roles (`anon`, `authenticated`, and PUBLIC) have no table privileges on conversations/messages; RLS is also enabled. Before giving persistence code a dedicated database role, provision its credentials, explicit grants, and suitable RLS policies. A Supabase API key is not a JDBC database password.
 
-Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message-length validation remains part of the future message-send API. Conversations are created on demand through the endpoint below.
+Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message sending validates text and enforces a shared per-user request limit. Conversations are created on demand through the endpoint below.
 
 Messaging resolves conversation IDs to group IDs locally through `ConversationRepository`. It calls `GET /internal/groups/{groupId}/members/{userId}/access-context` in core with `X-Service-Key`. Core reads only groups, events, and RSVP membership and returns `{member, groupStatus, eventEnd}`; it does not read conversations or apply chat expiry. Messaging's `ChatAccessService` requires current membership, an open/full/closed group, a populated event end, and a time strictly before event end + 24 hours. Closed groups retain member chat access until that cutoff. The same service exposes `canAccessGroup` for authorizing future conversation creation before a conversation exists. Unknown conversations/groups, unavailable dependencies, and incomplete responses deny access. The user UUID comes from the verified connection principal, never a client-supplied identity header.
 
@@ -119,7 +119,7 @@ Every messaging `/api/**` request requires `Authorization: Bearer <messaging-tok
 
 REST is stateless and does not require session CSRF tokens; core's session-protected token-issuance endpoint still does. Cross-origin requests are allowed only from `APP_FRONTEND_ORIGIN`, with Authorization/Content-Type headers. Frontend messaging requests should send the bearer header and omit cookies. Health endpoints remain public, while the WebSocket HTTP upgrade is still authenticated at STOMP CONNECT.
 
-Message-send and history controllers are not implemented yet. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
+History controllers are not implemented yet. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
 
 For a manual test, log in on `http://localhost:3000`, then run in the browser console:
 
@@ -144,7 +144,7 @@ messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversat
 messagingSocket.send('UNSUBSCRIBE\nid:conversation-1\n\n\0');
 ```
 
-Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. Message publication APIs are not implemented yet; use the open-conversation endpoint below to obtain the conversation UUID.
+Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. The send-message endpoint is documented below; use the open-conversation endpoint below to obtain the conversation UUID.
 
 The relay configures `/topic`, `/queue`, and `/exchange`, plus `/user` resolution and internal user-registry/unresolved-user broadcasts. Never permit browser subscriptions to the `sociable.internal.*` topics. For future private inboxes, RabbitMQ's `/user/exchange/amq.direct/conversation-updates` form creates auto-delete subscription queues; define authorization and delivery semantics before enabling it.
 
@@ -154,7 +154,7 @@ Build using `services/messaging` as the Docker context. Deploy the same image to
 
 Use private broker networking, credentials from a secret store, TLS where required, and a dedicated messaging virtual host. The local single RabbitMQ node is a development topology, not a highly available broker deployment. Production broker high availability and connection limits must be provisioned separately. Budget for one broker TCP connection per WebSocket plus each replica's system connection.
 
-Still required before production chat: proactive session/membership revocation, PostgreSQL message/history APIs with access checks, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
+Still required before production chat: proactive session/membership revocation, history APIs, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
 
 ## References
 
@@ -185,3 +185,29 @@ Both the first open and subsequent opens return 200 with `Cache-Control: no-stor
 ```
 
 Subscribe using the returned `id` at `/topic/conversations/{id}`. This endpoint returns conversation metadata only. Concurrent opens use PostgreSQL `ON CONFLICT DO NOTHING` and the unique group constraint, then read the winning row within a READ COMMITTED transaction. Reopening does not reset creation time or expiry. Apply the existing conversation migration before using this API; no new migration is needed.
+
+## Send a message (REST persistence)
+
+Apply `supabase/migrations/20261116000000_message_sending.sql` after the existing messaging migrations, then restart messaging. This adds retry identifiers, a unique retry constraint, a text-length constraint and a shared rate-limit table. Apply once through Supabase migrations; application startup does not initialize schema. Existing text rows are preserved by the NOT VALID length constraint, which still applies to new writes. A dedicated JDBC role needs grants and appropriate RLS policies for the new table.
+
+```http
+POST /api/conversations/{conversationId}/messages
+Authorization: Bearer <messaging-token>
+Content-Type: application/json
+
+{"clientMessageId":"<new UUID per logical message>","body":"Hello everyone!"}
+```
+
+The verified token supplies the sender. Each request checks current membership and chat expiry, including retries. Client fields cannot select a different sender, system message type, or server timestamp. Bodies must contain non-whitespace text, at most 2,000 Unicode code points; NUL and unpaired surrogates are rejected. Original text is preserved. The actual JSON request body is limited to 16 KiB, even without Content-Length. Escaped JSON counts toward this byte limit too.
+
+New messages return 201; retries using the same conversation, authenticated user, clientMessageId and exact body return 200 with the original message. A reused key with different text returns 409. PostgreSQL enforces uniqueness across replicas. Retry identity remains stable if the sender profile is deleted. Return shape:
+
+```json
+{"id":"<message UUID>","clientMessageId":"<client UUID>","conversationId":"<conversation UUID>","senderId":"<user UUID>","body":"Hello everyone!","messageType":"text","createdAt":"2026-11-16T12:00:00Z"}
+```
+
+Status codes: 400 for invalid JSON/UUID/missing fields/invalid text, 401 for invalid authentication, 403 for denied membership/expiry or unavailable authorization, 409 for conflicting retry content, 413 for oversized requests, and 429 with Retry-After: 1 for rate limiting. Success responses use Cache-Control: no-store. Retry-After is exposed through CORS for the frontend.
+
+A PostgreSQL token bucket permits a burst of five requests, refilling one token per second per authenticated user across all conversations and replicas. Parsed invalid-content requests, forbidden requests, and retries consume this allowance. Malformed JSON and oversized requests are rejected before reaching the bucket. The allowance commits separately so a failed write does not refund it. Ingress IP/request limits, connection limits, and timeouts are separate deployment work for DDoS protection. Rate bucket rows are retained per user; future pruning must only remove rows old enough to have fully refilled.
+
+This endpoint saves messages in PostgreSQL. RabbitMQ publication and outbox processing have been deferred. A 201 confirms persistence only. History retrieval, notifications, unread indicators, and retention cleanup remain separate work.
