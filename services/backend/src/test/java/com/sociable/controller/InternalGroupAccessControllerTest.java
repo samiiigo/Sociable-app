@@ -2,6 +2,7 @@ package com.sociable.controller;
 
 import com.sociable.config.*;
 import com.sociable.service.*;
+import com.sociable.repository.GroupAccessRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -15,14 +16,14 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(value = InternalChatAccessController.class, properties = "MESSAGING_SERVICE_KEY=test-service-key")
+@WebMvcTest(value = InternalGroupAccessController.class, properties = "MESSAGING_SERVICE_KEY=test-service-key")
 @Import({MessagingInternalSecurityConfig.class, SecurityConfig.class})
-class InternalChatAccessControllerTest {
+class InternalGroupAccessControllerTest {
     @Autowired MockMvc mvc;
-    @MockBean ChatAccessService access;
+    @MockBean GroupAccessService access;
     @MockBean AuthService auth;
     final UUID conversation = UUID.randomUUID(), member = UUID.randomUUID();
-    String path() { return "/internal/conversations/" + conversation + "/members/" + member + "/chat-access"; }
+    String path() { return "/internal/groups/" + conversation + "/members/" + member + "/access-context"; }
     @Test void requiresServiceCredentialEvenForLoggedInUsers() throws Exception {
         mvc.perform(get(path())).andExpect(status().isUnauthorized());
         mvc.perform(get(path()).with(user(member.toString()))).andExpect(status().isUnauthorized());
@@ -31,14 +32,14 @@ class InternalChatAccessControllerTest {
         verifyNoInteractions(access);
     }
     @Test void returnsCurrentDecisionWithoutCaching() throws Exception {
-        when(access.canAccess(conversation, member)).thenReturn(true, false);
+        when(access.findGroupAccess(conversation, member)).thenReturn(new GroupAccessRepository.Access(true, "open", null), new GroupAccessRepository.Access(false, "open", null));
         mvc.perform(get(path()).header("X-Service-Key", "test-service-key")).andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.allowed").value(true));
+                .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.member").value(true));
         mvc.perform(get(path()).header("X-Service-Key", "test-service-key")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.allowed").value(false));
+                .andExpect(jsonPath("$.member").value(false));
     }
     @Test void databaseFailureIsNotReportedAsAllowed() throws Exception {
-        when(access.canAccess(conversation, member)).thenThrow(new DataAccessResourceFailureException("offline"));
+        when(access.findGroupAccess(conversation, member)).thenThrow(new DataAccessResourceFailureException("offline"));
         mvc.perform(get(path()).header("X-Service-Key", "test-service-key")).andExpect(status().isServiceUnavailable());
     }
     @Test void serviceKeyDoesNotAuthorizeOtherCoreEndpointsOrWrites() throws Exception {
