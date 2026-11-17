@@ -26,4 +26,20 @@ public class ConversationRepository {
         return jdbc.query("SELECT event_group_id FROM public.conversations WHERE id = ?",
                 (row, index) -> row.getObject("event_group_id", UUID.class), conversationId).stream().findFirst();
     }
+
+    public int deleteExpiredBatch() {
+        // Lock both conversation and event: parallel replicas skip this batch, and event
+        // end-time edits cannot race a deletion that is already using the old cutoff.
+        return jdbc.update("""
+                WITH expired AS (
+                    SELECT c.id FROM public.conversations c
+                    JOIN public.event_groups g ON g.id = c.event_group_id
+                    JOIN public.events e ON e.id = g.event_id
+                    WHERE e.end_time IS NOT NULL
+                      AND e.end_time <= clock_timestamp() - INTERVAL '24 hours'
+                    ORDER BY c.id LIMIT 100 FOR UPDATE OF c, e SKIP LOCKED
+                )
+                DELETE FROM public.conversations c USING expired WHERE c.id = expired.id
+                """);
+    }
 }

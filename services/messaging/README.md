@@ -210,7 +210,7 @@ Status codes: 400 for invalid JSON/UUID/missing fields/invalid text, 401 for inv
 
 A PostgreSQL token bucket permits a burst of five requests, refilling one token per second per authenticated user across all conversations and replicas. Parsed invalid-content requests, forbidden requests, and retries consume this allowance. Malformed JSON and oversized requests are rejected before reaching the bucket. The allowance commits separately so a failed write does not refund it. Ingress IP/request limits, connection limits, and timeouts are separate deployment work for DDoS protection. Rate bucket rows are retained per user; future pruning must only remove rows old enough to have fully refilled.
 
-This endpoint saves messages and a pending publication event in PostgreSQL together. A 201 confirms persistence and queuing for live publication, not receipt by subscribers. Notifications, unread indicators, and retention cleanup remain separate work.
+This endpoint saves messages and a pending publication event in PostgreSQL together. A 201 confirms persistence and queuing for live publication, not receipt by subscribers. Notifications remain separate work.
 
 ## Message history
 
@@ -289,3 +289,13 @@ Apply `supabase/migrations/20261116000003_chat_access_revocation.sql` before res
 On STOMP authentication, messaging snapshots the user revision. Every replica checks revisions for its connected users with one batched query every two seconds, including idle sockets. A changed revision clears local live grants and closes all that user's messaging sockets on that replica with close code 1008. Failure to read revocation state also closes affected connections (fail closed). The two-second interval is approximate; database time and already-authorized messages can add delay. UUID revisions avoid commit-order/cursor issues and consume one small row per affected user. Old markers do not prevent new connections; new subscriptions always recheck current membership.
 
 This simple implementation closes the whole socket, including other group subscriptions, and normal disconnect handling clears temporary unread state when the final connection closes. Clients can reconnect and resubscribe to groups they still belong to. There is no explicit chat-removed event or selective subscription removal yet. Membership tokens authenticate identity, not continued group access. Existing REST checks remain fresh.
+
+## Automatic conversation retention
+
+ConversationRetentionJob runs on every messaging replica at startup and then every 60 seconds, even when WebSockets are disabled. It uses the current `public.events.end_time` through the conversation's RSVP group and hard-deletes conversations where `end_time <= database clock - INTERVAL '24 hours'`. It does not use the event start, conversation creation time, or a cached deadline. Null end times are not guessed and are skipped; normal authorization already denies those chats.
+
+Existing foreign keys cascade deletion to messages, pending message-outbox entries, and temporary unread reset rows. RSVP groups, RSVP attendance and profiles remain intact. Expired queued broadcasts are discarded with the messages. The existing access policy denies opening/sending/history at the exact cutoff, so cleanup lag does not grant access. Physical deletion normally occurs within the next minute plus execution time; database outages delay it until a later successful run. Event end-time edits are respected on each pass. An expired chat cannot be recreated unless the event itself is changed to make its cutoff valid again.
+
+Batches lock up to 100 conversations and their events with SKIP LOCKED, with up to ten batches per scheduled pass. This coordinates replicas and prevents deletion racing a locked event end-time edit. Each batch commits independently; failed runs retry on the next interval. Existing schema is sufficient, so no new migration is needed. The messaging JDBC role needs SELECT access to events/groups and DELETE permission on conversations, plus suitable RLS policies if using a dedicated role.
+
+Configuration: `CHAT_RETENTION_ENABLED=true` (default), `CHAT_RETENTION_INTERVAL_MS=60000` (default). Both are forwarded through Compose. The known chat-expiry deadline still bounds cached live permissions; idle sockets are not proactively closed just because their conversation was deleted.
