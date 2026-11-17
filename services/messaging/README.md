@@ -87,7 +87,7 @@ Database setup uses the existing shared Supabase PostgreSQL database and `public
 
 Messaging uses its own datasource against the same database. Core no longer reads conversation/message tables for chat authorization. Browser roles (`anon`, `authenticated`, and PUBLIC) have no table privileges on conversations/messages; RLS is also enabled. Before giving persistence code a dedicated database role, provision its credentials, explicit grants, and suitable RLS policies. A Supabase API key is not a JDBC database password.
 
-Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message-length validation and get-or-create conversations remain part of the next messaging task.
+Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message-length validation remains part of the future message-send API. Conversations are created on demand through the endpoint below.
 
 Messaging resolves conversation IDs to group IDs locally through `ConversationRepository`. It calls `GET /internal/groups/{groupId}/members/{userId}/access-context` in core with `X-Service-Key`. Core reads only groups, events, and RSVP membership and returns `{member, groupStatus, eventEnd}`; it does not read conversations or apply chat expiry. Messaging's `ChatAccessService` requires current membership, an open/full/closed group, a populated event end, and a time strictly before event end + 24 hours. Closed groups retain member chat access until that cutoff. The same service exposes `canAccessGroup` for authorizing future conversation creation before a conversation exists. Unknown conversations/groups, unavailable dependencies, and incomplete responses deny access. The user UUID comes from the verified connection principal, never a client-supplied identity header.
 
@@ -119,7 +119,7 @@ Every messaging `/api/**` request requires `Authorization: Bearer <messaging-tok
 
 REST is stateless and does not require session CSRF tokens; core's session-protected token-issuance endpoint still does. Cross-origin requests are allowed only from `APP_FRONTEND_ORIGIN`, with Authorization/Content-Type headers. Frontend messaging requests should send the bearer header and omit cookies. Health endpoints remain public, while the WebSocket HTTP upgrade is still authenticated at STOMP CONNECT.
 
-This change adds the security foundation only, not message/history controllers. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
+Message-send and history controllers are not implemented yet. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
 
 For a manual test, log in on `http://localhost:3000`, then run in the browser console:
 
@@ -144,7 +144,7 @@ messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversat
 messagingSocket.send('UNSUBSCRIBE\nid:conversation-1\n\n\0');
 ```
 
-Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. Message publication APIs and automatic conversation creation are not implemented by this change.
+Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. Message publication APIs are not implemented yet; use the open-conversation endpoint below to obtain the conversation UUID.
 
 The relay configures `/topic`, `/queue`, and `/exchange`, plus `/user` resolution and internal user-registry/unresolved-user broadcasts. Never permit browser subscriptions to the `sociable.internal.*` topics. For future private inboxes, RabbitMQ's `/user/exchange/amq.direct/conversation-updates` form creates auto-delete subscription queues; define authorization and delivery semantics before enabling it.
 
@@ -166,3 +166,22 @@ Still required before production chat: proactive session/membership revocation, 
 ### Access-boundary rollout
 
 The old conversation-based internal access endpoint has been replaced. Deploy/restart core and messaging together; mixed versions fail closed. No schema migration is needed for this refactor. Token issuance and group/RSVP writes stay in core. Membership events and system-message creation remain future work.
+
+## Open a group conversation
+
+Call messaging with a valid messaging bearer token:
+
+```http
+POST /api/groups/{groupId}/conversation
+Authorization: Bearer <messaging-token>
+```
+
+No request body is required. The user comes from the verified token. Current membership and event-end-plus-24-hours access are checked through the existing policy before any conversation read/write. Unknown groups, nonmembers, cancelled groups, expired chats, missing event end times, and unavailable authorization dependencies return 403. Missing/invalid tokens return 401; malformed UUIDs return 400.
+
+Both the first open and subsequent opens return 200 with `Cache-Control: no-store`:
+
+```json
+{"id":"<conversation-uuid>","groupId":"<group-uuid>","createdAt":"2026-11-16T12:00:00Z"}
+```
+
+Subscribe using the returned `id` at `/topic/conversations/{id}`. This endpoint returns conversation metadata only. Concurrent opens use PostgreSQL `ON CONFLICT DO NOTHING` and the unique group constraint, then read the winning row within a READ COMMITTED transaction. Reopening does not reset creation time or expiry. Apply the existing conversation migration before using this API; no new migration is needed.
