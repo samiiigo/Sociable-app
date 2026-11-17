@@ -8,16 +8,16 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.core.Authentication;
-import com.sociable.service.CoreChatAccessClient;
+import com.sociable.service.ChatAccessService;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 final class StompControlFrameInterceptor implements ChannelInterceptor {
     private static final Pattern CONVERSATION = Pattern.compile(
             "^/topic/conversations/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$");
-    private final CoreChatAccessClient access;
+    private final ChatAccessService access;
 
-    StompControlFrameInterceptor(CoreChatAccessClient access) { this.access = access; }
+    StompControlFrameInterceptor(ChatAccessService access) { this.access = access; }
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {

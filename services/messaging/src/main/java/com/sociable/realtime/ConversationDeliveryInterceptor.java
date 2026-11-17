@@ -1,6 +1,6 @@
 package com.sociable.realtime;
 
-import com.sociable.service.CoreChatAccessClient;
+import com.sociable.service.ChatAccessService;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
@@ -12,10 +12,10 @@ import java.util.UUID;
 /** Rechecks authoritative membership and expiry before delivering conversation data. */
 final class ConversationDeliveryInterceptor implements ChannelInterceptor {
     private static final String PREFIX = "/topic/conversations/";
-    private final CoreChatAccessClient access;
+    private final ChatAccessService access;
     private final AuthenticatedSocketRegistry sockets;
 
-    ConversationDeliveryInterceptor(CoreChatAccessClient access, AuthenticatedSocketRegistry sockets) {
+    ConversationDeliveryInterceptor(ChatAccessService access, AuthenticatedSocketRegistry sockets) {
         this.access = access;
         this.sockets = sockets;
     }

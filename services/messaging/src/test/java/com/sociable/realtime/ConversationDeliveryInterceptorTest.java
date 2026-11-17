@@ -1,6 +1,6 @@
 package com.sociable.realtime;
 
-import com.sociable.service.CoreChatAccessClient;
+import com.sociable.service.ChatAccessService;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.simp.*;
 import org.springframework.messaging.support.MessageBuilder;
@@ -10,7 +10,7 @@ import static org.mockito.Mockito.*;
 
 class ConversationDeliveryInterceptorTest {
     @Test void rechecksMembershipForEveryDeliveryAndRevokesAfterLeavingOrExpiry() {
-        var access = mock(CoreChatAccessClient.class);
+        var access = mock(ChatAccessService.class);
         var sockets = mock(AuthenticatedSocketRegistry.class);
         var conversation = UUID.randomUUID();
         var user = UUID.randomUUID();
@@ -29,7 +29,7 @@ class ConversationDeliveryInterceptorTest {
     }
 
     @Test void deniesDeliveryWhenCoreFails() {
-        var access = mock(CoreChatAccessClient.class);
+        var access = mock(ChatAccessService.class);
         var sockets = mock(AuthenticatedSocketRegistry.class);
         var conversation = UUID.randomUUID();
         var user = UUID.randomUUID();

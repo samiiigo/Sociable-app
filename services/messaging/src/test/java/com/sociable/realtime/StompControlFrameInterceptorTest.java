@@ -1,6 +1,6 @@
 package com.sociable.realtime;
 
-import com.sociable.service.CoreChatAccessClient;
+import com.sociable.service.ChatAccessService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class StompControlFrameInterceptorTest {
-    private final CoreChatAccessClient access = mock(CoreChatAccessClient.class);
+    private final ChatAccessService access = mock(ChatAccessService.class);
     private final StompControlFrameInterceptor interceptor = new StompControlFrameInterceptor(access);
     private final ExecutorSubscribableChannel channel = new ExecutorSubscribableChannel();
     private final UUID user = UUID.randomUUID();
