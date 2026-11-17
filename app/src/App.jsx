@@ -46,6 +46,7 @@ import { useRsvpCounts } from './hooks/useRsvpCounts'
 import { useMyGroups } from './hooks/useMyGroups'
 import { useGroupMembers } from './hooks/useGroupMembers'
 import { getMyRsvps } from './services/rsvpService'
+import { BotInfoPage } from './components/BotInfoPage'
 
 function eventPath(id) {
   return `/events/${encodeURIComponent(id)}`
@@ -80,6 +81,7 @@ export default function App() {
       path="/auth/resend"
       element={<ResendVerificationPage />}
     />
+      <Route path="/bot" element={<BotInfoPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
