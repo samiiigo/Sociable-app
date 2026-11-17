@@ -268,3 +268,16 @@ A separate server-only STOMP connection per active replica sends persistent mess
 Workers poll every 250 ms by default with bounded batches of 20; configure MESSAGING_OUTBOX_POLL_MS to adjust it. They run only when APP_WEBSOCKET_ENABLED=true. With WebSockets disabled, sends still save/queue messages and publication resumes when enabled. Broker outage does not prevent saving; a database/outbox write failure rolls back the new message. The browser must reconnect with a fresh token at token expiry and reload history to recover missed events. RabbitMQ topic subscriptions are live, not offline storage.
 
 Authorization at delivery uses the bounded live grants described above. Membership revocation events, notifications and unread indicators are not added here.
+
+## Temporary unread counts
+
+Apply `supabase/migrations/20261116000002_temporary_unread.sql` and restart core and messaging together. Core adds the service-key-protected `/internal/users/{userId}/joined-groups` endpoint. Dedicated database roles need grants and RLS policies on the three new private temporary tables.
+
+- `GET /api/groups/unread-counts` returns `[{"groupId":"...","conversationId":"...","unreadCount":3}]` for current joined groups with unexpired chat access. Groups without a conversation return a null conversationId and zero count. Core failure returns 503.
+- `POST /api/groups/unread-counts/reset` resets all currently accessible joined conversations and returns 204.
+- `POST /api/conversations/{id}/unread/reset` resets one accessible conversation and returns 204; denied access returns 403.
+- The existing open-conversation endpoint now automatically resets that conversation.
+
+All APIs require a messaging bearer token. Counts derive from unique stored text messages sent by others after the latest of connection start, group join, and last reset. Deleted/system messages are excluded. Duplicate saves and RabbitMQ retries cannot inflate the counts. APIs work on any replica; polling every 5-10 seconds is sufficient. No private notifications or read receipts are emitted. Opening clears once; subsequent messages count again until the next reset.
+
+Verified STOMP CONNECT starts the user's temporary window. Multiple tabs/devices share counts until the last connection closes. A known final disconnect clears state immediately. Batched heartbeats every 10 seconds maintain 45-second leases capped by token expiry. Crashes therefore have a short presence grace period; cleanup runs every 30 seconds while WebSockets are enabled. Offline counts return zero; reconnecting after all leases expire starts a new window. An extended database outage can expire leases; reconnect to start a fresh window. Ordinary REST calls do not establish presence. These are temporary timestamp-based badge counts, not durable read history.

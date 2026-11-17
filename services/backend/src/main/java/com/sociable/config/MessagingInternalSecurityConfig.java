@@ -61,7 +61,7 @@ public class MessagingInternalSecurityConfig {
                     }
                 }, AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET,
-                                "/internal/groups/*/members/*/access-context").hasAuthority("MESSAGING_SERVICE")
+                                "/internal/groups/*/members/*/access-context", "/internal/users/*/joined-groups").hasAuthority("MESSAGING_SERVICE")
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((req, res, ex) -> res.setStatus(401))
                         .accessDeniedHandler((req, res, ex) -> res.setStatus(403)));

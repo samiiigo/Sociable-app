@@ -11,6 +11,9 @@ import java.util.UUID;
 public class GroupAccessService {
     private final GroupAccessRepository repository;
     public GroupAccessService(GroupAccessRepository repository) { this.repository = repository; }
+    public java.util.List<GroupAccessRepository.JoinedGroup> joinedGroups(UUID userId) {
+        return repository.joinedGroups(userId);
+    }
     public GroupAccessRepository.Access findGroupAccess(UUID groupId, UUID userId) {
         return repository.findAccess(groupId, userId)
                 .orElse(new GroupAccessRepository.Access(false, null, null));
