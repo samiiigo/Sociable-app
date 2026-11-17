@@ -12,6 +12,7 @@ import java.util.concurrent.*;
 
 /** Tracks transport sessions, authentication deadlines, and token expiration without HTTP session sharing. */
 public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFactory, AutoCloseable {
+    private final com.sociable.service.UnreadService unread;
     private final Map<String, Entry> sockets = new ConcurrentHashMap<>();
     private final ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(1, runnable -> {
         var thread = new Thread(runnable, "messaging-token-expiry");
@@ -19,7 +20,32 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
         return thread;
     });
 
-    public AuthenticatedSocketRegistry() { scheduler.setRemoveOnCancelPolicy(true); }
+    public AuthenticatedSocketRegistry() { this(null); }
+    public AuthenticatedSocketRegistry(com.sociable.service.UnreadService unread) {
+        this.unread = unread;
+        scheduler.setRemoveOnCancelPolicy(true);
+        if (unread != null) { scheduler.scheduleWithFixedDelay(this::renewPresence, 10, 10, TimeUnit.SECONDS); }
+    }
+
+    private void renewPresence() {
+        var leases = new java.util.ArrayList<com.sociable.service.UnreadService.Lease>();
+        sockets.forEach((id, entry) -> {
+            synchronized (entry) {
+                if (entry.userId != null && isAuthenticated(id)) {
+                    leases.add(new com.sociable.service.UnreadService.Lease(id, java.util.UUID.fromString(entry.userId), entry.expiresAt));
+                }
+            }
+        });
+        try { unread.renew(leases); }
+        catch (RuntimeException ignored) { /* Leases expire if the database is unavailable. */ }
+    }
+
+    private void disconnected(Entry entry) {
+        if (unread != null && entry.userId != null) {
+            try { unread.disconnect(entry.session.getId(), java.util.UUID.fromString(entry.userId)); }
+            catch (RuntimeException ignored) { /* Crash/outage cleanup uses the lease deadline. */ }
+        }
+    }
 
     @Override
     public WebSocketHandler decorate(WebSocketHandler handler) {
@@ -51,6 +77,7 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
             if (entry.expiresAt != null || !entry.session.isOpen() || !expiresAt.isAfter(Instant.now())) {
                 throw new IllegalArgumentException("Invalid connection authentication");
             }
+            if (unread != null && userId != null) { unread.connect(sessionId, java.util.UUID.fromString(userId), expiresAt); }
             entry.expiresAt = expiresAt;
             entry.userId = userId;
             entry.timeout.cancel(false);
@@ -80,6 +107,7 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
             // An authentication deadline can already be queued when a valid CONNECT reschedules it.
             if (entry.expiresAt != null && Instant.now().isBefore(entry.expiresAt)) { return; }
             if (!sockets.remove(id, entry)) { return; }
+            disconnected(entry);
             try { entry.session.close(CloseStatus.POLICY_VIOLATION); }
             catch (IOException ignored) { /* Transport may already have closed. */ }
         }
@@ -89,6 +117,7 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
         Entry entry = sockets.remove(id);
         if (entry == null) { return; }
         synchronized (entry) {
+            disconnected(entry);
             entry.timeout.cancel(false);
             try { entry.session.close(CloseStatus.POLICY_VIOLATION); }
             catch (IOException ignored) { /* Transport may already have closed. */ }
@@ -97,12 +126,13 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
 
     private void remove(String id) {
         Entry entry = sockets.remove(id);
-        if (entry != null) { synchronized (entry) { entry.timeout.cancel(false); } }
+        if (entry != null) { synchronized (entry) { entry.timeout.cancel(false); disconnected(entry); } }
     }
 
     @Override public void close() {
         scheduler.shutdownNow();
         sockets.forEach((id, entry) -> {
+            disconnected(entry);
             try { entry.session.close(CloseStatus.GOING_AWAY); } catch (IOException ignored) { }
         });
         sockets.clear();

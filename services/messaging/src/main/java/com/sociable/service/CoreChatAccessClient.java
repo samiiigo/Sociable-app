@@ -47,4 +47,14 @@ public class CoreChatAccessClient {
         }
     }
     public record AccessResponse(Boolean member, String groupStatus, OffsetDateTime eventEnd) { }
+    public record JoinedGroup(UUID groupId, String groupStatus, OffsetDateTime eventEnd, OffsetDateTime joinedAt) { }
+    public Optional<java.util.List<JoinedGroup>> joinedGroups(UUID userId) {
+        if (!configured) { return Optional.empty(); }
+        try {
+            return client.get().uri("/internal/users/{user}/joined-groups", userId).exchange((request, response) -> {
+                if (response.getStatusCode().value() != 200) { return Optional.empty(); }
+                return Optional.ofNullable(response.bodyTo(new org.springframework.core.ParameterizedTypeReference<java.util.List<JoinedGroup>>() { }));
+            });
+        } catch (RestClientException exception) { return Optional.empty(); }
+    }
 }

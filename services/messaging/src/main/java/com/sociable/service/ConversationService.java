@@ -13,10 +13,12 @@ import java.util.UUID;
 public class ConversationService {
     private final ChatAccessService access;
     private final ConversationRepository conversations;
+    private final UnreadService unread;
 
-    public ConversationService(ChatAccessService access, ConversationRepository conversations) {
+    public ConversationService(ChatAccessService access, ConversationRepository conversations, UnreadService unread) {
         this.access = access;
         this.conversations = conversations;
+        this.unread = unread;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -24,6 +26,8 @@ public class ConversationService {
         if (!access.canAccessGroup(groupId, userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Conversation access denied");
         }
-        return conversations.getOrCreate(groupId);
+        var conversation = conversations.getOrCreate(groupId);
+        unread.resetOpened(userId, conversation.id());
+        return conversation;
     }
 }
