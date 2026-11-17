@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import java.time.OffsetDateTime;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -31,6 +32,15 @@ public class MessageRepository {
                 SELECT * FROM public.messages
                 WHERE conversation_id = ? AND idempotency_user_id = ? AND client_message_id = ?
                 """, MAPPER, conversation, sender, clientId);
+    }
+
+    public List<MessageResponse> history(UUID conversation, OffsetDateTime beforeTime, UUID beforeId, int limit) {
+        String query = "SELECT * FROM public.messages WHERE conversation_id = ? AND deleted_at IS NULL ";
+        String order = "ORDER BY created_at DESC, id DESC LIMIT ?";
+        return beforeTime == null
+                ? jdbc.query(query + order, MAPPER, conversation, limit)
+                : jdbc.query(query + "AND (created_at, id) < (?, ?) " + order,
+                        MAPPER, conversation, beforeTime, beforeId, limit);
     }
 
 }

@@ -34,6 +34,13 @@ public class ChatAccessService {
         }
     }
 
+    public void requireAccess(UUID conversationId, UUID userId) {
+        if (!canAccess(conversationId, userId)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Conversation access denied");
+        }
+    }
+
     /** Also supports authorizing conversation creation before a conversation exists. */
     public boolean canAccessGroup(UUID groupId, UUID userId) {
         try {

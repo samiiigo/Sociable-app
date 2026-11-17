@@ -199,6 +199,119 @@ class MessageSendingTest {
         verifyNoInteractions(core);
     }
 
+    void seedHistory(int count, boolean sameTimestamp) {
+        var time = OffsetDateTime.parse("2026-11-16T12:00:00.123456Z");
+        for (int i = 1; i <= count; i++) {
+            jdbc.update("INSERT INTO messages (id, conversation_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)",
+                    new UUID(0, i), conversation, user, "message-" + i, sameTimestamp ? time : time.plusSeconds(i));
+        }
+    }
+
+    com.fasterxml.jackson.databind.JsonNode history(String before) throws Exception {
+        var request = get(path()).header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER));
+        if (before != null) { request.param("before", before); }
+        return json.readTree(mvc.perform(request).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse().getContentAsString());
+    }
+
+    @Test void historyLoadsNewestThirtyThenOlderPagesWithoutDuplicatesDespiteNewMessages() throws Exception {
+        seedHistory(65, false);
+        var first = history(null);
+        assertThat(first.get("messages").size()).isEqualTo(30);
+        assertThat(first.get("messages").get(0).get("body").asText()).isEqualTo("message-36");
+        assertThat(first.get("messages").get(29).get("body").asText()).isEqualTo("message-65");
+        assertThat(first.get("hasMore").asBoolean()).isTrue();
+        jdbc.update("INSERT INTO messages (conversation_id, sender_id, body, created_at) VALUES (?, ?, 'new-arrival', NOW())",
+                conversation, user);
+        var second = history(first.get("nextCursor").asText());
+        assertThat(second.get("messages").size()).isEqualTo(30);
+        assertThat(second.get("messages").get(0).get("body").asText()).isEqualTo("message-6");
+        assertThat(second.get("messages").get(29).get("body").asText()).isEqualTo("message-35");
+        var third = history(second.get("nextCursor").asText());
+        assertThat(third.get("messages").size()).isEqualTo(5);
+        assertThat(third.get("hasMore").asBoolean()).isFalse();
+        assertThat(third.get("nextCursor").isNull()).isTrue();
+        var ids = new HashSet<String>();
+        for (var page : List.of(first, second, third)) {
+            for (var message : page.get("messages")) { assertThat(ids.add(message.get("id").asText())).isTrue(); }
+        }
+        assertThat(ids).hasSize(65);
+        assertThat(count("messaging_send_buckets")).isZero();
+    }
+
+    @Test void historyUsesIdTiebreakerAndPreservesTimestampPrecision() throws Exception {
+        seedHistory(31, true);
+        var first = history(null);
+        assertThat(first.get("messages").get(0).get("body").asText()).isEqualTo("message-2");
+        var second = history(first.get("nextCursor").asText());
+        assertThat(second.get("messages").size()).isEqualTo(1);
+        assertThat(second.get("messages").get(0).get("body").asText()).isEqualTo("message-1");
+        assertThat(second.get("hasMore").asBoolean()).isFalse();
+    }
+
+    @Test void historyHandlesEmptyChatAndExactlyThirtyMessages() throws Exception {
+        var empty = history(null);
+        assertThat(empty.get("messages").size()).isZero();
+        assertThat(empty.get("hasMore").asBoolean()).isFalse();
+        assertThat(empty.get("nextCursor").isNull()).isTrue();
+        seedHistory(30, false);
+        var page = history(null);
+        assertThat(page.get("messages").size()).isEqualTo(30);
+        assertThat(page.get("hasMore").asBoolean()).isFalse();
+        assertThat(page.get("nextCursor").isNull()).isTrue();
+    }
+
+    @Test void historyRequiresAuthenticationMembershipAndUnexpiredChatOnEveryPage() throws Exception {
+        seedHistory(31, false);
+        String cursor = history(null).get("nextCursor").asText();
+        mvc.perform(get(path())).andExpect(status().isUnauthorized());
+        mvc.perform(get(path()).header("Authorization", "Bearer invalid")).andExpect(status().isUnauthorized());
+        membership(false, OffsetDateTime.now().plusHours(1));
+        mvc.perform(get(path()).param("before", cursor).header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isForbidden());
+        membership(true, OffsetDateTime.now().minusHours(25));
+        mvc.perform(get(path()).header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isForbidden());
+        when(core.findGroupAccess(group, user)).thenReturn(Optional.empty());
+        mvc.perform(get(path()).header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test void newlyJoinedMemberCanReadMessagesSentBeforeJoining() throws Exception {
+        seedHistory(5, false);
+        var other = UUID.fromString(TestTokens.OTHER_USER);
+        when(core.findGroupAccess(group, other)).thenReturn(Optional.of(
+                new CoreChatAccessClient.AccessResponse(true, "open", OffsetDateTime.now().plusHours(1))));
+        mvc.perform(get(path()).header("Authorization", "Bearer " + TestTokens.token(TestTokens.OTHER_USER)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.messages.length()").value(5))
+                .andExpect(jsonPath("$.messages[0].body").value("message-1"));
+    }
+
+    @Test void historyRejectsBadLimitsAndCursorsIncludingAnotherConversationCursor() throws Exception {
+        for (String limit : List.of("0", "101", "-1", "abc")) {
+            mvc.perform(get(path()).param("limit", limit).header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                    .andExpect(status().isBadRequest());
+        }
+        for (String cursor : List.of("", "not-a-cursor", "x".repeat(257))) {
+            mvc.perform(get(path()).param("before", cursor).header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                    .andExpect(status().isBadRequest());
+        }
+        seedHistory(31, false);
+        String cursor = history(null).get("nextCursor").asText();
+        mvc.perform(get("/api/conversations/" + UUID.randomUUID() + "/messages").param("before", cursor)
+                .header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER))).andExpect(status().isBadRequest());
+    }
+
+    @Test void historySupportsCustomPageSizeAndExcludesSoftDeletedMessages() throws Exception {
+        seedHistory(3, false);
+        jdbc.update("UPDATE messages SET deleted_at = NOW() WHERE id = ?", new UUID(0, 3));
+        mvc.perform(get(path()).param("limit", "1").header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.messages.length()").value(1))
+                .andExpect(jsonPath("$.messages[0].body").value("message-2"))
+                .andExpect(jsonPath("$.hasMore").value(true));
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
     @Import({MessagingSecurityConfig.class, BrokerRelayHealthIndicator.class, MessageController.class,

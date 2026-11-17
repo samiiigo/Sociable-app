@@ -21,9 +21,7 @@ public class MessageWriter {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Result save(UUID conversation, UUID user, SendMessageRequest request) {
-        if (!access.canAccess(conversation, user)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Conversation access denied");
-        }
+        access.requireAccess(conversation, user);
         var inserted = messages.insert(conversation, user, request.clientMessageId(), request.body());
         if (inserted.isPresent()) {
             return new Result(inserted.get(), true);

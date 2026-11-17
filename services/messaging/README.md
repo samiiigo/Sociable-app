@@ -97,7 +97,7 @@ Configure `CORE_INTERNAL_URL` for messaging: Maven defaults to `http://localhost
 
 There is no membership cache. Core requests use 2-second connection/read timeouts; missing credentials, errors, malformed responses, and redirects deny access. Subscriptions only support automatic acknowledgements and ordinary id/destination/ack/receipt headers; client-controlled queue/binding headers are rejected. An authorization denial currently produces a STOMP ERROR and closes the connection.
 
-Membership and event expiry are checked on subscription and again before each outgoing conversation message. Delivery uses the authenticated transport identity, not broker-supplied user headers. If access is denied or core is unavailable, the message is dropped and the entire socket closes (including its other subscriptions). Idle subscriptions are not proactively removed; token expiry still closes idle sockets within five minutes. Each delivery adds an uncached core lookup; event-driven revocation is a future scalability improvement. Future send/history APIs must use the same policy. A membership change racing an already-authorized delivery can still allow that in-flight message.
+Membership and event expiry are checked on subscription and again before each outgoing conversation message. Delivery uses the authenticated transport identity, not broker-supplied user headers. If access is denied or core is unavailable, the message is dropped and the entire socket closes (including its other subscriptions). Idle subscriptions are not proactively removed; token expiry still closes idle sockets within five minutes. Each delivery adds an uncached core lookup; event-driven revocation is a future scalability improvement. Send and history APIs reuse this same access policy. A membership change racing an already-authorized delivery can still allow that in-flight message.
 
 ## Authentication
 
@@ -119,7 +119,7 @@ Every messaging `/api/**` request requires `Authorization: Bearer <messaging-tok
 
 REST is stateless and does not require session CSRF tokens; core's session-protected token-issuance endpoint still does. Cross-origin requests are allowed only from `APP_FRONTEND_ORIGIN`, with Authorization/Content-Type headers. Frontend messaging requests should send the bearer header and omit cookies. Health endpoints remain public, while the WebSocket HTTP upgrade is still authenticated at STOMP CONNECT.
 
-History controllers are not implemented yet. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
+Send and history endpoints require the messaging bearer token and additionally enforce conversation membership and expiry before reading or writing data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
 
 For a manual test, log in on `http://localhost:3000`, then run in the browser console:
 
@@ -154,7 +154,7 @@ Build using `services/messaging` as the Docker context. Deploy the same image to
 
 Use private broker networking, credentials from a secret store, TLS where required, and a dedicated messaging virtual host. The local single RabbitMQ node is a development topology, not a highly available broker deployment. Production broker high availability and connection limits must be provisioned separately. Budget for one broker TCP connection per WebSocket plus each replica's system connection.
 
-Still required before production chat: proactive session/membership revocation, history APIs, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
+Still required before production chat: proactive session/membership revocation, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
 
 ## References
 
@@ -210,4 +210,21 @@ Status codes: 400 for invalid JSON/UUID/missing fields/invalid text, 401 for inv
 
 A PostgreSQL token bucket permits a burst of five requests, refilling one token per second per authenticated user across all conversations and replicas. Parsed invalid-content requests, forbidden requests, and retries consume this allowance. Malformed JSON and oversized requests are rejected before reaching the bucket. The allowance commits separately so a failed write does not refund it. Ingress IP/request limits, connection limits, and timeouts are separate deployment work for DDoS protection. Rate bucket rows are retained per user; future pruning must only remove rows old enough to have fully refilled.
 
-This endpoint saves messages in PostgreSQL. RabbitMQ publication and outbox processing have been deferred. A 201 confirms persistence only. History retrieval, notifications, unread indicators, and retention cleanup remain separate work.
+This endpoint saves messages in PostgreSQL. RabbitMQ publication and outbox processing have been deferred. A 201 confirms persistence only. Notifications, unread indicators, and retention cleanup remain separate work.
+
+## Message history
+
+```http
+GET /api/conversations/{conversationId}/messages
+Authorization: Bearer <messaging-token>
+```
+
+The first request returns the newest 30 messages, ordered oldest-to-newest for display. Use `?before=<nextCursor>` to fetch the preceding page and prepend it in the frontend. Optional `limit` defaults to 30 and must be between 1 and 100.
+
+```json
+{"messages":[],"nextCursor":null,"hasMore":false}
+```
+
+Each message uses the same response object as the send endpoint. A page with older messages remaining includes `hasMore: true` and an opaque, URL-safe `nextCursor`. The cursor represents the oldest returned message's full-precision timestamp and UUID, is versioned, and is bound to the conversation. Clients store and return it unchanged. Pagination uses the existing `(conversation_id, created_at DESC, id DESC)` index and fetches one extra row to determine hasMore. Timestamp ties are broken by message UUID. Soft-deleted messages are excluded.
+
+Current members can retrieve messages sent before they joined. Authentication, current membership and chat expiry are checked on every page; 401 means invalid authentication, 403 means conversation access denied, and 400 means an invalid cursor or limit. Successful responses use Cache-Control: no-store. Empty chats and the final page have nextCursor null and hasMore false. History reads do not consume the send-message rate allowance. No new database migration or RabbitMQ integration is required.
