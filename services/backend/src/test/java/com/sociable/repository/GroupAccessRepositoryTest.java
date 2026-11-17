@@ -23,6 +23,17 @@ class GroupAccessRepositoryTest {
         repository = new GroupAccessRepository(jdbc);
     }
     @AfterEach void cleanup() { database.shutdown(); }
+    @Test void joinedGroupsReturnsOnlyCurrentUserMembershipWithJoinTime() {
+        jdbc.execute("ALTER TABLE event_rsvps ADD group_joined_at TIMESTAMP WITH TIME ZONE");
+        var joined = OffsetDateTime.now().minusHours(1).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        jdbc.update("INSERT INTO event_rsvps VALUES (?, ?, ?, ?)", event, group, user, joined);
+        assertThat(repository.joinedGroups(user)).hasSize(1);
+        assertThat(repository.joinedGroups(user).get(0).groupId()).isEqualTo(group);
+        assertThat(repository.joinedGroups(user).get(0).joinedAt().toInstant()).isEqualTo(joined.toInstant());
+        assertThat(repository.joinedGroups(UUID.randomUUID())).isEmpty();
+        jdbc.update("UPDATE event_rsvps SET group_id = NULL WHERE user_id = ?", user);
+        assertThat(repository.joinedGroups(user)).isEmpty();
+    }
     @Test void resolvesConversationMembershipAndObservesLeavingTheGroup() {
         assertThat(repository.findAccess(group, user).orElseThrow().member()).isFalse();
         jdbc.update("INSERT INTO event_rsvps VALUES (?, ?, ?)", event, group, user);

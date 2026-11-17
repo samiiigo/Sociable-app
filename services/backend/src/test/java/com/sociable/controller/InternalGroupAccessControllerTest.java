@@ -24,6 +24,14 @@ class InternalGroupAccessControllerTest {
     @MockBean AuthService auth;
     final UUID conversation = UUID.randomUUID(), member = UUID.randomUUID();
     String path() { return "/internal/groups/" + conversation + "/members/" + member + "/access-context"; }
+    @Test void joinedGroupsRequiresServiceKeyAndReturnsUncachedContext() throws Exception {
+        String route = "/internal/users/" + member + "/joined-groups";
+        mvc.perform(get(route).with(user(member.toString()))).andExpect(status().isUnauthorized());
+        when(access.joinedGroups(member)).thenReturn(java.util.List.of(new GroupAccessRepository.JoinedGroup(
+                conversation, "open", java.time.OffsetDateTime.now().plusHours(1), java.time.OffsetDateTime.now())));
+        mvc.perform(get(route).header("X-Service-Key", "test-service-key")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$[0].groupId").value(conversation.toString()));
+    }
     @Test void requiresServiceCredentialEvenForLoggedInUsers() throws Exception {
         mvc.perform(get(path())).andExpect(status().isUnauthorized());
         mvc.perform(get(path()).with(user(member.toString()))).andExpect(status().isUnauthorized());

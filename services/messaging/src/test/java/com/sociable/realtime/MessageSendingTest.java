@@ -45,6 +45,7 @@ class MessageSendingTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
     @Autowired PlatformTransactionManager transactions;
+    @Autowired UnreadService unread;
     @MockBean CoreChatAccessClient core;
     final UUID user = UUID.fromString(TestTokens.USER), group = UUID.randomUUID(), conversation = UUID.randomUUID();
 
@@ -56,7 +57,7 @@ class MessageSendingTest {
         Path root = Path.of("").toAbsolutePath();
         while (root != null && !root.resolve("supabase/migrations").toFile().isDirectory()) { root = root.getParent(); }
         assertThat(root).isNotNull();
-        for (String migration : List.of("20261110000000_conversations_and_messages.sql", "20261116000000_message_sending.sql", "20261116000001_message_outbox.sql")) {
+        for (String migration : List.of("20261110000000_conversations_and_messages.sql", "20261116000000_message_sending.sql", "20261116000001_message_outbox.sql", "20261116000002_temporary_unread.sql")) {
             new ResourceDatabasePopulator(new FileSystemResource(root.resolve("supabase/migrations/" + migration)))
                     .execute(Objects.requireNonNull(jdbc.getDataSource()));
         }
@@ -65,6 +66,7 @@ class MessageSendingTest {
     @BeforeEach void fixture() {
         schema();
         jdbc.execute("TRUNCATE profiles, event_groups, conversations, messages, messaging_send_buckets CASCADE");
+        jdbc.execute("TRUNCATE messaging_unread_users CASCADE");
         jdbc.update("INSERT INTO profiles VALUES (?)", user);
         jdbc.update("INSERT INTO event_groups VALUES (?)", group);
         jdbc.update("INSERT INTO conversations (id, event_group_id) VALUES (?, ?)", conversation, group);
@@ -312,10 +314,63 @@ class MessageSendingTest {
                 .andExpect(jsonPath("$.hasMore").value(true));
     }
 
+
+    void unreadGroups() {
+        when(core.joinedGroups(user)).thenReturn(Optional.of(List.of(new CoreChatAccessClient.JoinedGroup(
+                group, "open", OffsetDateTime.now().plusHours(1), OffsetDateTime.now().minusHours(1)))));
+    }
+    void incoming() {
+        var other = UUID.fromString(TestTokens.OTHER_USER);
+        jdbc.update("INSERT INTO profiles VALUES (?) ON CONFLICT DO NOTHING", other);
+        jdbc.update("INSERT INTO messages (conversation_id, sender_id, body, created_at) VALUES (?, ?, 'incoming', clock_timestamp())", conversation, other);
+    }
+    void unreadCount(int expected) throws Exception {
+        mvc.perform(get("/api/groups/unread-counts").header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].groupId").value(group.toString()))
+                .andExpect(jsonPath("$[0].unreadCount").value(expected));
+    }
+    @Test void temporaryUnreadCountsOnlyOtherMessagesWhileConnectedAndSharesTabs() throws Exception {
+        unreadGroups(); incoming(); unreadCount(0);
+        unread.connect("tab-one", user, java.time.Instant.now().plusSeconds(300));
+        incoming(); unreadCount(1);
+        send(UUID.randomUUID(), "own message").andExpect(status().isCreated()); unreadCount(1);
+        unread.connect("tab-two", user, java.time.Instant.now().plusSeconds(300)); unreadCount(1);
+        unread.disconnect("tab-one", user); incoming(); unreadCount(2);
+        unread.disconnect("tab-two", user); unreadCount(0);
+        unread.connect("new-session", user, java.time.Instant.now().plusSeconds(300)); unreadCount(0);
+    }
+    @Test void openingConversationAndExplicitResetAllClearUnread() throws Exception {
+        unreadGroups(); unread.connect("tab", user, java.time.Instant.now().plusSeconds(300));
+        incoming(); unreadCount(1);
+        mvc.perform(post("/api/groups/" + group + "/conversation").header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isOk()); unreadCount(0);
+        incoming(); unreadCount(1);
+        mvc.perform(post("/api/groups/unread-counts/reset").header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isNoContent()); unreadCount(0);
+        incoming();
+        mvc.perform(post("/api/conversations/" + conversation + "/unread/reset").header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isNoContent()); unreadCount(0);
+    }
+    @Test void unreadRequiresAuthenticationAndCurrentMembershipAndExpiresAfterCrash() throws Exception {
+        mvc.perform(get("/api/groups/unread-counts")).andExpect(status().isUnauthorized());
+        unreadGroups(); unread.connect("crashed", user, java.time.Instant.now().plusSeconds(300)); incoming(); unreadCount(1);
+        jdbc.update("UPDATE messaging_unread_users SET expires_at = NOW() - INTERVAL '1 second'");
+        unread.cleanup(); unreadCount(0);
+        assertThat(count("messaging_unread_resets")).isZero();
+        membership(false, OffsetDateTime.now().plusHours(1));
+        mvc.perform(post("/api/conversations/" + conversation + "/unread/reset").header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isForbidden());
+        when(core.joinedGroups(user)).thenReturn(Optional.of(List.of()));
+        mvc.perform(get("/api/groups/unread-counts").header("Authorization", "Bearer " + TestTokens.token(TestTokens.USER)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
     @Import({MessagingSecurityConfig.class, BrokerRelayHealthIndicator.class, MessageController.class,
             MessageService.class, MessageWriter.class, SendRateLimiter.class, MessageRepository.class,
-            ChatAccessService.class, ConversationRepository.class})
+            ChatAccessService.class, ConversationRepository.class, UnreadService.class,
+            com.sociable.controller.UnreadController.class, ConversationService.class,
+            com.sociable.controller.ConversationController.class})
     static class TestApp { }
 }

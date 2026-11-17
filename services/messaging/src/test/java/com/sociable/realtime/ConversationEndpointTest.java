@@ -25,6 +25,7 @@ class ConversationEndpointTest {
     @Autowired MockMvc mvc;
     @MockBean ChatAccessService access;
     @MockBean ConversationRepository conversations;
+    @MockBean UnreadService unread;
     final UUID group = UUID.randomUUID(), user = UUID.fromString(TestTokens.USER);
     @DynamicPropertySource static void secret(DynamicPropertyRegistry registry) {
         registry.add("MESSAGING_TOKEN_SECRET", () -> TestTokens.SECRET);
