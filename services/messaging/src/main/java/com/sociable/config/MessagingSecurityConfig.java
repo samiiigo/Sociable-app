@@ -27,6 +27,7 @@ public class MessagingSecurityConfig {
         configuration.setAllowedOrigins(List.of(frontendOrigin));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        configuration.setExposedHeaders(List.of("Retry-After"));
         configuration.setAllowCredentials(false);
         var cors = new UrlBasedCorsConfigurationSource();
         cors.registerCorsConfiguration("/api/**", configuration);
@@ -42,6 +43,8 @@ public class MessagingSecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
                 .oauth2ResourceServer(resource -> resource.jwt(Customizer.withDefaults()))
+                .addFilterAfter(new MessageBodyLimitFilter(),
+                        org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
         return http.build();
     }
