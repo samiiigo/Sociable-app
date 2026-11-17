@@ -41,4 +41,12 @@ class ChatAccessServiceTest {
         assertThat(service.canAccess(conversation, user)).isFalse();
         verify(repository, times(2)).findAccess(conversation, user);
     }
+    @Test void deniesUnrecognizedAndMissingGroupStatuses() {
+        record(true, "unexpected", now.plusSeconds(3600));
+        assertThat(service.canAccess(conversation, user)).isFalse();
+        record(true, null, now.plusSeconds(3600));
+        assertThat(service.canAccess(conversation, user)).isFalse();
+        record(true, "full", now.plusSeconds(3600));
+        assertThat(service.canAccess(conversation, user)).isTrue();
+    }
 }

@@ -79,6 +79,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 new StompControlFrameInterceptor(access));
     }
 
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration registration) {
+        registration.interceptors(new ConversationDeliveryInterceptor(access, sockets));
+    }
+
     @Bean(destroyMethod = "close")
     public static AuthenticatedSocketRegistry authenticatedSocketRegistry() {
         return new AuthenticatedSocketRegistry();

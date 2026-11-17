@@ -97,7 +97,7 @@ Configure `CORE_INTERNAL_URL` for messaging: Maven defaults to `http://localhost
 
 There is no membership cache. Core requests use 2-second connection/read timeouts; missing credentials, errors, malformed responses, and redirects deny access. Subscriptions only support automatic acknowledgements and ordinary id/destination/ack/receipt headers; client-controlled queue/binding headers are rejected. An authorization denial currently produces a STOMP ERROR and closes the connection.
 
-This is subscription-time authorization only. Leaving/removal or event cutoff after a successful subscription does not immediately revoke it; it lasts until unsubscribe, disconnect, or token expiry (at most five minutes). Immediate revocation and checks for future send/history APIs remain follow-up work.
+Membership and event expiry are checked on subscription and again before each outgoing conversation message. Delivery uses the authenticated transport identity, not broker-supplied user headers. If access is denied or core is unavailable, the message is dropped and the entire socket closes (including its other subscriptions). Idle subscriptions are not proactively removed; token expiry still closes idle sockets within five minutes. Each delivery adds an uncached core lookup; event-driven revocation is a future scalability improvement. Future send/history APIs must use the same policy. A membership change racing an already-authorized delivery can still allow that in-flight message.
 
 ## Authentication
 
