@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Discover San Marcos events, RSVP, find your group, and make plans together. Explore Sociable's events, groups, profiles, and messaging preview."
+    />
+    <meta name="theme-color" content="#0f1011" />
+    <title>Sociable — Local experiences, shared together</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23847dff'/%3E%3Cpath d='M42 21c-2.8-2.3-6-3.4-9.6-3.4-5.2 0-9 2.6-9 6.5 0 4.1 3 5.5 9.2 6.9 4.1.9 5.4 1.7 5.4 3.5 0 2.1-2 3.3-5.4 3.3-3.9 0-7.2-1.4-10.2-4.3l-3.7 4.4c3.6 3.8 8.2 5.7 13.8 5.7 6.9 0 11.6-3.5 11.6-9 0-4.4-2.7-6.5-9.8-8-3.7-.8-4.9-1.5-4.9-3 0-1.5 1.4-2.5 3.5-2.5 2.6 0 5.1 1 7.5 3z' fill='%230f1011'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header" data-header>
+      <div class="nav-shell">
+        <a class="brand" href="#top" aria-label="Sociable home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>Sociable</span>
+        </a>
+
+        <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span></span><span></span><span></span>
+          <span class="sr-only">Open navigation</span>
+        </button>
+
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+          <a href="#discover">Discover</a>
+          <a href="#groups">Groups</a>
+          <a href="#messaging">Messaging</a>
+          <a href="#vision">Vision</a>
+          <a class="nav-login-mobile" href="https://app.sociableapp.live/login">Login</a>
+        </nav>
+
+        <a class="button button-small button-light nav-cta" href="https://app.sociableapp.live/login">
+          Login
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11M11 5l5 5-5 5" /></svg>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="glow glow-one" aria-hidden="true"></div>
+        <div class="glow glow-two" aria-hidden="true"></div>
+
+        <div class="hero-copy reveal">
+          <p class="eyebrow">Your city. Your people. Your next plan.</p>
+          <h1>Find your next event.<br /><em>Meet your next group.</em></h1>
+          <p class="hero-lede">
+            A good night starts with a shared plan. Discover San Marcos events, find your group, and get the conversation going before you arrive.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-light" href="https://app.sociableapp.live">
+              Explore Sociable
+              <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11M11 5l5 5-5 5" /></svg>
+            </a>
+            <a class="button button-dark" href="#messaging">See group messaging</a>
+          </div>
+          <p class="hero-note"><span class="pulse"></span> Built first for the San Marcos community</p>
+        </div>
+
+        <div class="product-frame reveal" aria-label="Preview of the Sociable event experience">
+          <div class="window-bar">
+            <strong class="preview-brand">Sociable</strong>
+            <div class="window-address">
+              <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="m13 13 4 4" /></svg>
+              <span>Search events...</span>
+              <kbd>⌘ K</kbd>
+            </div>
+            <span class="avatar preview-avatar">SS</span>
+          </div>
+          <div class="product-layout">
+            <aside class="mini-sidebar" aria-hidden="true">
+              <span class="mini-logo">S</span>
+              <span class="side-icon active" title="Events">
+                <svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v3M13 2v3"/></svg>
+              </span>
+              <span class="side-icon" title="Map">
+                <svg viewBox="0 0 20 20"><path d="M3.5 5.5 8 3.5l4 2 4.5-2v11l-4.5 2-4-2-4.5 2z"/><path d="M8 3.5v11M12 5.5v11"/></svg>
+              </span>
+              <span class="side-icon" title="Groups">
+                <svg viewBox="0 0 20 20"><circle cx="7.5" cy="8" r="2.5"/><circle cx="13.5" cy="7.5" r="2"/><path d="M2.5 16c.5-3 2.2-4.5 5-4.5s4.5 1.5 5 4.5M12 11.5c2.8-.3 4.5 1.3 5 3.5"/></svg>
+              </span>
+            </aside>
+            <div class="event-feed">
+              <div class="preview-topline">
+                <h2>Events</h2>
+              </div>
+              <div class="filter-row">
+                <span class="filter-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20"><path d="M3 5h14M5 10h10M8 15h4" /></svg>
+                </span>
+                <span class="active">Tonight</span>
+                <span>Weekend</span>
+                <span>Art &amp; Tech</span>
+                <span>Atmospheric</span>
+                <span>Mixers</span>
+              </div>
+              <div class="list-meta"><span>5 EVENTS FOUND</span><span>Sort: <b>Upcoming</b></span></div>
+
+              <div class="event-card-list">
+                <article class="event-card selected">
+                  <div class="event-art art-makers"><span>M</span></div>
+                  <div class="event-info">
+                    <h3>Bobcat Makers Hack Night</h3>
+                    <p>Thu, Nov 7 · 7:00 PM · Ingram Hall</p>
+                    <div class="event-card-footer"><span>12 going · Creative</span><b>Going</b></div>
+                  </div>
+                </article>
+
+                <article class="event-card">
+                  <div class="event-art art-vinyl"><span>V</span></div>
+                  <div class="event-info">
+                    <h3>Riverhead Sunset Vinyl Session</h3>
+                    <p>Fri, Nov 8 · 6:30 PM · City Park</p>
+                    <div class="event-card-footer"><span>8 going · Music</span></div>
+                  </div>
+                </article>
+
+                <article class="event-card">
+                  <div class="event-art art-crawl"><span>A</span></div>
+                  <div class="event-info">
+                    <h3>Downtown Alleyway Art Crawl</h3>
+                    <p>Sat, Nov 9 · 5:00 PM · Historic Downtown</p>
+                    <div class="event-card-footer"><span>18 going · Art</span></div>
+                  </div>
+                </article>
+
+                <article class="event-card">
+                  <div class="event-art art-market"><span>S</span></div>
+                  <div class="event-info">
+                    <h3>Square Market Night</h3>
+                    <p>Sat, Nov 9 · 6:00 PM · Courthouse Square</p>
+                    <div class="event-card-footer"><span>24 going · Mixers</span></div>
+                  </div>
+                </article>
+
+                <article class="event-card">
+                  <div class="event-art art-planet"><span>P</span></div>
+                  <div class="event-info">
+                    <h3>Planetarium Night Walk</h3>
+                    <p>Sun, Nov 10 · 8:00 PM · Freeman Center</p>
+                    <div class="event-card-footer"><span>11 going · Atmospheric</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <aside class="event-detail">
+              <div class="detail-image" aria-hidden="true">
+                <img
+                  src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1200&q=80"
+                  alt=""
+                  width="1200"
+                  height="600"
+                  loading="lazy"
+                />
+              </div>
+              <div class="detail-body">
+                <div class="detail-title-row">
+                  <div class="detail-copy">
+                    <span class="detail-category">Creative</span>
+                    <h3>Bobcat Makers Hack Night</h3>
+                    <p class="detail-when">Thu, Nov 7 · 7:00 PM – 10:00 PM</p>
+                    <p class="detail-location">Ingram Hall Makerspace · Hosted by Bobcat Makers</p>
+                  </div>
+                  <button class="going-button" type="button" data-demo-rsvp aria-pressed="false">
+                    <span data-rsvp-label>RSVP</span>
+                    <span data-rsvp-count>12</span>
+                  </button>
+                </div>
+
+                <div class="detail-panels">
+                  <div class="detail-panel">
+                    <strong>About</strong>
+                    <p class="detail-description">Bring a side project, meet local makers, and build something unexpected together.</p>
+                    <div class="interest-tags">
+                      <span>makers</span>
+                      <span>hack night</span>
+                      <span>creative</span>
+                    </div>
+                  </div>
+                  <div class="detail-panel">
+                    <div class="demo-panel-header">
+                      <strong>Going</strong>
+                      <span>12 going</span>
+                    </div>
+                    <div class="member-chips">
+                      <div><span class="member-avatar lavender">Y</span><span>You</span></div>
+                      <div><span class="member-avatar cyan">J</span><span>Jordan</span></div>
+                      <div><span class="member-avatar coral">R</span><span>Riley</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="circle-preview">
+                  <div class="circle-heading"><span>Event Groups</span><b>2 available</b></div>
+                  <div class="circle-card">
+                    <div class="avatar-stack"><i>F</i></div>
+                    <div><strong>First-timers</strong><small>3 / 6 members</small></div>
+                    <span class="join-chip">View</span>
+                  </div>
+                  <div class="circle-card">
+                    <div class="avatar-stack"><i>L</i></div>
+                    <div><strong>Late-night builders</strong><small>2 / 8 members</small></div>
+                    <span class="join-chip">Join</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="micro-ticker" aria-label="Sociable capabilities">
+          <span>LOCAL DISCOVERY</span><i></i><span>PERSONAL RSVP</span><i></i><span>EVENT GROUPS</span><i></i><span>GROUP MESSAGING</span>
+        </div>
+      </section>
+
+      <section class="section how-section" id="discover">
+        <div class="section-heading reveal">
+          <p class="kicker">A simple social journey</p>
+          <h2>From screen scroll to<br /><em>sitting beside a friendly face.</em></h2>
+          <p>Four small steps turn “maybe I’ll go” into a real plan with real people.</p>
+        </div>
+
+        <div class="journey-grid">
+          <article class="journey-card reveal">
+            <span class="step-number">01</span>
+            <div class="step-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 5 5" /></svg></div>
+            <h3>Discover</h3>
+            <p>Browse local listings and narrow the feed to the activities that interest you.</p>
+          </article>
+          <article class="journey-card reveal">
+            <span class="step-number">02</span>
+            <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14v15H5z"/><path d="m9 14 2 2 4-4" /></svg></div>
+            <h3>RSVP</h3>
+            <p>Mark that you’re going. Your attendance stays yours, whether or not you join a group.</p>
+          </article>
+          <article class="journey-card reveal">
+            <span class="step-number">03</span>
+            <div class="step-icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="8" r="2"/><path d="M2.5 20c.5-4 2.3-6 5.5-6s5 2 5.5 6M14 14c3.8-.4 6 1.6 6.5 5" /></svg></div>
+            <h3>Find your group</h3>
+            <p>Create or join a small attendee group connected to the same event.</p>
+          </article>
+          <article class="journey-card reveal">
+            <span class="step-number">04</span>
+            <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12z"/><circle cx="12" cy="9" r="2" /></svg></div>
+            <h3>Make a plan</h3>
+            <p>Get to know your group, choose a meeting spot, and show up with a few familiar names.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section circle-section" id="groups">
+        <div class="circle-demo reveal" aria-label="Preview of a Sociable event group">
+          <div class="demo-banner" aria-hidden="true"></div>
+          <div class="demo-body">
+            <div class="demo-title-row">
+              <span class="demo-avatar" aria-hidden="true">F</span>
+              <div class="demo-title">
+                <h3>First-timers</h3>
+                <p>3 / 6 members · Admin</p>
+              </div>
+              <span class="demo-action">Leave group</span>
+            </div>
+
+            <div class="event-attachment">
+              <span class="event-attachment-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20"><path d="M6 2v2M14 2v2M3 7h14M4 4h12v13H4z" /></svg>
+              </span>
+              <div>
+                <small>Event</small>
+                <strong>Bobcat Makers Hack Night</strong>
+                <em>Thu, Nov 7 · 7:00 PM</em>
+                <span class="event-location">Ingram Hall Makerspace</span>
+              </div>
+              <b aria-hidden="true">→</b>
+            </div>
+
+            <div class="demo-panel">
+              <h4>About</h4>
+              <p>Going to Makers Night for the first time? Meet by the front doors at 6:50.</p>
+              <div class="interest-tags">
+                <span>Creative</span>
+                <span>First-timers</span>
+                <span>Makers</span>
+              </div>
+            </div>
+
+            <div class="demo-panel">
+              <div class="demo-panel-header">
+                <h4>Members</h4>
+                <span>3 / 6 members</span>
+              </div>
+              <div class="member-chips">
+                <div><span class="member-avatar lavender">Y</span><span>You</span><em>Admin</em></div>
+                <div><span class="member-avatar cyan">J</span><span>Jordan Lee</span></div>
+                <div><span class="member-avatar coral">R</span><span>Riley Kim</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-copy reveal">
+          <p class="kicker">A plan, then a group</p>
+          <h2>Never walk into the<br />room completely alone.</h2>
+          <p class="large-copy">Going to an event and joining a group are intentionally separate. RSVP first, then create or join a small group for the same gathering.</p>
+          <div class="distinction">
+            <div><span class="distinction-icon">✓</span><p><strong>Personal RSVP</strong><small>You intend to attend independently. Your plan remains even if you leave a group.</small></p></div>
+            <div><span class="distinction-icon group">◎</span><p><strong>Event group</strong><small>A named group with capacity, an attached event, and members you can see once you join.</small></p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section messaging-section" id="messaging" aria-labelledby="messaging-title">
+        <div class="feature-copy reveal">
+          <p class="kicker">The conversation before the connection</p>
+          <h2 id="messaging-title">Less “where are you?”<br /><em>More “see you there.”</em></h2>
+          <p class="large-copy">Give your event group a place to talk. Introduce yourself, figure out the details, and make that first hello feel a little more familiar.</p>
+          <ul class="chat-benefits">
+            <li><span aria-hidden="true">◎</span><div><strong>A conversation for your group</strong><p>Keep the people and plans for an event together in Groups.</p></div></li>
+            <li><span aria-hidden="true">◌</span><div><strong>Pick up the conversation</strong><p>Message history gives your group a shared place to catch up.</p></div></li>
+            <li><span aria-hidden="true">✓</span><div><strong>Made for the moment</strong><p>Event chat is temporary: conversations expire 24 hours after the event ends.</p></div></li>
+          </ul>
+          <a class="text-link" href="https://app.sociableapp.live/groups">Find your group</a>
+        </div>
+        <div class="chat-demo reveal" aria-label="Static group messaging demo">
+          <div class="chat-preview-label"><span>GROUP MESSAGING DEMO</span><span>A conversation with your group</span></div>
+          <div class="chat-demo-heading"><span class="demo-avatar" aria-hidden="true">F</span><div><h3>First-timers</h3><p>Bobcat Makers Hack Night · 3 members</p></div><span class="chat-group-badge">Group chat</span></div>
+          <div class="chat-event-note">Meet by the front doors · 6:50 PM</div>
+          <div class="chat-messages" aria-label="Example messages">
+            <p class="chat-day">Example conversation</p>
+            <div class="chat-message"><span class="member-avatar cyan" aria-hidden="true">J</span><div><span class="chat-author">Jordan <time>6:32 PM</time></span><p>First time at Makers Night! Anyone want to meet outside?</p></div></div>
+            <div class="chat-message"><span class="member-avatar coral" aria-hidden="true">R</span><div><span class="chat-author">Riley <time>6:34 PM</time></span><p>Yes! Front doors at 6:50? I’ll bring the coffee ☕</p></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section map-section" id="map">
+        <div class="map-copy reveal">
+          <p class="eyebrow"><span></span> Explore San Marcos</p>
+          <h2>See the city<br />before you go.</h2>
+          <p>Open the live map to pan and zoom around San Marcos. Event pins, nearby discovery, and pin-to-detail navigation are still on the way.</p>
+          <ul class="map-facts">
+            <li><span>✓</span> Interactive OpenStreetMap centered on San Marcos</li>
+            <li><span>✓</span> Drag, scroll, pinch, or use + / − to explore</li>
+            <li><span>✓</span> Reset view returns to the default city start</li>
+          </ul>
+          <div class="map-status-row">
+            <span class="status-available">BASE MAP · AVAILABLE</span>
+            <span class="coming-soon">EVENT PINS · COMING SOON</span>
+          </div>
+          <a class="text-link" href="https://app.sociableapp.live/map">Open the map <span>↗</span></a>
+        </div>
+        <div class="map-visual reveal" aria-label="Preview of the Sociable Explore San Marcos map">
+          <div class="map-chrome">
+            <div class="map-chrome-copy">
+              <strong>Explore San Marcos</strong>
+              <small>Drag to explore. Scroll, pinch, or use + / − to zoom.</small>
+            </div>
+            <span class="map-reset">↺ Reset view</span>
+          </div>
+          <div class="map-stage">
+            <div class="map-grid" aria-hidden="true"></div>
+            <svg class="map-roads" viewBox="0 0 900 420" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-20 310C130 220 245 350 395 245S675 110 940 160" />
+              <path d="M230-20c40 100-5 160 40 230s75 95 55 230" />
+              <path d="M580-30c-90 120-35 210 90 245s120 105 90 230" />
+            </svg>
+            <span class="map-label label-one">DOWNTOWN</span>
+            <span class="map-label label-two">TEXAS STATE</span>
+            <span class="map-label label-three">CITY PARK</span>
+            <span class="map-center" aria-hidden="true"><i></i></span>
+            <div class="map-zoom" aria-hidden="true"><span>+</span><span>−</span></div>
+            <div class="map-future-card">
+              <span class="coming-soon">COMING SOON</span>
+              <strong>Event pins on the map</strong>
+              <em>Browse nearby listings, open details from a pin, then RSVP and join a group.</em>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section philosophy-section" id="vision">
+        <div class="section-heading reveal">
+          <p class="kicker">Why we’re building Sociable</p>
+          <h2>Discover local experiences<br /><em>and people to share them with.</em></h2>
+          <p>Connect discovery with participation—find an activity, choose to attend, meet a group, and build lasting local connections.</p>
+        </div>
+        <div class="principle-grid">
+          <article class="principle reveal"><span>01</span><h3>Local by design</h3><p>We’re beginning with San Marcos and the people who live, study, and visit here.</p></article>
+          <article class="principle reveal"><span>02</span><h3>Small feels human</h3><p>Event groups create approachable context around a shared plan—not a popularity contest.</p></article>
+          <article class="principle reveal"><span>03</span><h3>Plans worth sharing</h3><p>A shared activity gives every introduction a starting point. Groups and conversations help turn a listing into a plan together.</p></article>
+        </div>
+      </section>
+
+      <section class="closing-section">
+        <div class="closing-glow" aria-hidden="true"></div>
+        <div class="closing-content reveal">
+          <span class="brand-mark large" aria-hidden="true">S</span>
+          <p class="kicker">Your next plan starts nearby</p>
+          <h2>Find something to do—<br /><em>and people to go with.</em></h2>
+          <p>Explore local events, make a plan, and show up together.</p>
+          <a class="button button-light" href="https://app.sociableapp.live">Open Sociable <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11M11 5l5 5-5 5" /></svg></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-brand"><a class="brand" href="#top"><span class="brand-mark">S</span><span>Sociable</span></a><p>Local experiences, shared together.<br />Starting in San Marcos, Texas.</p></div>
+        <div class="footer-links"><strong>Explore</strong><a href="#discover">Discover</a><a href="#groups">RSVP &amp; groups</a><a href="#messaging">Messaging preview</a><a href="#map">Map</a></div>
+        <div class="footer-links"><strong>Sociable</strong><a href="#vision">Our vision</a><a href="https://app.sociableapp.live/login">Member sign in</a><a href="https://app.sociableapp.live/signup">Create an account</a></div>
+      </div>
+      <div class="footer-bottom"><span>© <span data-year></span> Sociable</span><span>DISCOVER LOCALLY · CONNECT GENUINELY</span></div>
+    </footer>
+
+    <script defer src="./script.js"></script>
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+  </body>
+</html>
