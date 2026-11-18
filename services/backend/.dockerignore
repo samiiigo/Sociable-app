@@ -8,3 +8,5 @@ HELP.md
 Dockerfile
 docker-compose.yaml
 .env
+
+src/main/resources/application-local.properties
