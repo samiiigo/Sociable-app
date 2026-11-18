@@ -4,7 +4,7 @@ import { notifySessionEnded } from '../lib/authSession'
  * Calls same-origin /api/* paths. The app never addresses the Spring Boot host.
  * A gateway routes those paths to the API:
  * - Local dev: Vite proxies /api to Spring Boot.
- * - Production (app.sociableapp.live): Azure Static Web Apps routes /api/* to Container Apps.
+ * - Vercel: app/vercel.json forwards /api/* to the Azure backend.
  * UI should only import from here.
  */
 

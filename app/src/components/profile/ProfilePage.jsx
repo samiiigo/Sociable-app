@@ -6,7 +6,7 @@ import {
   DEFAULT_PROFILE,
   getProfileInitial,
 } from '@/lib/profile'
-import { configuredProfileId, getProfile, updateProfile, uploadProfilePicture } from '@/services/profileService'
+import { getProfile, updateProfile, uploadProfilePicture } from '@/services/profileService'
 import { ProfileEditForm } from './ProfileEditForm'
 
 function Avatar({ profile }) {
@@ -99,9 +99,6 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const profileId = initialProfile?.id !== 'local-user'
-    ? (initialProfile?.id ?? configuredProfileId)
-    : configuredProfileId
   const editing = Boolean(useMatch('/profile/edit'))
   const [saved, setSaved] = useState(false)
 
@@ -111,7 +108,7 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
     setLoadError(null)
     setSaved(false)
 
-    getProfile(profileId)
+    getProfile()
       .then((loaded) => {
         if (cancelled) return
         setProfile(loaded)
@@ -136,7 +133,7 @@ export function ProfilePage({ initialProfile, onProfileChange } = {}) {
   }, [saved])
 
   async function handleSave(nextProfile, pictureFile) {
-    let savedProfile = await updateProfile(nextProfile, profileId)
+    let savedProfile = await updateProfile(nextProfile)
     if (pictureFile) savedProfile = await uploadProfilePicture(pictureFile)
     setProfile(savedProfile)
     onProfileChange?.(savedProfile)

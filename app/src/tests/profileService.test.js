@@ -21,14 +21,15 @@ describe('profile API', () => {
   it('loads fresh data for the signed-in user instead of a supplied legacy ID', async () => {
     fetch.mockResolvedValueOnce(json(record))
     const result = await getProfile('another-user')
-    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/profiles/user-123'), expect.objectContaining({ credentials: 'include', cache: 'no-store' }))
+    expect(fetch).toHaveBeenCalledWith('/api/profiles/user-123', expect.objectContaining({ credentials: 'include', cache: 'no-store' }))
     expect(result).toMatchObject({ full_name: 'Alex Morgan', avatar_url: record.avatarUrl, interests: ['Music'] })
   })
   it('saves fields with session cookies and a CSRF token', async () => {
     fetch.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(json(record))
     await updateProfile(draft)
     const [url, options] = fetch.mock.calls[1]
-    expect(url).toContain('/api/profiles/user-123')
+    expect(fetch.mock.calls[0]).toEqual(['/api/auth/csrf', { credentials: 'include', cache: 'no-store' }])
+    expect(url).toBe('/api/profiles/user-123')
     expect(options).toMatchObject({ method: 'PATCH', credentials: 'include', headers: { 'X-CSRF-TOKEN': 'test-token' } })
     expect(JSON.parse(options.body)).toEqual({ username: 'alex', firstName: 'Alex', lastName: 'Morgan', bio: 'Hello', interests: ['Music'] })
   })
@@ -37,7 +38,7 @@ describe('profile API', () => {
     const file = new File(['picture'], 'photo.png', { type: 'image/png' })
     const result = await uploadProfilePicture(file)
     const [url, options] = fetch.mock.calls[1]
-    expect(url).toContain('/api/profiles/user-123/avatar')
+    expect(url).toBe('/api/profiles/user-123/avatar')
     expect(options.method).toBe('POST')
     expect(options.body.get('file')).toBeInstanceOf(File)
     expect(options.body.get('file').size).toBe(file.size)
