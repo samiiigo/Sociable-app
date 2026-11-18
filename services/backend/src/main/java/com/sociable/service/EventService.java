@@ -79,7 +79,10 @@ public class EventService {
                 .map(row -> new EventCluster(
                         ((Number) row[0]).doubleValue(),
                         ((Number) row[1]).doubleValue(),
-                        ((Number) row[2]).longValue()))
+                        ((Number) row[2]).longValue(),
+                        row.length > 3 && row[3] != null
+                                ? java.util.Arrays.stream(row[3].toString().split(",")).map(UUID::fromString).toList()
+                                : List.of()))
                 .toList();
     }
 

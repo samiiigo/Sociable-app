@@ -95,9 +95,11 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
                     AS latitude,
                 ST_X(ST_Transform(ST_Centroid(ST_Collect(clustered.projected_location)), 4326))
                     AS longitude,
-                COUNT(*) AS event_count
+                COUNT(*) AS event_count,
+                string_agg(CAST(clustered.id AS text), ',' ORDER BY clustered.id) AS event_ids
             FROM (
                 SELECT
+                    e.id,
                     ST_Transform(e.location, 3857) AS projected_location,
                     ST_SnapToGrid(
                         ST_Transform(e.location, 3857),
@@ -125,7 +127,7 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
                       )
             ) clustered
             GROUP BY clustered.grid_cell
-            ORDER BY event_count DESC
+            ORDER BY event_count DESC, latitude, longitude
             """,
             nativeQuery = true)
     List<Object[]> findClusters(
