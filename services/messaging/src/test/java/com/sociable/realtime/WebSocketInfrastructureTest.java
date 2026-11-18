@@ -1,6 +1,7 @@
 package com.sociable.realtime;
 
 import com.sociable.config.MessagingSecurityConfig;
+import com.sociable.service.ChatAccessService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -8,6 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -31,6 +33,9 @@ import static org.awaitility.Awaitility.await;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "app.websocket.enabled=true")
 class WebSocketInfrastructureTest extends RabbitMqIntegrationSupport {
+
+    @MockBean
+    private ChatAccessService access;
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
