@@ -15,7 +15,7 @@ docker compose ps
 
 - Replica 1: `ws://localhost:8081/ws`
 - Replica 2: `ws://localhost:8082/ws`
-- RabbitMQ management: `http://localhost:15672` (credentials from `.env`)
+- RabbitMQ management: `http://localhost:15673` (credentials from `.env`)
 - Readiness: `http://localhost:8081/actuator/health/readiness` and port 8082
 - Liveness: `/actuator/health/liveness`
 
@@ -47,7 +47,7 @@ Defaults: port 8081, frontend origin `http://localhost:3000`, broker `localhost:
 
 ## Database connectivity
 
-Messaging connects independently to the same Supabase PostgreSQL database as core, using Spring JDBC, the PostgreSQL driver, and HikariCP. It does not need Supabase Auth/Storage API keys to connect to PostgreSQL. No persistence endpoints, read-tracking, or outbox migrations are added by this setup.
+Messaging connects independently to the same Supabase PostgreSQL database as core, using Spring JDBC, the PostgreSQL driver, and HikariCP. It does not need Supabase Auth/Storage API keys to connect to PostgreSQL. Message persistence and live publication are described below; read tracking is not implemented.
 
 For development, store your cloud connection settings in `services/messaging/config/application-local.properties`. This file is ignored by Git, outside `src/main/resources`, and excluded from the Docker build context. Spring loads it when started from `services/messaging`; Compose mounts the same file read-only into both replicas. Database environment variables are not required. An example file is provided in `config/application-local.example.properties`; the actual local file was populated from core's existing database settings without copying its other secrets.
 
@@ -79,25 +79,25 @@ Unit tests and the isolated WebSocket/database-health tests do not require Docke
 
 ## Current access boundary
 
-The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Current members may subscribe to exact `/topic/conversations/{conversationId}` destinations and unsubscribe. Client SEND and all other subscriptions remain blocked, including private inboxes and internal broker topics.
+The endpoint is disabled by default outside Compose. WebSocket HTTP upgrades are permitted so browsers can submit credentials in STOMP CONNECT. A usable STOMP connection requires a valid five-minute messaging token; missing, forged, expired, or incorrectly scoped tokens are rejected. Unauthenticated transports close after 15 seconds, and authenticated sockets close at token expiry. Current members may subscribe to exact `/topic/conversations.{conversationId}` destinations and unsubscribe. Client SEND and all other subscriptions remain blocked, including private inboxes and internal broker topics.
 
 ## Conversation membership authorization
 
 Database setup uses the existing shared Supabase PostgreSQL database and `public` tables. Apply `supabase/migrations/20261110000000_conversations_and_messages.sql` and the following sender-preservation migration after the earlier profile/group/membership migrations. `services/backend/database/006_*` and `007_*` are reference copies, not a second migration path. The creation migration was updated before its first application; databases that already applied it would instead need a new forward migration for these changes.
 
-The current core datasource defaults to the server-only `postgres` role. Messaging uses its own datasource against the same database. Browser roles (`anon`, `authenticated`, and PUBLIC) have no table privileges on conversations/messages; RLS is also enabled. Before giving persistence code a dedicated database role, provision its credentials, explicit grants, and suitable RLS policies. A Supabase API key is not a JDBC database password.
+Messaging uses its own datasource against the same database. Core no longer reads conversation/message tables for chat authorization. Browser roles (`anon`, `authenticated`, and PUBLIC) have no table privileges on conversations/messages; RLS is also enabled. Before giving persistence code a dedicated database role, provision its credentials, explicit grants, and suitable RLS policies. A Supabase API key is not a JDBC database password.
 
-Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message-length validation and get-or-create conversations remain part of the next messaging task.
+Migrations create empty tables; they do not backfill conversations for existing groups or run retention cleanup. Authorization needs an existing conversation linked to a real group. Keep event end times populated; the current access rule intentionally denies events without an end time. Message sending validates text and enforces a shared per-user request limit. Conversations are created on demand through the endpoint below.
 
-Messaging calls `GET /internal/conversations/{conversationId}/members/{userId}/chat-access` in core for each subscription, with `X-Service-Key`. The user UUID comes from the verified connection principal, never a client-supplied identity header. Core resolves the conversation's group in the shared database and checks the current `event_rsvps.group_id` membership. Missing conversations, nonmembers, cancelled groups, missing event end times, and access at or after event end + 24 hours are denied. A closed group can retain member chat access until that cutoff.
+Messaging resolves conversation IDs to group IDs locally through `ConversationRepository`. It calls `GET /internal/groups/{groupId}/members/{userId}/access-context` in core with `X-Service-Key`. Core reads only groups, events, and RSVP membership and returns `{member, groupStatus, eventEnd}`; it does not read conversations or apply chat expiry. Messaging's `ChatAccessService` requires current membership, an open/full/closed group, a populated event end, and a time strictly before event end + 24 hours. Closed groups retain member chat access until that cutoff. The same service exposes `canAccessGroup` for authorizing future conversation creation before a conversation exists. Unknown conversations/groups, unavailable dependencies, and incomplete responses deny access. The user UUID comes from the verified connection principal, never a client-supplied identity header.
 
 Core requires the separate `MESSAGING_SERVICE_KEY` credential for internal requests. Browser session cookies and messaging JWTs do not grant access to internal endpoints. The local setup script now generates/reuses both this service key and the token signing secret; rerun it in the terminal before restarting core. Configure the same service key in all messaging replicas. Never expose it to the frontend.
 
-Configure `CORE_INTERNAL_URL` for messaging: Maven defaults to `http://localhost:8080`; Compose defaults to `http://host.docker.internal:8080`. In deployment, use core's reachable internal service address with private networking and HTTPS as appropriate. The existing conversation/group/membership database migrations must be applied to core's datasource; messaging does not need database credentials for this lookup. Missing schema or database failures deny subscriptions.
+Configure `CORE_INTERNAL_URL` for messaging: Maven defaults to `http://localhost:8080`; Compose defaults to `http://host.docker.internal:8080`. In deployment, use core's reachable internal service address with private networking and HTTPS as appropriate. Group/membership migrations must be applied to core's datasource, and conversation migrations to the shared database used by messaging. Messaging now requires its own database connection for conversation resolution. Missing schema or database failures deny subscriptions.
 
 There is no membership cache. Core requests use 2-second connection/read timeouts; missing credentials, errors, malformed responses, and redirects deny access. Subscriptions only support automatic acknowledgements and ordinary id/destination/ack/receipt headers; client-controlled queue/binding headers are rejected. An authorization denial currently produces a STOMP ERROR and closes the connection.
 
-This is subscription-time authorization only. Leaving/removal or event cutoff after a successful subscription does not immediately revoke it; it lasts until unsubscribe, disconnect, or token expiry (at most five minutes). Immediate revocation and checks for future send/history APIs remain follow-up work.
+REST sends/history and subscriptions always check current membership and chat expiry. Live delivery uses a short positive permission cache keyed by conversation and user, populated by successful fresh checks. Delivery uses the authenticated transport identity, never broker-supplied user headers. Grants expire at the earlier of the configured lifetime and the known event-end-plus-24-hours deadline. When a grant expires, the next delivery revalidates with core; a denial or failure drops delivery and closes the entire socket, including its other subscriptions. Valid cached grants may continue during a core outage until their deadline. Idle subscriptions are not proactively revalidated; token expiry still closes idle sockets within five minutes. Membership removals also trigger automatic socket revocation through shared database markers (see below).
 
 ## Authentication
 
@@ -119,7 +119,7 @@ Every messaging `/api/**` request requires `Authorization: Bearer <messaging-tok
 
 REST is stateless and does not require session CSRF tokens; core's session-protected token-issuance endpoint still does. Cross-origin requests are allowed only from `APP_FRONTEND_ORIGIN`, with Authorization/Content-Type headers. Frontend messaging requests should send the bearer header and omit cookies. Health endpoints remain public, while the WebSocket HTTP upgrade is still authenticated at STOMP CONNECT.
 
-This change adds the security foundation only, not message/history controllers. A valid token authenticates identity; future conversation REST handlers must additionally call the membership authorization policy before reading or writing conversation data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
+Send and history endpoints require the messaging bearer token and additionally enforce conversation membership and expiry before reading or writing data. A request to an unimplemented route does not become a functioning API merely because its token is valid.
 
 For a manual test, log in on `http://localhost:3000`, then run in the browser console:
 
@@ -139,12 +139,12 @@ Expect STOMP CONNECTED. Missing/invalid tokens receive ERROR and disconnect. A r
 After CONNECTED, subscribe using an existing conversation UUID whose group you belong to:
 
 ```javascript
-messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversations/CONVERSATION_UUID\nack:auto\n\n\0');
+messagingSocket.send('SUBSCRIBE\nid:conversation-1\ndestination:/topic/conversations.CONVERSATION_UUID\nack:auto\n\n\0');
 // When closing that conversation:
 messagingSocket.send('UNSUBSCRIBE\nid:conversation-1\n\n\0');
 ```
 
-Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. Message publication APIs and automatic conversation creation are not implemented by this change.
+Replace `CONVERSATION_UUID` with the conversation ID, not the group ID. The send-message endpoint is documented below; use the open-conversation endpoint below to obtain the conversation UUID.
 
 The relay configures `/topic`, `/queue`, and `/exchange`, plus `/user` resolution and internal user-registry/unresolved-user broadcasts. Never permit browser subscriptions to the `sociable.internal.*` topics. For future private inboxes, RabbitMQ's `/user/exchange/amq.direct/conversation-updates` form creates auto-delete subscription queues; define authorization and delivery semantics before enabling it.
 
@@ -154,7 +154,7 @@ Build using `services/messaging` as the Docker context. Deploy the same image to
 
 Use private broker networking, credentials from a secret store, TLS where required, and a dedicated messaging virtual host. The local single RabbitMQ node is a development topology, not a highly available broker deployment. Production broker high availability and connection limits must be provisioned separately. Budget for one broker TCP connection per WebSocket plus each replica's system connection.
 
-Still required before production chat: immediate session/membership revocation, PostgreSQL message/history APIs with access checks, transactional publication/retry semantics, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
+Still required before production chat: proactive session/membership revocation, client reconnect/catch-up, frontend connection lifecycle integration, and load testing. Shared PostgreSQL sessions are also required before scaling core's current session-based login across replicas. RabbitMQ does not replace authoritative message storage.
 
 ## References
 
@@ -162,3 +162,140 @@ Still required before production chat: immediate session/membership revocation, 
 - [Supabase PostgreSQL connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
 - [Spring broker relay](https://docs.spring.io/spring-framework/reference/6.2/web/websocket/stomp/handle-broker-relay.html)
 - [Spring multi-server user destinations](https://docs.spring.io/spring-framework/reference/6.2/web/websocket/stomp/user-destination.html)
+
+### Access-boundary rollout
+
+The old conversation-based internal access endpoint has been replaced. Deploy/restart core and messaging together; mixed versions fail closed. No schema migration is needed for this refactor. Token issuance and group/RSVP writes stay in core. Membership events and system-message creation remain future work.
+
+## Open a group conversation
+
+Call messaging with a valid messaging bearer token:
+
+```http
+POST /api/groups/{groupId}/conversation
+Authorization: Bearer <messaging-token>
+```
+
+No request body is required. The user comes from the verified token. Current membership and event-end-plus-24-hours access are checked through the existing policy before any conversation read/write. Unknown groups, nonmembers, cancelled groups, expired chats, missing event end times, and unavailable authorization dependencies return 403. Missing/invalid tokens return 401; malformed UUIDs return 400.
+
+Both the first open and subsequent opens return 200 with `Cache-Control: no-store`:
+
+```json
+{"id":"<conversation-uuid>","groupId":"<group-uuid>","createdAt":"2026-11-16T12:00:00Z"}
+```
+
+Subscribe using the returned `id` at `/topic/conversations.{id}`. This endpoint returns conversation metadata only. Concurrent opens use PostgreSQL `ON CONFLICT DO NOTHING` and the unique group constraint, then read the winning row within a READ COMMITTED transaction. Reopening does not reset creation time or expiry. Apply the existing conversation migration before using this API; no new migration is needed.
+
+## Send a message (REST persistence)
+
+Apply `supabase/migrations/20261116000000_message_sending.sql` after the existing messaging migrations, then restart messaging. This adds retry identifiers, a unique retry constraint, a text-length constraint and a shared rate-limit table. Apply once through Supabase migrations; application startup does not initialize schema. Existing text rows are preserved by the NOT VALID length constraint, which still applies to new writes. A dedicated JDBC role needs grants and appropriate RLS policies for the new table.
+
+```http
+POST /api/conversations/{conversationId}/messages
+Authorization: Bearer <messaging-token>
+Content-Type: application/json
+
+{"clientMessageId":"<new UUID per logical message>","body":"Hello everyone!"}
+```
+
+The verified token supplies the sender. Each request checks current membership and chat expiry, including retries. Client fields cannot select a different sender, system message type, or server timestamp. Bodies must contain non-whitespace text, at most 2,000 Unicode code points; NUL and unpaired surrogates are rejected. Original text is preserved. The actual JSON request body is limited to 16 KiB, even without Content-Length. Escaped JSON counts toward this byte limit too.
+
+New messages return 201; retries using the same conversation, authenticated user, clientMessageId and exact body return 200 with the original message. A reused key with different text returns 409. PostgreSQL enforces uniqueness across replicas. Retry identity remains stable if the sender profile is deleted. Return shape:
+
+```json
+{"id":"<message UUID>","clientMessageId":"<client UUID>","conversationId":"<conversation UUID>","senderId":"<user UUID>","body":"Hello everyone!","messageType":"text","createdAt":"2026-11-16T12:00:00Z"}
+```
+
+Status codes: 400 for invalid JSON/UUID/missing fields/invalid text, 401 for invalid authentication, 403 for denied membership/expiry or unavailable authorization, 409 for conflicting retry content, 413 for oversized requests, and 429 with Retry-After: 1 for rate limiting. Success responses use Cache-Control: no-store. Retry-After is exposed through CORS for the frontend.
+
+A PostgreSQL token bucket permits a burst of five requests, refilling one token per second per authenticated user across all conversations and replicas. Parsed invalid-content requests, forbidden requests, and retries consume this allowance. Malformed JSON and oversized requests are rejected before reaching the bucket. The allowance commits separately so a failed write does not refund it. Ingress IP/request limits, connection limits, and timeouts are separate deployment work for DDoS protection. Rate bucket rows are retained per user; future pruning must only remove rows old enough to have fully refilled.
+
+This endpoint saves messages and a pending publication event in PostgreSQL together. A 201 confirms persistence and queuing for live publication, not receipt by subscribers. Notifications remain separate work.
+
+## Message history
+
+```http
+GET /api/conversations/{conversationId}/messages
+Authorization: Bearer <messaging-token>
+```
+
+The first request returns the newest 30 messages, ordered oldest-to-newest for display. Use `?before=<nextCursor>` to fetch the preceding page and prepend it in the frontend. Optional `limit` defaults to 30 and must be between 1 and 100.
+
+```json
+{"messages":[],"nextCursor":null,"hasMore":false}
+```
+
+Each message uses the same response object as the send endpoint. A page with older messages remaining includes `hasMore: true` and an opaque, URL-safe `nextCursor`. The cursor represents the oldest returned message's full-precision timestamp and UUID, is versioned, and is bound to the conversation. Clients store and return it unchanged. Pagination uses the existing `(conversation_id, created_at DESC, id DESC)` index and fetches one extra row to determine hasMore. Timestamp ties are broken by message UUID. Soft-deleted messages are excluded.
+
+Current members can retrieve messages sent before they joined. Authentication, current membership and chat expiry are checked on every page; 401 means invalid authentication, 403 means conversation access denied, and 400 means an invalid cursor or limit. Successful responses use Cache-Control: no-store. Empty chats and the final page have nextCursor null and hasMore false. History reads do not consume the send-message rate allowance. No new database migration or RabbitMQ integration is required.
+
+## Bounded live authorization cache
+
+`MESSAGING_LIVE_ACCESS_CACHE_TTL_MS` configures the live-delivery grant lifetime (default 5000 ms, allowed range 0-30000 ms). Set 0 for a fresh membership check on every delivery; conversation-to-group mapping can still be reused. A grant's lifetime starts before the authorization lookup, does not slide on cache hits, and is capped by the known chat expiry. Concurrent deliveries sharing a user/conversation reuse one refresh. Sends, history, conversation opening and new subscriptions always query current core membership, irrespective of cached permissions. Fresh REST/subscription denials clear that user's local live grant.
+
+Conversation-to-group mappings are cached for 60 seconds, up to 5,000 entries per replica. These mappings are stable in the current API (conversations cannot be reassigned to another group). Permissions are capped at 10,000 entries per replica. Both caches evict least-recently-used entries at capacity and check expiry on reads. No external cache or database migration is needed. A restart clears the caches. Permissions are never transferred between users or conversations.
+
+Tradeoff: a departed member may receive live messages for the remaining grant lifetime (up to five seconds by default), plus any message already authorized/in flight. Group cancellation/deletion and changed event end times have the same bounded stale-fact window. Core failures do not extend an existing grant; revalidation failures deny delivery. Cache eviction can cause earlier revalidation and denial. REST sends/history remain fresh.
+
+Possible follow-ups:
+
+- Reduce the lifetime to 1000 ms for a smaller departure window and more core traffic, or set 0 for per-delivery membership checks.
+- Publish membership/group changes from a core transactional outbox, and give every messaging replica its own revocation subscription. Immediately invalidate matching permissions on receipt, retaining the short lifetime as a fallback. Event delivery remains asynchronous.
+- If immediate revocation is mandatory, retain authoritative delivery checks or introduce coordinated revocation acknowledgements with a defined timeout/failure policy. Events plus caching alone do not guarantee a zero-delay cutoff.
+
+Real-time messages use the outbox and RabbitMQ publisher below. The membership-event pipeline remains separate work.
+
+## Live messages across replicas
+
+Apply `supabase/migrations/20261116000001_message_outbox.sql` after the existing message migrations before restarting messaging. It creates a private outbox table with a foreign key to messages. A dedicated JDBC role requires grants and RLS policies on this table; the development server role already has owner privileges. No historic messages are backfilled into the outbox.
+
+The existing Compose configuration already enables WebSockets on both replicas and points them to the same RabbitMQ STOMP host, port, credentials and /messaging virtual host. The publisher reuses those settings; no AMQP listener or extra service is required. Build/restart the replicas after the migration:
+
+```powershell
+docker compose up --build -d
+```
+
+The RabbitMQ-compatible subscription destination is now `/topic/conversations.{conversationId}` (a dot before the UUID). The old nested slash topic was rejected by RabbitMQ and must be updated in clients. ConversationTopics defines the shared prefix used by authorization and publication. Browser STOMP SEND remains blocked; send through the authenticated REST API.
+
+Flow: REST validation/access/rate checks -> commit message + outbox -> one worker claims the event -> RabbitMQ -> connected group subscribers on every replica. The worker uses FOR UPDATE SKIP LOCKED so replicas claim different events. It reuses the stored message response and publishes:
+
+```json
+{"type":"message.created","message":{"id":"<message UUID>","clientMessageId":"<client UUID>","conversationId":"<conversation UUID>","senderId":"<user UUID>","body":"Hello!","messageType":"text","createdAt":"2026-11-16T12:00:00Z"}}
+```
+
+A separate server-only STOMP connection per active replica sends persistent messages with receipts. The outbox row is removed after broker confirmation. Failed attempts back off exponentially up to 60 seconds; the publisher reconnects as needed. Database changes and publication are not one transaction, so a crash after confirmation but before deleting/committing the outbox row can cause repeat live delivery. Clients merge REST results, history and live events by message id. REST retries never create another outbox row. Events can arrive out of order across workers/retries; use message timestamps and ids for display ordering. Soft-deleted pending messages are discarded rather than published.
+
+Workers poll every 250 ms by default with bounded batches of 20; configure MESSAGING_OUTBOX_POLL_MS to adjust it. They run only when APP_WEBSOCKET_ENABLED=true. With WebSockets disabled, sends still save/queue messages and publication resumes when enabled. Broker outage does not prevent saving; a database/outbox write failure rolls back the new message. The browser must reconnect with a fresh token at token expiry and reload history to recover missed events. RabbitMQ topic subscriptions are live, not offline storage.
+
+Authorization at delivery uses the bounded live grants described above. Membership revocation events, notifications and unread indicators are not added here.
+
+## Temporary unread counts
+
+Apply `supabase/migrations/20261116000002_temporary_unread.sql` and restart core and messaging together. Core adds the service-key-protected `/internal/users/{userId}/joined-groups` endpoint. Dedicated database roles need grants and RLS policies on the three new private temporary tables.
+
+- `GET /api/groups/unread-counts` returns `[{"groupId":"...","conversationId":"...","unreadCount":3}]` for current joined groups with unexpired chat access. Groups without a conversation return a null conversationId and zero count. Core failure returns 503.
+- `POST /api/groups/unread-counts/reset` resets all currently accessible joined conversations and returns 204.
+- `POST /api/conversations/{id}/unread/reset` resets one accessible conversation and returns 204; denied access returns 403.
+- The existing open-conversation endpoint now automatically resets that conversation.
+
+All APIs require a messaging bearer token. Counts derive from unique stored text messages sent by others after the latest of connection start, group join, and last reset. Deleted/system messages are excluded. Duplicate saves and RabbitMQ retries cannot inflate the counts. APIs work on any replica; polling every 5-10 seconds is sufficient. No private notifications or read receipts are emitted. Opening clears once; subsequent messages count again until the next reset.
+
+Verified STOMP CONNECT starts the user's temporary window. Multiple tabs/devices share counts until the last connection closes. A known final disconnect clears state immediately. Batched heartbeats every 10 seconds maintain 45-second leases capped by token expiry. Crashes therefore have a short presence grace period; cleanup runs every 30 seconds while WebSockets are enabled. Offline counts return zero; reconnecting after all leases expire starts a new window. An extended database outage can expire leases; reconnect to start a fresh window. Ordinary REST calls do not establish presence. These are temporary timestamp-based badge counts, not durable read history.
+
+## Automatic access revocation on membership removal
+
+Apply `supabase/migrations/20261116000003_chat_access_revocation.sql` before restarting messaging. The trigger records a new UUID revision whenever an RSVP membership is removed or moved, or an RSVP row is deleted. It runs in the same database transaction, so rolled-back departures do not revoke access. Group deletion clears memberships through this same trigger. This covers existing core leave/un-RSVP paths without new RabbitMQ queues or core Java changes. Dedicated core roles need write access/RLS policies for the marker table, and messaging roles need read access.
+
+On STOMP authentication, messaging snapshots the user revision. Every replica checks revisions for its connected users with one batched query every two seconds, including idle sockets. A changed revision clears local live grants and closes all that user's messaging sockets on that replica with close code 1008. Failure to read revocation state also closes affected connections (fail closed). The two-second interval is approximate; database time and already-authorized messages can add delay. UUID revisions avoid commit-order/cursor issues and consume one small row per affected user. Old markers do not prevent new connections; new subscriptions always recheck current membership.
+
+This simple implementation closes the whole socket, including other group subscriptions, and normal disconnect handling clears temporary unread state when the final connection closes. Clients can reconnect and resubscribe to groups they still belong to. There is no explicit chat-removed event or selective subscription removal yet. Membership tokens authenticate identity, not continued group access. Existing REST checks remain fresh.
+
+## Automatic conversation retention
+
+ConversationRetentionJob runs on every messaging replica at startup and then every 60 seconds, even when WebSockets are disabled. It uses the current `public.events.end_time` through the conversation's RSVP group and hard-deletes conversations where `end_time <= database clock - INTERVAL '24 hours'`. It does not use the event start, conversation creation time, or a cached deadline. Null end times are not guessed and are skipped; normal authorization already denies those chats.
+
+Existing foreign keys cascade deletion to messages, pending message-outbox entries, and temporary unread reset rows. RSVP groups, RSVP attendance and profiles remain intact. Expired queued broadcasts are discarded with the messages. The existing access policy denies opening/sending/history at the exact cutoff, so cleanup lag does not grant access. Physical deletion normally occurs within the next minute plus execution time; database outages delay it until a later successful run. Event end-time edits are respected on each pass. An expired chat cannot be recreated unless the event itself is changed to make its cutoff valid again.
+
+Batches lock up to 100 conversations and their events with SKIP LOCKED, with up to ten batches per scheduled pass. This coordinates replicas and prevents deletion racing a locked event end-time edit. Each batch commits independently; failed runs retry on the next interval. Existing schema is sufficient, so no new migration is needed. The messaging JDBC role needs SELECT access to events/groups and DELETE permission on conversations, plus suitable RLS policies if using a dedicated role.
+
+Configuration: `CHAT_RETENTION_ENABLED=true` (default), `CHAT_RETENTION_INTERVAL_MS=60000` (default). Both are forwarded through Compose. The known chat-expiry deadline still bounds cached live permissions; idle sockets are not proactively closed just because their conversation was deleted.
