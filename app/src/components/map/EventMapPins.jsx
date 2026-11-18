@@ -32,6 +32,7 @@ export function EventMapCard({ event, onViewDetails }) {
 export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) {
   const [popups, setPopups] = useState([]);
   const [selected, setSelected] = useState({});
+  const [openPopupKey, setOpenPopupKey] = useState(null);
   const entriesRef = useRef(new Map());
   const layerRef = useRef(null);
   const activeEventRef = useRef(null);
@@ -104,13 +105,17 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
       });
       const entry = { items, container, key, marker };
       marker.on('popupopen', () => {
+        setOpenPopupKey(key);
         const index = Math.min(selectedRef.current[key] ?? 0, entry.items.length - 1);
         activeEventRef.current = entry.items[index]?.id ?? null;
         marker.getElement()?.classList.add('is-selected');
         marker.setZIndexOffset(1000);
       });
       marker.on('popupclose', () => {
-        if (!reconcilingRef.current) activeEventRef.current = null;
+        if (!reconcilingRef.current) {
+          activeEventRef.current = null;
+          setOpenPopupKey((current) => current === key ? null : current);
+        }
         marker.getElement()?.classList.remove('is-selected');
         marker.setZIndexOffset(0);
       });
@@ -144,7 +149,7 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
         marker.getPopup().update();
       }
     });
-  }, [popups, selected, onViewDetails]);
+  }, [popups, selected, onViewDetails, openPopupKey]);
 
   function showEvent(event) {
     const entry = popups.find(({ items }) => items.includes(event));
@@ -160,7 +165,9 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
 
   return {
     showEvent,
-    popups: popups.map(({ items, container, key }) => {
+    // Hidden cards can be expensive to format and render on mobile. Mount only
+    // the open popup, then let the layout effect measure its committed content.
+    popups: popups.filter(({ key }) => key === openPopupKey).map(({ items, container, key }) => {
       const index = Math.min(selected[key] ?? 0, items.length - 1);
       const change = (step) => {
         const next = (index + step + items.length) % items.length;

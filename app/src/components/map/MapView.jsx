@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import L from "leaflet";
-import { MapPin, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, MapPin, Navigation, RotateCcw, SlidersHorizontal } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 import { hasMapCoordinates, normalizeMapCoordinates, useEventMapPins } from "./EventMapPins";
@@ -13,9 +13,10 @@ import { getEventById, getMapData } from "../../services/eventService";
 const SAN_MARCOS = [29.8833, -97.9414];
 const DEFAULT_ZOOM = 13;
 const LOCATION_ZOOM = 14;
+const LOCATION_PANEL_HIDDEN_KEY = 'sociable.map.locationPanelHidden';
 
 const controlClass =
-  "rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]";
+  "sociable-map-control rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]";
 
 const userIcon = L.divIcon({
   className: "sociable-user-location-icon",
@@ -37,6 +38,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
   const mapRef = useRef(null);
   const userMarkerRef = useRef(null);
   const [isEventListOpen, setIsEventListOpen] = useState(false);
+  const [isHeaderExpanded, setIsHeaderExpanded] = useState(false);
   const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
   const [fromDate, setFromDate] = useState(() => localDay(new Date()));
   const [toDate, setToDate] = useState('');
@@ -49,7 +51,21 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
     filterButtonRef.current?.focus();
   }, []);
   const hasDateFilter = Boolean((fromDate && fromDate !== today) || toDate);
-  const [isLocationPanelHidden, setIsLocationPanelHidden] = useState(false);
+  const [isLocationPanelHidden, setIsLocationPanelHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem(LOCATION_PANEL_HIDDEN_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(LOCATION_PANEL_HIDDEN_KEY, String(isLocationPanelHidden));
+    } catch {
+      // Keep the controls usable when browser storage is unavailable.
+    }
+  }, [isLocationPanelHidden]);
 
   useEffect(() => {
     const current = Date.now();
@@ -121,7 +137,8 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
     );
     tiles.addTo(map);
 
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    // Layout changes must not pan the viewport and start another data refresh.
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     observer.observe(containerRef.current);
 
     return () => {
@@ -266,12 +283,19 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
     navigate("/events");
   }
 
+  const stopLocationButton = (
+    <button type="button" onClick={stop} className={controlClass} aria-label="Stop using my location" title="Clear your location from the map. Browser permission is managed in browser settings.">
+      <span className="sm:hidden">Stop location</span>
+      <span className="hidden sm:inline">Stop using my location</span>
+    </button>
+  );
+
   return (
     <section
       aria-label="Explore the map"
       className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-bg)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3 sm:px-6">
+      <div className="sociable-map-header flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3 sm:px-6" data-expanded={isHeaderExpanded}>
         <div>
           <h1 className="flex items-center gap-2 text-base font-semibold text-[var(--color-text)]">
             <MapPin
@@ -281,13 +305,20 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
             Explore San Marcos
           </h1>
 
-          <p className="mt-1 text-xs text-[var(--color-muted)]">
+          <p id="map-header-description" className="sociable-map-description mt-1 text-xs text-[var(--color-muted)]">
             <span className="sm:hidden">Tap a pin for details · Pinch to zoom</span>
             <span className="hidden sm:inline">Select an event pin for details. Drag to explore or use + / − to zoom.</span>
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <button type="button" className={`${controlClass} sociable-map-header-toggle`} aria-expanded={isHeaderExpanded} aria-controls="map-header-description map-header-actions location-status-panel" onClick={() => {
+          if (isHeaderExpanded) setIsLocationPanelHidden(true);
+          setIsHeaderExpanded((expanded) => !expanded);
+        }}>
+          {isHeaderExpanded ? 'Hide tools' : 'Map tools'}
+          <ChevronDown aria-hidden="true" size={14} className={isHeaderExpanded ? 'rotate-180' : ''} />
+        </button>
+        <div id="map-header-actions" className="sociable-map-header-actions flex flex-wrap gap-2">
           {status === "idle" && (
             <button
               type="button"
@@ -298,6 +329,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
               className={controlClass}
               ref={locationButtonRef}
             >
+              <Navigation aria-hidden="true" className="mr-1 inline size-3.5" />
               Use my location
             </button>
           )}
@@ -331,7 +363,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
           hidden={isLocationPanelHidden}
           ref={statusPanelRef}
           tabIndex={-1}
-          className="border-b border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text)] sm:px-6"
+          className="sociable-map-location-panel border-b border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text)] sm:px-6"
         >
           {status === "explaining" && (
             <>
@@ -369,10 +401,11 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
                 <span className="sociable-location-spinner" aria-hidden="true" />
                 Finding your location…
               </p>
-              <div className="mt-3">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={browseEvents} className={controlClass}>
                   Browse all events
                 </button>
+                {stopLocationButton}
               </div>
             </>
           )}
@@ -389,7 +422,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
                 <button type="button" onClick={refresh} className={controlClass}>
                   Refresh location
                 </button>
-          
+                {stopLocationButton}
               </div>
             </>
           )}
@@ -449,20 +482,9 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
               </div>
             </>
           )}
-          {(status === "requesting" || coordinates !== null) && (
+          {status !== "success" && status !== "requesting" && coordinates !== null && (
             <div className="mt-3">
-              <button
-                type="button"
-                onClick={stop}
-                className={controlClass}
-              >
-                Stop using my location
-              </button>
-
-              <p className="mt-1 text-xs">
-                This clears your location from the map. Browser location
-                permission is managed separately in your browser settings.
-              </p>
+              {stopLocationButton}
             </div>
           )}
         </div>
@@ -475,7 +497,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
         {isLoading ? 'Loading event pins…' : suppliedEvents === undefined && remote.error ? remote.events.length ? 'Could not refresh event pins. Showing the last loaded events.' : 'Could not load event pins. Move the map to retry.' : pinCount ? `${pinCount} event${pinCount === 1 ? '' : 's'} on the map` : hasDateFilter ? 'No events in this date range. Try other dates or Show all.' : 'No events with a map location yet. Check back soon.'}
         </span>
         {isPreview && <span className="text-[10px] text-[var(--color-muted)]">Test data</span>}
-        {pinCount > 0 && <button type="button" className="sociable-map-list-toggle" aria-expanded={isEventListOpen} aria-controls="map-event-list" onClick={() => setIsEventListOpen((open) => !open)}>{isEventListOpen ? 'Hide events' : 'View events'}</button>}
+        <button type="button" className="sociable-map-list-toggle" disabled={!pinCount} aria-expanded={isEventListOpen && pinCount > 0} aria-controls="map-event-list" onClick={() => setIsEventListOpen((open) => !open)}>{isEventListOpen && pinCount > 0 ? 'Hide events' : 'View events'}</button>
         <div className="sociable-map-filter-anchor">
         <button ref={filterButtonRef} type="button" className="sociable-map-filter-toggle" aria-label="Filter dates" aria-expanded={isDateFilterOpen} aria-controls="map-date-filter" data-active={hasDateFilter || undefined} onClick={() => setIsDateFilterOpen((open) => !open)}>
           <SlidersHorizontal size={14} aria-hidden="true" /><span>Filter</span>{hasDateFilter && <span className="sociable-map-filter-dot" aria-label="Date filter active" />}
