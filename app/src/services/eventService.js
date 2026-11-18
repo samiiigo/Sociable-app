@@ -150,10 +150,23 @@ function eventsFromResponse(data) {
  * @returns {Promise<object[]>}
  */
 export async function getEvents({ signal } = {}) {
-  const res = await request(EVENTS_PATH, { signal, action: 'getEvents' })
-  await assertOk(res, 'getEvents')
-  const data = await readJson(res, 'getEvents')
-  return eventsFromResponse(data).map(normalizeEvent)
+  const events = []
+  let page = 0
+  let size = 20
+  while (true) {
+    const url = page === 0 ? EVENTS_PATH : `${EVENTS_PATH}?page=${page}&size=${size}`
+    const res = await request(url, { signal, action: 'getEvents' })
+    await assertOk(res, 'getEvents')
+    const data = await readJson(res, 'getEvents')
+    const rows = eventsFromResponse(data)
+    events.push(...rows.map(normalizeEvent))
+    // Keep search, sorting and the saved list complete across API pages.
+    const hasNext = !Array.isArray(data) && data.last !== true
+      && (data.last === false || (Number.isInteger(data.totalPages) && page + 1 < data.totalPages))
+    if (!rows.length || !hasNext) return events
+    if (Number.isInteger(data.size) && data.size > 0) size = data.size
+    page += 1
+  }
 }
 
 /**
@@ -173,4 +186,28 @@ export async function getEventById(id, { signal } = {}) {
   if (res.status === 404) return null
   await assertOk(res, 'getEventById')
   return normalizeEvent(await readJson(res, 'getEventById'))
+}
+
+// Fetch every page: the normal event list defaults to just 20 rows.
+export async function getMapData(viewport, { signal } = {}) {
+  const params = new URLSearchParams(Object.entries(viewport).map(([key, value]) => [key, String(value)]))
+  const loadPages = async (clusters) => {
+    const result = []
+    for (let page = 0; ; page += 1) {
+      const query = new URLSearchParams(params)
+      if (!clusters) query.delete('zoom')
+      query.set('size', '100')
+      query.set('page', String(page))
+      const action = clusters ? 'getEventClusters' : 'getMapEvents'
+      const res = await request(`${EVENTS_PATH}${clusters ? '/clusters' : ''}?${query}`, { signal, action })
+      await assertOk(res, action)
+      const data = await readJson(res, action)
+      const rows = clusters ? data : eventsFromResponse(data)
+      if (!Array.isArray(rows)) throw new Error(`${action} failed: invalid response`)
+      result.push(...(clusters ? rows : rows.map(normalizeEvent)))
+      if ((!clusters && data.last === true) || rows.length < 100) return result
+    }
+  }
+  const [events, clusters] = await Promise.all([loadPages(false), loadPages(true)])
+  return { events, clusters }
 }
