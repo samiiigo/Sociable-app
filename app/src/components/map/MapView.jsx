@@ -131,6 +131,10 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       {
         maxZoom: 19,
+        // Load the final zoom level instead of intermediate animation levels,
+        // and retain nearby loaded tiles when the user pans back.
+        updateWhenZooming: false,
+        keepBuffer: 3,
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       },

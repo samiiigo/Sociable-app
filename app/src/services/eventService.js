@@ -188,8 +188,62 @@ export async function getEventById(id, { signal } = {}) {
   return normalizeEvent(await readJson(res, 'getEventById'))
 }
 
-// Fetch every page: the normal event list defaults to just 20 rows.
+const MAP_CACHE_TTL = 60_000
+const MAP_CACHE_LIMIT = 8
+const mapCache = []
+
+function containsMapViewport(area, viewport) {
+  const longitudeCovered = area.minLongitude <= area.maxLongitude && viewport.minLongitude <= viewport.maxLongitude
+    ? area.minLongitude <= viewport.minLongitude && area.maxLongitude >= viewport.maxLongitude
+    : area.minLongitude === viewport.minLongitude && area.maxLongitude === viewport.maxLongitude
+  return area.zoom === viewport.zoom && longitudeCovered
+    && area.minLatitude <= viewport.minLatitude && area.maxLatitude >= viewport.maxLatitude
+}
+
+function visibleMapData(data, viewport) {
+  return {
+    ...data,
+    events: data.events.filter((event) => {
+      const latitude = Number(event.latitude)
+      const longitude = Number(event.longitude)
+      const longitudeVisible = viewport.minLongitude <= viewport.maxLongitude
+        ? longitude >= viewport.minLongitude && longitude <= viewport.maxLongitude
+        : longitude >= viewport.minLongitude || longitude <= viewport.maxLongitude
+      return latitude >= viewport.minLatitude && latitude <= viewport.maxLatitude && longitudeVisible
+    }),
+  }
+}
+
+// Keep recent areas across page navigation. Fetch a margin so small pans can
+// reuse the same response; still restrict the visible event list to the screen.
 export async function getMapData(viewport, { signal } = {}) {
+  signal?.throwIfAborted()
+  const now = Date.now()
+  for (let index = mapCache.length - 1; index >= 0; index -= 1) {
+    if (now - mapCache[index].loadedAt >= MAP_CACHE_TTL) mapCache.splice(index, 1)
+  }
+  const cached = mapCache.find((entry) => containsMapViewport(entry.area, viewport))
+  if (cached) return visibleMapData(cached.data, viewport)
+
+  const latitudeMargin = (viewport.maxLatitude - viewport.minLatitude) * 0.5
+  const longitudeMargin = viewport.minLongitude <= viewport.maxLongitude
+    ? (viewport.maxLongitude - viewport.minLongitude) * 0.5 : 0
+  const area = {
+    ...viewport,
+    minLatitude: Math.max(-85.0511, viewport.minLatitude - latitudeMargin),
+    maxLatitude: Math.min(85.0511, viewport.maxLatitude + latitudeMargin),
+    minLongitude: Math.max(-180, viewport.minLongitude - longitudeMargin),
+    maxLongitude: Math.min(180, viewport.maxLongitude + longitudeMargin),
+  }
+  const data = await loadMapData(area, { signal })
+  signal?.throwIfAborted()
+  mapCache.unshift({ area, data, loadedAt: Date.now() })
+  if (mapCache.length > MAP_CACHE_LIMIT) mapCache.pop()
+  return visibleMapData(data, viewport)
+}
+
+// Fetch every page: the normal event list defaults to just 20 rows.
+async function loadMapData(viewport, { signal } = {}) {
   const params = new URLSearchParams(Object.entries(viewport).map(([key, value]) => [key, String(value)]))
   const loadPages = async (clusters) => {
     const result = []
