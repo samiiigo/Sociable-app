@@ -21,7 +21,7 @@ Spring Boot REST API that stores and serves event data from a PostgreSQL databas
 
 The app reads its database and Supabase settings from the **environment** — the committed `application.properties` contains only `${VAR}` references, with no real values or secrets. Supply them one of these ways:
 
-- **`src/main/resources/application-local.properties`** (gitignored) — simplest for local dev. Spring imports it automatically and it overrides everything. Put your DB + Supabase values there.
+- **`src/main/resources/application-local.properties`** (gitignored) — simplest for local dev. Spring imports it automatically; its values override the base `application.properties`. Note: when a profile is active, that profile's file (`application-dev`/`application-prod`) takes precedence over this imported file. Put your DB + Supabase values there.
 - **The `dev` profile** — `application-dev.properties` holds localhost defaults for a local Supabase stack (`127.0.0.1:54322`, Auth on `localhost:54321`); you still supply the Supabase keys yourself.
 - **Environment variables** — how deployments pass config (see [Deployment to Azure](#deployment-to-azure) for the full list).
 
@@ -61,16 +61,13 @@ Base `application.properties` has **no fallbacks** (so a missing value fails fas
 
 ## Running with Spring profiles
 
-`application.properties` is the strict base (no fallbacks — it loads in *every* profile). Profiles layer on top of it; env vars and the gitignored `application-local.properties` override everything.
+`application.properties` is the strict base (no fallbacks — it loads in *every* profile). Profiles layer on top of it. Precedence, highest first: **env vars** > the active **`application-{profile}.properties`** > the imported **`application-local.properties`** > base **`application.properties`**. So when a profile is active, the profile's file overrides your `application-local.properties` — a `prod` value wins over the local file even though it is imported.
 
 | Profile | Command | What it gives you |
 |---------|---------|-------------------|
 | *(default)* | `mvn spring-boot:run` | Base only. You **must** supply every value — via `application-local.properties` or env vars — or startup fails on an unresolved placeholder. |
 | `dev` | `mvn spring-boot:run "-Dspring-boot.run.profiles=dev"` | Adds localhost defaults (`127.0.0.1:54322` DB, Auth on `:54321`, frontend `:3000`). Works against a local Supabase out of the box; you still supply the Supabase keys. |
-| `prod` | `Minimum replicas: 1
-Maximum replicas: 3
-HTTP concurrency target: 10–20
-Hikari maximum pool: 10–20` | Strict — **all** connection/credential vars required, no fallbacks, so a missing one fails fast. This is how it runs on Azure (see [Deployment to Azure](#deployment-to-azure)). |
+| `prod` | `mvn spring-boot:run "-Dspring-boot.run.profiles=prod"` | Strict — **all** connection/credential vars required, no fallbacks, so a missing one fails fast. This is how it runs on Azure (see [Deployment to Azure](#deployment-to-azure)); replica/pool sizing is documented under [Scaling & autoscaling](#scaling--autoscaling). |
 
 So there are **two local-dev paths**: (a) the *default* profile with your real values in `application-local.properties`, or (b) the *dev* profile, which already has localhost defaults so you only add the Supabase keys. Pick one — you don't need both.
 
@@ -89,11 +86,11 @@ docker compose up --build
 
 All endpoints are prefixed with `/api/events`.
 
-| Method | Path              | Description              | Request Body         |
-|--------|-------------------|--------------------------|----------------------|
-| GET    | `/api/events`     | List all events          | —                    |
-| GET    | `/api/events/{id}`| Get a single event by ID | —                    |
-| POST   | `/api/events`     | Create a new event       | `CreateEventRequest` |
+| Method | Path              | Description               | Request Body         |
+|--------|-------------------|---------------------------|----------------------|
+| GET    | `/api/events`     | List all events           | —                    |
+| GET    | `/api/events/{id}`| Get a single event by ID  | —                    |
+| POST   | `/api/events`     | Create or upsert an event | `CreateEventRequest` |
 
 ### CreateEventRequest (POST body)
 
@@ -120,13 +117,20 @@ All endpoints are prefixed with `/api/events`.
 
 `title` and `startTime` are required. All other fields are optional.
 
+`POST /api/events` is the scraper's ingestion endpoint. It requires the `X-Ingest-Key` header (the
+shared ingest key) and returns **201** for a new event, or **200** when an event with the same
+`externalSourceId` already existed and was updated — `externalSourceId` is the dedup/upsert key.
+
 ### Error Responses
 
-| Status | Meaning                                      |
-|--------|----------------------------------------------|
-| 400    | Validation failed — response body lists errors |
-| 404    | Event not found                              |
-| 500    | Unexpected server error                      |
+| Status | Meaning                                                         |
+|--------|-----------------------------------------------------------------|
+| 400    | Validation failed or malformed body — response lists the errors |
+| 401    | Missing or invalid `X-Ingest-Key` and no authenticated session  |
+| 403    | Authenticated user without the ingest key                       |
+| 404    | Event not found                                                 |
+| 503    | Database unavailable                                            |
+| 500    | Unexpected server error                                         |
 
 ## Running Tests
 
@@ -284,6 +288,6 @@ az containerapp revision list -n sociable-backend -g <resource-group> `
 ### Notes
 
 - The backend is a **headless API** — the root `/` returns 401 by design. Use `/api/events` to check it's live.
-- `APP_FRONTEND_ORIGIN` must be the real deployed frontend URL, or browsers get **CORS-blocked** (session cookies are `same-site=lax`).
+- `APP_FRONTEND_ORIGIN` **and** `APP_AUTH_CONFIRMATION_URL` must be updated to the real frontend URL once it's deployed. `APP_FRONTEND_ORIGIN` is the single allowed CORS origin, so if it's wrong browser logins are **CORS-blocked** (session cookies are `same-site=lax`); `APP_AUTH_CONFIRMATION_URL` is where auth-confirmation email links point.
 - Rotate the Supabase keys and DB password if they've ever been exposed in shell history or a shared machine.
 - Deploying to **Kubernetes (AKS)** is tracked separately; under a Contributor role, `az aks create --attach-acr` won't work (no permission to assign roles) — use an `imagePullSecret` built from the ACR admin credentials instead.
