@@ -17,7 +17,6 @@ import { Header } from './components/Header'
 import { EventList } from './components/events/EventList'
 import { EventDetails } from './components/events/EventDetails'
 import { MapView } from './components/map/MapView'
-import { mapPreviewEvents } from './tests/fixtures/mapEvents'
 import { GroupList } from './components/groups/GroupList'
 import { GroupDetail } from './components/groups/GroupDetail'
 import { SettingsPage } from './components/settings/SettingsPage'
@@ -101,13 +100,7 @@ export default function App() {
 function MapRoute() {
   const { geolocation } = useOutletContext()
 
-  return (
-    <MapView
-      geolocation={geolocation}
-      events={import.meta.env.DEV ? mapPreviewEvents : undefined}
-      isPreview={import.meta.env.DEV}
-    />
-  )
+  return <MapView geolocation={geolocation} />
 }
 
 function AppShell() {
@@ -480,7 +473,7 @@ function EventsRoute() {
             : previous.filter((item) => item.event_id !== selectedEvent?.id))
           if (group && open) navigate(groupPath(group.id))
         }}
-        onExploreMap={() => navigate('/map')}
+        onExploreMap={() => navigate(selectedEvent?.id ? `/map?event=${encodeURIComponent(selectedEvent.id)}` : '/map')}
         onBack={() => navigate(withSearch('/events', searchQuery))}
         onRsvp={rsvp.toggle}
         className={selectedId ? undefined : 'max-shell:hidden'}
