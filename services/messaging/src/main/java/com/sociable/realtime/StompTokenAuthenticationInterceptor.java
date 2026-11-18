@@ -33,7 +33,7 @@ public class StompTokenAuthenticationInterceptor implements ChannelInterceptor {
                 if (authorization == null || authorization.size() != 1
                         || !authorization.get(0).startsWith("Bearer ")) { throw new IllegalArgumentException(); }
                 var jwt = decoder.decode(authorization.get(0).substring(7));
-                sockets.authenticate(sessionId, jwt.getExpiresAt());
+                sockets.authenticate(sessionId, jwt.getExpiresAt(), jwt.getSubject());
                 headers.setUser(UsernamePasswordAuthenticationToken.authenticated(jwt.getSubject(), null, List.of()));
             } else if (type != SimpMessageType.DISCONNECT && !sockets.isAuthenticated(sessionId)) {
                 throw new IllegalArgumentException();

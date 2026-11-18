@@ -7,6 +7,8 @@ import java.net.HttpURLConnection;
 import java.io.IOException;
 import java.net.URI;
 import java.util.UUID;
+import java.time.OffsetDateTime;
+import java.util.Optional;
 
 public class CoreChatAccessClient {
     private final RestClient client;
@@ -31,18 +33,28 @@ public class CoreChatAccessClient {
         this.configured = !serviceKey.isBlank();
     }
 
-    public boolean canAccess(UUID conversationId, UUID userId) {
-        if (!configured) { return false; }
+    public Optional<AccessResponse> findGroupAccess(UUID groupId, UUID userId) {
+        if (!configured) { return Optional.empty(); }
         try {
-            return client.get().uri("/internal/conversations/{conversation}/members/{user}/chat-access", conversationId, userId)
+            return client.get().uri("/internal/groups/{group}/members/{user}/access-context", groupId, userId)
                     .exchange((request, response) -> {
-                        if (response.getStatusCode().value() != 200) { return false; }
+                        if (response.getStatusCode().value() != 200) { return Optional.empty(); }
                         var body = response.bodyTo(AccessResponse.class);
-                        return body != null && Boolean.TRUE.equals(body.allowed());
+                        return Optional.ofNullable(body);
                     });
         } catch (RestClientException exception) {
-            return false;
+            return Optional.empty();
         }
     }
-    public record AccessResponse(Boolean allowed) { }
+    public record AccessResponse(Boolean member, String groupStatus, OffsetDateTime eventEnd) { }
+    public record JoinedGroup(UUID groupId, String groupStatus, OffsetDateTime eventEnd, OffsetDateTime joinedAt) { }
+    public Optional<java.util.List<JoinedGroup>> joinedGroups(UUID userId) {
+        if (!configured) { return Optional.empty(); }
+        try {
+            return client.get().uri("/internal/users/{user}/joined-groups", userId).exchange((request, response) -> {
+                if (response.getStatusCode().value() != 200) { return Optional.empty(); }
+                return Optional.ofNullable(response.bodyTo(new org.springframework.core.ParameterizedTypeReference<java.util.List<JoinedGroup>>() { }));
+            });
+        } catch (RestClientException exception) { return Optional.empty(); }
+    }
 }

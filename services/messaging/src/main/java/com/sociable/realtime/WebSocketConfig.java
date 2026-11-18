@@ -3,7 +3,7 @@ package com.sociable.realtime;
 import com.sociable.config.BrokerRelayProperties;
 import com.sociable.config.MessagingTokenConfig;
 import com.sociable.config.ChatAuthorizationConfig;
-import com.sociable.service.CoreChatAccessClient;
+import com.sociable.service.ChatAccessService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
@@ -33,13 +33,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final String frontendOrigin;
     private final JwtDecoder decoder;
     private final AuthenticatedSocketRegistry sockets;
-    private final CoreChatAccessClient access;
+    private final ChatAccessService access;
 
     public WebSocketConfig(
             BrokerRelayProperties broker,
             JwtDecoder decoder,
             AuthenticatedSocketRegistry sockets,
-            CoreChatAccessClient access,
+            ChatAccessService access,
             @Value("${app.frontend-origin:http://localhost:3000}") String frontendOrigin) {
         this.broker = broker;
         this.decoder = decoder;
@@ -79,9 +79,16 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 new StompControlFrameInterceptor(access));
     }
 
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration registration) {
+        registration.interceptors(new ConversationDeliveryInterceptor(access, sockets));
+    }
+
     @Bean(destroyMethod = "close")
-    public static AuthenticatedSocketRegistry authenticatedSocketRegistry() {
-        return new AuthenticatedSocketRegistry();
+    public static AuthenticatedSocketRegistry authenticatedSocketRegistry(
+            org.springframework.beans.factory.ObjectProvider<com.sociable.service.UnreadService> unread,
+            org.springframework.beans.factory.ObjectProvider<com.sociable.service.ChatRevocationService> revocations) {
+        return new AuthenticatedSocketRegistry(unread.getIfAvailable(), revocations.getIfAvailable());
     }
 
     @Override

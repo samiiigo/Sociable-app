@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import com.sociable.service.CoreChatAccessClient;
+import com.sociable.service.ChatAccessService;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -40,7 +40,7 @@ import static org.mockito.Mockito.*;
 class AuthenticatedWebSocketTest {
     @LocalServerPort int port;
     @Autowired SimpUserRegistry users;
-    @MockBean CoreChatAccessClient access;
+    @MockBean ChatAccessService access;
     @Autowired SimpleBrokerMessageHandler broker;
     @Autowired SimpMessagingTemplate publisher;
     @DynamicPropertySource static void secret(DynamicPropertyRegistry registry) {
@@ -81,8 +81,9 @@ class AuthenticatedWebSocketTest {
 
     @Test void memberCanSubscribeReceiveAndUnsubscribe() throws Exception {
         UUID conversation = UUID.randomUUID();
-        String destination = "/topic/conversations/" + conversation;
+        String destination = "/topic/conversations." + conversation;
         when(access.canAccess(conversation, UUID.fromString(TestTokens.USER))).thenReturn(true);
+        when(access.canDeliver(conversation, UUID.fromString(TestTokens.USER))).thenReturn(true);
         var probe = new Probe();
         try (var socket = connect(probe, TestTokens.token(TestTokens.USER))) {
             assertThat(probe.frames.poll(5, SECONDS)).startsWith("CONNECTED\n");
@@ -97,6 +98,7 @@ class AuthenticatedWebSocketTest {
             assertThat(socket.isOpen()).isTrue();
         }
         verify(access).canAccess(conversation, UUID.fromString(TestTokens.USER));
+        verify(access).canDeliver(conversation, UUID.fromString(TestTokens.USER));
     }
 
     @Test void nonmemberCannotSubscribeToAValidConversation() throws Exception {
@@ -104,7 +106,7 @@ class AuthenticatedWebSocketTest {
         var probe = new Probe();
         try (var socket = connect(probe, TestTokens.token(TestTokens.USER))) {
             assertThat(probe.frames.poll(5, SECONDS)).startsWith("CONNECTED\n");
-            socket.sendMessage(new TextMessage("SUBSCRIBE\nid:1\ndestination:/topic/conversations/" + conversation + "\n\n\0"));
+            socket.sendMessage(new TextMessage("SUBSCRIBE\nid:1\ndestination:/topic/conversations." + conversation + "\n\n\0"));
             assertThat(probe.frames.poll(5, SECONDS)).startsWith("ERROR\n");
         }
         verify(access).canAccess(conversation, UUID.fromString(TestTokens.USER));
@@ -136,7 +138,7 @@ class AuthenticatedWebSocketTest {
     @EnableConfigurationProperties(BrokerRelayProperties.class)
     @Import({MessagingTokenConfig.class, MessagingSecurityConfig.class, BrokerRelayHealthIndicator.class})
     static class TestApp extends WebSocketConfig {
-        TestApp(BrokerRelayProperties broker, JwtDecoder decoder, AuthenticatedSocketRegistry sockets, CoreChatAccessClient access) {
+        TestApp(BrokerRelayProperties broker, JwtDecoder decoder, AuthenticatedSocketRegistry sockets, ChatAccessService access) {
             super(broker, decoder, sockets, access, "http://localhost:3000");
         }
         @Override public void configureMessageBroker(MessageBrokerRegistry registry) { registry.enableSimpleBroker("/topic"); }
