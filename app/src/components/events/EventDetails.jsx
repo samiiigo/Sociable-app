@@ -8,6 +8,7 @@ import { HappeningNowTag } from './EventCard'
 import { EventImage } from './EventImage'
 import { isHappeningNow } from '@/lib/eventTime'
 import { EventGroupCreation } from './EventGroupCreation'
+import { hasMapCoordinates } from '@/lib/eventLocation'
 
 /** http(s) page URL, or null when the value cannot be opened as a web page. */
 function eventPageUrl(value) {
@@ -282,7 +283,7 @@ export function EventDetails({
           onMembershipChange={onGroupMembershipChange}
           rsvpBusy={rsvp?.loading || rsvp?.saving || !rsvp?.ready} />
 
-        {onExploreMap && event.latitude != null && event.longitude != null ? (
+        {onExploreMap && hasMapCoordinates(event) ? (
           <button
             type="button"
             onClick={onExploreMap}
