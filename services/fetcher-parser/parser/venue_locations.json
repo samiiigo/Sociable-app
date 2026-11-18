@@ -1544,6 +1544,7 @@
   {
     "name": "Industry",
     "aliases": [
+      "Industry",
       "Industry San Marcos",
       "Industry SMTX"
     ],
@@ -1551,7 +1552,10 @@
     "state": "Texas",
     "postal_code": "78666",
     "address": "110 E Martin Luther King Dr",
-    "address_source": "https://www.austinchronicle.com/columns/day-trips-industry-san-marcos-11774510/"
+    "address_source": "https://www.austinchronicle.com/columns/day-trips-industry-san-marcos-11774510/",
+    "latitude": 29.8796056,
+    "longitude": -97.9401333,
+    "source": "https://www.visitsanmarcos.com/listing/industry/620/"
   },
   {
     "name": "Tantra",
