@@ -15,7 +15,7 @@ docker compose ps
 
 - Replica 1: `ws://localhost:8081/ws`
 - Replica 2: `ws://localhost:8082/ws`
-- RabbitMQ management: `http://localhost:15672` (credentials from `.env`)
+- RabbitMQ management: `http://localhost:15673` (credentials from `.env`)
 - Readiness: `http://localhost:8081/actuator/health/readiness` and port 8082
 - Liveness: `/actuator/health/liveness`
 
