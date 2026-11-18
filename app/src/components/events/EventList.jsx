@@ -1,4 +1,5 @@
-import { CalendarX2, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { CalendarX2, ChevronLeft, ChevronRight, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { formatCachedAt } from '@/lib/eventCache'
 import { EmptyState } from '../EmptyState'
 import { EventCard } from './EventCard'
@@ -6,6 +7,7 @@ import { EventCardSkeleton } from './EventCardSkeleton'
 
 const FILTERS = ['Tonight', 'Weekend', 'Art & Tech', 'Atmospheric', 'Mixers']
 const SKELETON_COUNT = 5
+const PAGE_SIZE = 20
 
 /**
  * List view of the shared filtered events dataset.
@@ -33,6 +35,26 @@ export function EventList({
   now = Date.now(),
   className = '',
 }) {
+  const scrollRef = useRef(null)
+  const criteria = JSON.stringify([searchQuery, activeFilters, sort])
+  const [pagination, setPagination] = useState({ criteria, page: 0 })
+  const pageCount = Math.max(1, Math.ceil(events.length / PAGE_SIZE))
+  const page = Math.min(pagination.criteria === criteria ? pagination.page : 0, pageCount - 1)
+  const firstIndex = page * PAGE_SIZE
+  const visibleEvents = events.slice(firstIndex, firstIndex + PAGE_SIZE)
+  useEffect(() => {
+    setPagination((previous) => {
+      const next = previous.criteria === criteria ? Math.min(previous.page, pageCount - 1) : 0
+      return previous.criteria === criteria && previous.page === next ? previous : { criteria, page: next }
+    })
+  }, [criteria, pageCount])
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [page, criteria])
+
+  function changePage(next) {
+    setPagination({ criteria, page: Math.max(0, Math.min(next, pageCount - 1)) })
+  }
   const hasQueryOrFilter = activeFilters.length > 0 || Boolean(searchQuery.trim())
   const waiting = fetchStatus === 'loading' || fetchStatus === 'refreshing'
   const unavailable = fetchStatus === 'error' && totalCount === 0
@@ -120,7 +142,7 @@ export function EventList({
         />
       </div>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6 sm:pb-8">
+      <div ref={scrollRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6 sm:pb-8">
         {waiting && totalCount === 0 ? (
           <ul className="space-y-2 pt-2" aria-busy="true">
             <li className="sr-only">Loading events</li>
@@ -164,7 +186,7 @@ export function EventList({
           )
         ) : (
           <ul className="space-y-2 pt-2">
-            {events.map((event) => (
+            {visibleEvents.map((event) => (
               <li key={event.id}>
                 <EventCard
                   event={event}
@@ -180,6 +202,17 @@ export function EventList({
           </ul>
         )}
       </div>
+      {pageCount > 1 && (
+        <nav aria-label="Event pages" className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-1 sm:px-6">
+          <button type="button" disabled={page === 0} onClick={() => changePage(page - 1)} className="flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--color-muted)] transition-colors enabled:hover:bg-[var(--color-surface)] enabled:hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
+            <ChevronLeft size={14} aria-hidden="true" />Previous
+          </button>
+          <span role="status" aria-atomic="true" className="whitespace-nowrap text-[11px] text-[var(--color-muted)]">Page {page + 1} of {pageCount}</span>
+          <button type="button" disabled={page === pageCount - 1} onClick={() => changePage(page + 1)} className="flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-[var(--color-accent-text)] transition-colors enabled:hover:bg-[var(--color-accent-soft)] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
+            Next<ChevronRight size={14} aria-hidden="true" />
+          </button>
+        </nav>
+      )}
     </aside>
   )
 }
