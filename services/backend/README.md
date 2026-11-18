@@ -17,26 +17,73 @@ Spring Boot REST API that stores and serves event data from a PostgreSQL databas
 - Maven 3.8+
 - A running PostgreSQL instance (local Supabase or remote)
 
+## Configuration
+
+The app reads its database and Supabase settings from the **environment** — the committed `application.properties` contains only `${VAR}` references, with no real values or secrets. Supply them one of these ways:
+
+- **`src/main/resources/application-local.properties`** (gitignored) — simplest for local dev. Spring imports it automatically and it overrides everything. Put your DB + Supabase values there.
+- **The `dev` profile** — `application-dev.properties` holds localhost defaults for a local Supabase stack (`127.0.0.1:54322`, Auth on `localhost:54321`); you still supply the Supabase keys yourself.
+- **Environment variables** — how deployments pass config (see [Deployment to Azure](#deployment-to-azure) for the full list).
+
+Base `application.properties` has **no fallbacks** (so a missing value fails fast in prod); localhost defaults live only in `application-dev.properties`.
+
 ## Setup
 
-1. Clone the repo and navigate to this directory:
+1. Navigate to this directory:
    ```bash
    cd services/backend
    ```
 
-2. Configure your database connection in `src/main/resources/application.properties`:
-   ```properties
-   spring.datasource.url=jdbc:postgresql://<host>:<port>/postgres
-   spring.datasource.username=<username>
-   spring.datasource.password=<password>
+2. Start a local Supabase stack (Postgres on 54322, Auth/Storage on 54321), and note the keys from `supabase status`:
+   ```bash
+   supabase start
+   supabase status
    ```
-   For local Supabase the defaults (`localhost:54322`, user `postgres`, password `postgres`) work out of the box.
 
-3. Build and run:
+3. Create `src/main/resources/application-local.properties` (gitignored) with your local values:
+   ```properties
+   spring.datasource.url=jdbc:postgresql://127.0.0.1:54322/postgres
+   spring.datasource.username=postgres
+   spring.datasource.password=postgres
+   supabase.url=http://localhost:54321
+   supabase.publishable-key=<publishable/anon key from `supabase status`>
+   supabase.service-role-key=<service_role key from `supabase status`>
+   app.frontend-origin=http://localhost:3000
+   app.auth-confirmation-url=http://localhost:3000/auth/verified
+   app.ingest-api-key=local-dev-ingest-key
+   ```
+
+4. Build and run:
    ```bash
    mvn spring-boot:run
    ```
-   The server starts on `http://localhost:8080`.
+   The server starts on `http://localhost:8080`. `application-local.properties` is imported automatically and overrides the (empty) base defaults.
+
+## Running with Spring profiles
+
+`application.properties` is the strict base (no fallbacks — it loads in *every* profile). Profiles layer on top of it; env vars and the gitignored `application-local.properties` override everything.
+
+| Profile | Command | What it gives you |
+|---------|---------|-------------------|
+| *(default)* | `mvn spring-boot:run` | Base only. You **must** supply every value — via `application-local.properties` or env vars — or startup fails on an unresolved placeholder. |
+| `dev` | `mvn spring-boot:run "-Dspring-boot.run.profiles=dev"` | Adds localhost defaults (`127.0.0.1:54322` DB, Auth on `:54321`, frontend `:3000`). Works against a local Supabase out of the box; you still supply the Supabase keys. |
+| `prod` | `Minimum replicas: 1
+Maximum replicas: 3
+HTTP concurrency target: 10–20
+Hikari maximum pool: 10–20` | Strict — **all** connection/credential vars required, no fallbacks, so a missing one fails fast. This is how it runs on Azure (see [Deployment to Azure](#deployment-to-azure)). |
+
+So there are **two local-dev paths**: (a) the *default* profile with your real values in `application-local.properties`, or (b) the *dev* profile, which already has localhost defaults so you only add the Supabase keys. Pick one — you don't need both.
+
+To combine profiles, comma-separate them: `"-Dspring-boot.run.profiles=dev,scraper"`.
+
+## Running in a container locally
+
+`docker-compose.yaml` builds the image and runs the backend container against a `.env` file (required — no values are hardcoded). It's a local-dev alternative to `mvn spring-boot:run`, wired via `host.docker.internal` to reach a local Supabase stack:
+
+```bash
+supabase start          # local Supabase must be up first
+docker compose up --build
+```
 
 ## API Endpoints
 
@@ -121,3 +168,122 @@ To combine with another profile, list both: `"-Dspring-boot.run.profiles=dev,scr
 - The stack keeps running after the backend stops. Stop it with `docker compose -f ../fetcher-parser/docker-compose.yaml down` (run from `services/backend`).
 - After changing scraper code, rebuild before starting the backend: `docker compose -f ../fetcher-parser/docker-compose.yaml build`.
 - The scheduler enqueues fetch jobs on its own (every ~30 seconds it re-reads `sources.yaml`). RabbitMQ UI: http://localhost:15672 (guest / guest).
+
+## Deployment to Azure
+
+The backend runs as a container on **Azure Container Apps**, pulling its image from **Azure Container Registry (ACR)** and connecting to the cloud Supabase database.
+
+### Configuration is environment-driven
+
+For deployment, the app reads **all** connection/credential values from environment variables — `application.properties` has no baked-in defaults, so with `SPRING_PROFILES_ACTIVE=prod` every variable below is required (a missing one fails fast at startup):
+
+| Variable | Secret? | Notes |
+|----------|---------|-------|
+| `SPRING_PROFILES_ACTIVE` | no | Set to `prod` |
+| `DB_URL` | no | JDBC URL — use the Supabase **transaction pooler (port 6543)** |
+| `DB_USERNAME` | no | `postgres.<project-ref>` |
+| `DB_PASSWORD` | **yes** | |
+| `SUPABASE_URL` | no | `https://<project-ref>.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | **yes** | |
+| `SUPABASE_SERVICE_ROLE_KEY` | **yes** | Bypasses row-level security — keep secret |
+| `INGEST_API_KEY` | **yes** | Shared with the scraper's parser (`X-Ingest-Key`) |
+| `APP_FRONTEND_ORIGIN` | no | Deployed frontend origin, for CORS |
+| `APP_AUTH_CONFIRMATION_URL` | no | `<frontend>/auth/verified` |
+| `DB_POOL_SIZE` | no | Hikari max pool size **per replica**; keep `replicas × DB_POOL_SIZE` under the pooler limit (see [Scaling](#scaling--autoscaling)) |
+| `DB_POOL_MIN_IDLE` | no | Hikari minimum idle connections per replica |
+
+> **Use the transaction pooler (port 6543), not the session pooler (5432).** The session pooler caps at ~15 concurrent clients and throws `max clients reached in session mode` under load; the transaction pooler scales to many more. `application.properties` already sets `spring.datasource.hikari.data-source-properties.prepareThreshold=0`, which the transaction pooler requires.
+
+### Prerequisites
+
+- **Azure CLI** (`az`), signed in: `az login`, then `az account set --subscription <id>`
+- **Docker** running (to build and push the image)
+- An **ACR registry** and a **Container Apps environment** in your resource group
+
+### 1. Build & push the image
+
+> `az acr build` (server-side build) is **disabled on Azure for Students**, so build locally and push:
+
+```powershell
+az acr login -n <registry>
+docker build -t <registry>.azurecr.io/sociable-backend:latest .
+docker push <registry>.azurecr.io/sociable-backend:latest
+```
+
+`.dockerignore` keeps `.env` and `application-local.properties` out of the image, so no secrets are baked in.
+
+### 2. Deploy to Container Apps
+
+```powershell
+$acrPass = az acr credential show -n <registry> --query "passwords[0].value" -o tsv
+az containerapp create -n sociable-backend -g <resource-group> `
+  --environment <env> `
+  --image <registry>.azurecr.io/sociable-backend:latest `
+  --registry-server <registry>.azurecr.io --registry-username <registry> --registry-password $acrPass `
+  --target-port 8080 --ingress external --min-replicas 1 --max-replicas 3 `
+  --secrets db-pass=<...> svc-key=<...> pub-key=<...> ingest-key=<...> `
+  --env-vars `
+    SPRING_PROFILES_ACTIVE=prod `
+    DB_URL="jdbc:postgresql://<host>:6543/postgres?sslmode=require" `
+    DB_USERNAME=postgres.<project-ref> DB_PASSWORD=secretref:db-pass `
+    SUPABASE_URL=https://<project-ref>.supabase.co `
+    SUPABASE_SERVICE_ROLE_KEY=secretref:svc-key SUPABASE_PUBLISHABLE_KEY=secretref:pub-key `
+    INGEST_API_KEY=secretref:ingest-key `
+    APP_FRONTEND_ORIGIN=https://<frontend> APP_AUTH_CONFIRMATION_URL=https://<frontend>/auth/verified
+```
+
+Secrets are stored as Container App secrets and referenced with `secretref:`. Real values come from the gitignored `.env` — never put them in this file or the command history of a shared machine.
+
+> **Gotcha:** if a secret value contains `&` (e.g. in a DB password), PowerShell lets `cmd.exe` split it when calling `az.cmd`. Work around it by invoking the CLI's Python entry point with an argument array:
+> `& "C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe" -m azure.cli containerapp create @args`
+
+### 3. Verify & redeploy
+
+```powershell
+# Public HTTPS URL
+$fqdn = az containerapp show -n sociable-backend -g <resource-group> `
+  --query properties.configuration.ingress.fqdn -o tsv
+curl.exe -s -w "%{http_code}" "https://$fqdn/api/events"   # -> 200
+
+# After pushing a new image:
+az containerapp update -n sociable-backend -g <resource-group> `
+  --image <registry>.azurecr.io/sociable-backend:latest
+
+# Change an env var (e.g. point CORS at the real frontend):
+az containerapp update -n sociable-backend -g <resource-group> `
+  --set-env-vars APP_FRONTEND_ORIGIN=https://<frontend>
+```
+
+### Scaling & autoscaling
+
+Container Apps runs 1–N identical replicas and autoscales on HTTP concurrency via KEDA. Set the bounds and a scale rule:
+
+```powershell
+az containerapp update -n sociable-backend -g <resource-group> `
+  --min-replicas 1 --max-replicas 3 `
+  --scale-rule-name http-rule --scale-rule-type http --scale-rule-http-concurrency 20
+```
+
+- **Scale-out** is near-instant: when concurrent requests per replica exceed the threshold (`--scale-rule-http-concurrency`), KEDA adds replicas up to `--max-replicas`.
+- **Scale-in** waits a cooldown (~5 min of low traffic) before removing replicas, down to `--min-replicas`. (`min-replicas 0` enables scale-to-zero with a cold start on the next request; we keep 1 warm.)
+- A `containerapp update` rolls a **new revision**, which drains the old one's replicas immediately — handy to reclaim replicas after a load test without waiting out the cooldown.
+
+**The DB connection ceiling.** Each replica opens up to `DB_POOL_SIZE` connections, so the cluster can open `max-replicas × DB_POOL_SIZE` at once. Keep that product under the Supabase **transaction pooler** limit or you'll get connection-exhaustion errors under load. Example: `max-replicas 3 × DB_POOL_SIZE 20 = 60` connections.
+
+**Verify / watch scaling:**
+
+```powershell
+# Live replica list (row count = current replicas)
+az containerapp replica list -n sociable-backend -g <resource-group> -o table
+
+# Active revision's replica count
+az containerapp revision list -n sociable-backend -g <resource-group> `
+  --query "[?properties.active].{revision:name, replicas:properties.replicas}" -o table
+```
+
+### Notes
+
+- The backend is a **headless API** — the root `/` returns 401 by design. Use `/api/events` to check it's live.
+- `APP_FRONTEND_ORIGIN` must be the real deployed frontend URL, or browsers get **CORS-blocked** (session cookies are `same-site=lax`).
+- Rotate the Supabase keys and DB password if they've ever been exposed in shell history or a shared machine.
+- Deploying to **Kubernetes (AKS)** is tracked separately; under a Contributor role, `az aks create --attach-acr` won't work (no permission to assign roles) — use an `imagePullSecret` built from the ACR admin credentials instead.
