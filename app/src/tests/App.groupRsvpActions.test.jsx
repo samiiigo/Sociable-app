@@ -47,6 +47,14 @@ vi.mock('../services/rsvpService', () => ({
   setRsvp: vi.fn(),
 }))
 
+// These tests cover group and RSVP actions, not chat. Keep the chat panel in
+// its loading state so it never opens a socket or adds alerts of its own.
+vi.mock('../services/chatSocket', () => ({ connectToConversation: vi.fn() }))
+vi.mock('../services/messagingService', () => ({
+  getMessagingSession: vi.fn(() => new Promise(() => {})),
+  openConversation: vi.fn(), getMessageHistory: vi.fn(), sendMessage: vi.fn(),
+}))
+
 // Keep cold module transformation outside the first UI query's timeout.
 beforeAll(async () => {
   await import('../AuthenticatedApp')
