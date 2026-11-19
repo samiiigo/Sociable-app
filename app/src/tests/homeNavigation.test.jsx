@@ -8,6 +8,11 @@ import { formatEventDate, formatEventTime } from '../lib/format'
 const START = '2099-06-01T18:00:00Z'
 const END = '2099-06-01T21:00:00Z'
 
+// Navigation assertions measure the route UI after its module is available.
+beforeAll(async () => {
+  await import('../components/map/MapView')
+})
+
 beforeEach(() => {
   // jsdom has no layout engine; the map only needs the observer lifecycle here.
   vi.stubGlobal('ResizeObserver', class {

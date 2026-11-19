@@ -1,4 +1,4 @@
-import { beforeEach, vi } from 'vitest'
+import { beforeAll, beforeEach, vi } from 'vitest'
 import { getCurrentUser } from '../services/authService'
 import { getProfile } from '../services/profileService'
 import { getMyGroups } from '../services/eventGroupService'
@@ -20,6 +20,12 @@ vi.mock('../services/rsvpService', async (original) => ({
   ...await original(), getMyRsvps: vi.fn(), getRsvpCounts: vi.fn(),
   getRsvpStatus: vi.fn(), getRsvpAttendees: vi.fn(),
 }))
+
+// Transform the lazy app module during setup, outside the UI query deadline.
+// App.authBoundary.test.jsx separately checks the real lazy-loading boundary.
+beforeAll(async () => {
+  await import('../AuthenticatedApp')
+})
 
 beforeEach(() => {
   getCurrentUser.mockResolvedValue({ userId: 'test-user', email: 'test@example.com' })
