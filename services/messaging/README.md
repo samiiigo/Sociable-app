@@ -111,7 +111,7 @@ cd services/backend
 mvn spring-boot:run
 ```
 
-Core continues to start without the secret, but its messaging-token endpoint returns 503. Messaging requires a valid signing secret at startup even when WebSockets are disabled, because REST authentication uses the same decoder. Production should supply it from the deployment secret store, never a frontend environment variable. All services holding this symmetric key are trusted to mint tokens. Rotate the key on all services together; existing tokens will fail verification on new connections.
+Core continues to start without the secret, but its messaging-token endpoint returns 503. The first run of the script creates the secrets, so if core was already running at that point, restart it from a terminal where the script has been loaded; otherwise core has no token secret and a different service key from messaging. Messaging requires a valid signing secret at startup even when WebSockets are disabled, because REST authentication uses the same decoder. Production should supply it from the deployment secret store, never a frontend environment variable. All services holding this symmetric key are trusted to mint tokens. Rotate the key on all services together; existing tokens will fail verification on new connections.
 
 ### REST bearer authentication
 

@@ -21,6 +21,14 @@ vi.mock('../services/rsvpService', async (original) => ({
   getRsvpStatus: vi.fn(), getRsvpAttendees: vi.fn(),
 }))
 
+// App-level tests cover groups and RSVPs, not chat. Keep the chat panel in its
+// loading state so it never opens a socket or adds alerts of its own.
+vi.mock('../services/chatSocket', () => ({ connectToConversation: vi.fn() }))
+vi.mock('../services/messagingService', () => ({
+  getMessagingSession: vi.fn(() => new Promise(() => {})),
+  openConversation: vi.fn(), getMessageHistory: vi.fn(), sendMessage: vi.fn(),
+}))
+
 // Transform the lazy app module during setup, outside the UI query deadline.
 // App.authBoundary.test.jsx separately checks the real lazy-loading boundary.
 beforeAll(async () => {

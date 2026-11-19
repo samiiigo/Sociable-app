@@ -35,6 +35,7 @@ export function EventDetails({
   viewerRsvp = false,
   rsvp,
   onGroupMembershipChange,
+  onOpenGroup,
   className = '',
 }) {
   const shellClass = [
@@ -281,6 +282,7 @@ export function EventDetails({
         <EventGroupCreation key={event.id} event={event} viewerRsvp={viewerRsvp}
           viewerRsvpReady={Boolean(rsvp?.ready && rsvp?.eventId === event.id)}
           onMembershipChange={onGroupMembershipChange}
+          onOpenGroup={onOpenGroup}
           rsvpBusy={rsvp?.loading || rsvp?.saving || !rsvp?.ready} />
 
         {onExploreMap && hasMapCoordinates(event) ? (

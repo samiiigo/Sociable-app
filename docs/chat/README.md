@@ -2,7 +2,7 @@
 
 Simple real-time chat for Sociable event groups. Extends the messaging boundary in [`docs/rsvp-group/rsvp-architecture.md`](../rsvp-group/rsvp-architecture.md).
 
-> **Status:** design / planned. Not implemented yet.
+> **Status:** original design, now out of date. Chat was implemented as the separate messaging microservice, using a RabbitMQ topic of `/topic/conversations.{id}` (a dot, not a slash) and bearer-token auth. See [`docs/messaging/README.md`](../messaging/README.md) for the current design and [`docs/frontend/README.md`](../frontend/README.md#group-chat) for the frontend chat.
 
 ---
 
