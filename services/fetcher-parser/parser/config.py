@@ -11,8 +11,8 @@ class Settings(BaseSettings):
 
     # Optional geocode.maps.co fallback; local venue lookup needs no API key.
     geocoding_api_key: SecretStr | None = None
-    geocoding_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
-    geocoding_batch_budget_seconds: float = Field(default=3.0, gt=0, le=15)
+    geocoding_timeout_seconds: float = Field(default=5.0, gt=0, le=10)
+    geocoding_batch_budget_seconds: float = Field(default=60.0, gt=0, le=120)
     geocoding_min_interval_seconds: float = Field(default=1.0, ge=1)
     geocoding_cache_database_url: SecretStr | None = None
 

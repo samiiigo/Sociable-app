@@ -30,6 +30,10 @@ async def store_events(events: list[Event], result: FetchResultMessage) -> None:
     )
     resolve_locations(events)
     await geocoder.enrich(events)
+    log.info('geocoding_summary', job_id=result.job_id, total=len(events),
+             with_coordinates=sum(e.latitude is not None and e.longitude is not None for e in events),
+             missing_city=sum(not e.city or not e.city.strip() for e in events),
+             missing_venues=sorted({e.venue for e in events if e.venue and e.latitude is None}))
     await send_events(
         events,
         settings.backend_url,
