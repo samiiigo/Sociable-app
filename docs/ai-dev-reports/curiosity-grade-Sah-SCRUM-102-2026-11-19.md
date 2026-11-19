@@ -2,7 +2,7 @@
 
 ## Executive summary
 
-The student used the AI to implement and diagnose a React chat feature, then followed concrete failures and proposed design changes back to implementation and deployment details. The strongest curiosity appears in questions that tested an incomplete fix, compared databases and brokers, considered scaling tradeoffs, and asked why authentication, Azure, and callback failures occurred.
+The student used the AI to implement and diagnose a React chat feature, then followed concrete failures and proposed design changes back to implementation and deployment details. The strongest curiosity appears in questions that tested an incomplete fix, compared databases and brokers, considered scaling tradeoffs, asked why authentication, Azure, and callback failures occurred, and questioned whether a live-status indicator should remain visible.
 
 ## Curiosity rubric
 
@@ -44,6 +44,7 @@ Tradeoff evidence also includes "what would break first if we ran multiple repli
 - Curiosity concentrated in implementation diagnosis, architecture boundaries, callback behavior, authentication/deployment failures, and tradeoff decisions.
 - The student repeatedly moved from a visible symptom to its likely cause and then to consequences for the code or deployment.
 - The full-suite navigation failure was acknowledged as a test-order concern and retested in isolation rather than silently accepted.
+- The later connection-status discussion preserved the underlying connection state while questioning whether normal “Live” presentation was useful.
 
 ## AI Sycophancy - No grade impact, for your awareness
 
