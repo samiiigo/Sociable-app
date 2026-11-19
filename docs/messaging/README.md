@@ -67,3 +67,7 @@ Reuse `clientMessageId` for retries: **201** for a new message, **200** for an i
 - Access requires current RSVP group membership and ends 24 hours after the event ends. Membership removal automatically revokes existing socket access after a short polling delay.
 - Messages must be nonblank and at most 2,000 Unicode characters. Rate-limited requests return **429**.
 - Unread counts are temporary for connected users; opening a conversation resets its count. No read receipts are emitted.
+
+## Frontend client
+
+The React chat panel uses these endpoints and the live topic. Its behaviour, configuration (`VITE_MESSAGING_URL`) and the local run steps for all three services are in [`docs/frontend/README.md`](../frontend/README.md#group-chat).

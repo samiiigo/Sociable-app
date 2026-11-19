@@ -213,6 +213,10 @@ app/
 | `[lib/profile.js](./src/lib/profile.js)`                     | get / save / normalize / display helpers                                    | Key `sociable:profile`; local demo profile only          |
 | `[lib/profileFields.js](./src/lib/profileFields.js)`         | Field limits + `validate*` helpers                                          | Used by profile edit form                                |
 | `[services/eventService.js](./src/services/eventService.js)` | `getEvents`, `getEventById`                                                 | Stub only — returns `[]`; **not linked to a backend**    |
+| `[lib/chatMessages.js](./src/lib/chatMessages.js)` | `mergeMessages`, `parseLiveEvent`, `isSendableMessage`, `MAX_MESSAGE_LENGTH` | Chat ordering, dedupe by id, 2,000 code-point limit |
+| `[services/messagingService.js](./src/services/messagingService.js)` | `openConversation`, `getMessageHistory`, `sendMessage`, `getMessagingSession` | Messaging REST client; bearer token kept in memory only |
+| `[services/chatSocket.js](./src/services/chatSocket.js)` | `connectToConversation`, `conversationTopic` | STOMP subscription with fresh-token reconnects |
+| `[hooks/useChat.js](./src/hooks/useChat.js)` | `useChat` | Chat state: history, live messages, sending, catch-up |
 
 
 ### Event object shape (expected by UI)
@@ -278,6 +282,63 @@ History persists via `[searchHistory.js](./src/lib/searchHistory.js)` in the bro
 ### Groups
 
 `App` uses `const groups = []`. List/detail UI exists, but there is **no group service**, no data, and Join Group has **no callback**.
+
+### Group chat 
+
+`[GroupChat](./src/components/groups/GroupChat.jsx)` renders inside `GroupDetail` for group members only. It talks to the separate messaging service, not the core API. The service and its endpoints are described in [`docs/messaging/README.md`](../messaging/README.md); operations detail is in [`services/messaging/README.md`](../../services/messaging/README.md).
+
+1. **Mount:** get a messaging token from core (`POST /api/auth/messaging-token`), open the group conversation (`POST /api/groups/{groupId}/conversation`), then load the newest 30 messages (`GET /api/conversations/{id}/messages?limit=30`). An empty chat shows an empty state.
+2. **Live:** subscribe over STOMP to `/topic/conversations.{id}` and append each `message.created` event to local state. Messages are deduplicated by `id` and ordered by `createdAt`, then `id`.
+3. **Send:** `POST /api/conversations/{id}/messages` with a new `clientMessageId`. The message shows as "Sending…" until confirmed. A failed send can be retried with the same `clientMessageId` (the server treats it as the same message) or discarded.
+4. **Reconnect:** tokens last five minutes and the server closes the socket at expiry. It uses the same close code (1008) when a member is removed, so the client cannot tell the two apart from the close alone. It reconnects with a fresh token, reloads the newest page to catch up, and treats a 403 as "chat closed".
+
+"Load earlier messages" pages backwards with the `nextCursor` from the previous page.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `VITE_MESSAGING_URL` | `http://localhost:8081` | Messaging origin. REST uses `<origin>/api/...`; the socket uses `ws(s)://<origin>/ws`. |
+
+#### Running chat locally
+
+Chat needs three things running: core (8080), messaging with RabbitMQ (8081/8082, in Docker), and the frontend (3000). Use PowerShell with Docker Desktop running.
+
+**One-time setup.** Messaging needs its own database settings file. Copy the example and fill in the same three `spring.datasource.*` values core uses (from `services/backend/src/main/resources/application-local.properties`). The file is gitignored.
+
+```powershell
+Copy-Item services/messaging/config/application-local.example.properties services/messaging/config/application-local.properties
+```
+
+**1. Core.** From the repository root, load the shared secrets in the same terminal before starting:
+
+```powershell
+. ./services/messaging/scripts/Use-LocalMessagingAuth.ps1
+cd services/backend
+mvn spring-boot:run
+```
+
+**2. Messaging.** In a second terminal:
+
+```powershell
+cd services/messaging
+. ./scripts/Use-LocalMessagingAuth.ps1
+docker compose up --build -d
+Invoke-RestMethod http://localhost:8081/actuator/health/readiness   # expect status UP
+```
+
+**3. Frontend.** `cd app; npm run dev`, then open `http://localhost:3000`. Messaging only accepts this origin.
+
+**Try it:** sign in as two different users (a normal and a private window), have both RSVP to the same event and join the same group, then open the group in both. The chat header shows **Live**, and a message sent in one window appears in the other.
+
+**Troubleshooting**
+
+| Symptom | Cause / fix |
+| --- | --- |
+| Chat shows an error; core's token endpoint returns 503 | Core was started without `MESSAGING_TOKEN_SECRET`. The first run of the script creates `services/messaging/.env` with new secrets, so restart core after that first run, from a terminal where the script has been loaded. |
+| Messaging logs show 401s calling core, or every chat returns 403 | Core and messaging have different `MESSAGING_SERVICE_KEY` values. Restart core as above; both read the same `.env`. |
+| "You no longer have access to this chat" | The event has no end time, ended more than 24 hours ago, or the user is not in the group. |
+| Readiness is not UP | Check `docker compose logs messaging-1`. This is usually wrong database settings or missing chat migrations (`supabase/migrations/20261110000000_*` and `20261116000000`–`3_*`). |
+
+Stop messaging with `docker compose down` in `services/messaging` (RabbitMQ data is kept).
 
 ### Settings
 
