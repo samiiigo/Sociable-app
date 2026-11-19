@@ -103,6 +103,17 @@ function AppShell() {
   const geolocation = useGeolocation()
   const navigate = useNavigate()
   const location = useLocation()
+  const lastEventPage = useRef(1)
+  const previousPath = useRef(location.pathname)
+  useEffect(() => {
+    const page = Number(new URLSearchParams(location.search).get('page'))
+    if (location.pathname === '/events' && Number.isSafeInteger(page) && page > 0) {
+      lastEventPage.current = page
+    } else if (location.pathname === '/events' && previousPath.current === '/map' && lastEventPage.current > 1) {
+      navigate(eventListPath(lastEventPage.current), { replace: true })
+    }
+    previousPath.current = location.pathname
+  }, [location.pathname, location.search, navigate])
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
