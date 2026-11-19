@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
 import App from '../App'
 import { getCurrentUser } from '../services/authService'
@@ -45,6 +45,14 @@ vi.mock('../services/rsvpService', () => ({
   getRsvpCounts: vi.fn(),
   getRsvpStatus: vi.fn(),
   setRsvp: vi.fn(),
+}))
+
+// These tests cover group and RSVP actions, not chat. Keep the chat panel in
+// its loading state so it never opens a socket or adds alerts of its own.
+vi.mock('../services/chatSocket', () => ({ connectToConversation: vi.fn() }))
+vi.mock('../services/messagingService', () => ({
+  getMessagingSession: vi.fn(() => new Promise(() => {})),
+  openConversation: vi.fn(), getMessageHistory: vi.fn(), sendMessage: vi.fn(),
 }))
 
 // Keep cold module transformation outside the first UI query's timeout.
@@ -339,4 +347,43 @@ it('keeps the group selected and displays an error when leaving fails', async ()
   expect(window.location.pathname).toBe('/groups/joined-group')
   expect(screen.getByRole('heading', { name: 'Lantern Crew' })).toBeInTheDocument()
   expect(leaveEventGroup).toHaveBeenCalledTimes(1)
+})
+
+it('opens a joined group again from the event page after going back', async () => {
+  const available = group('open-group', 'Festival Friends')
+  const joined = group('open-group', 'Festival Friends', 'member')
+  getEventGroups.mockResolvedValue([available])
+  joinEventGroup.mockResolvedValue(joined)
+
+  renderSelectedEvent()
+  fireEvent.click(await screen.findByRole('button', { name: 'Join Festival Friends' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/open-group'))
+
+  // Back to the event through the group page's event card.
+  getEventGroups.mockResolvedValue([joined])
+  const details = (await screen.findByRole('heading', { name: 'Festival Friends' })).closest('section')
+  fireEvent.click(within(details).getByRole('button', { name: /Lantern Festival/ }))
+  await waitFor(() => expect(window.location.pathname).toBe(`/events/${EVENT_ID}`))
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Open group' }))
+
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/open-group'))
+  expect(await screen.findByRole('heading', { name: 'Festival Friends' })).toBeInTheDocument()
+})
+
+it('lets the viewer open only their own group from the event page', async () => {
+  const mine = group('my-group', 'Festival Friends', 'member')
+  getMyGroups.mockResolvedValue([mine])
+  getEventGroups.mockResolvedValue([mine, group('other-group', 'Downtown Walkers')])
+
+  renderSelectedEvent()
+
+  const otherName = (await screen.findByText('Downtown Walkers')).closest('button')
+  expect(otherName).toBeDisabled()
+  expect(screen.getAllByRole('button', { name: 'Open group' })).toHaveLength(1)
+
+  fireEvent.click(screen.getByText('Festival Friends').closest('button'))
+
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/my-group'))
+  expect(await screen.findByRole('heading', { name: 'Festival Friends' })).toBeInTheDocument()
 })

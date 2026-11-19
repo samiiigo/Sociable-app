@@ -101,6 +101,11 @@ export function logout() {
   return postAuth('/api/auth/logout', {})
 }
 
+// Keep the returned bearer token in memory; request a fresh one before reconnecting.
+export function getMessagingToken() {
+  return postAuth('/api/auth/messaging-token', {})
+}
+
 export function resendVerification(email) {
   return postAuth('/api/auth/resend-verification', {
     email: email.trim(),

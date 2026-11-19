@@ -72,6 +72,9 @@ export function EventGroups({
             const isOwner = isMine && group.viewer_membership?.role === 'owner'
             const full = group.status === 'full' || group.member_count >= group.max_members
             const closed = group.status === 'closed' || group.status === 'cancelled'
+            // On the event page only the viewer's own group can be opened: the group
+            // page (details, members, chat) is available to members only.
+            const canOpen = Boolean(onSelectGroup) && (!creationOnly || isMine)
 
             return (
               <li
@@ -81,7 +84,7 @@ export function EventGroups({
                 <button
                   type="button"
                   onClick={() => onSelectGroup?.(group.id)}
-                  disabled={creationOnly}
+                  disabled={!canOpen}
                   className="min-w-0 flex-1 text-left"
                 >
                   <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
@@ -104,6 +107,12 @@ export function EventGroups({
                   </p>
                 </button>
 
+                {creationOnly && isMine && onSelectGroup ? (
+                  <button type="button" onClick={() => onSelectGroup(group.id)}
+                    className="rounded-[10px] bg-[var(--color-text)] px-3 py-2 text-[11px] font-semibold text-[var(--color-bg)]">
+                    Open group
+                  </button>
+                ) : null}
                 {creationOnly && isMine && (isOwner ? onDelete : onLeave) ? (
                   <button type="button" onClick={() => (isOwner ? onDelete : onLeave)(group.id)}
                     disabled={actionDisabled}

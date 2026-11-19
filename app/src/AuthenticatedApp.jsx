@@ -468,6 +468,7 @@ function EventsRoute() {
             : previous.filter((item) => item.event_id !== selectedEvent?.id))
           if (group && open) navigate(groupPath(group.id))
         }}
+        onOpenGroup={(groupId) => navigate(groupPath(groupId))}
         onExploreMap={() => navigate(selectedEvent?.id ? `/map?event=${encodeURIComponent(selectedEvent.id)}` : '/map')}
         onBack={() => navigate(withSearch('/events', searchQuery))}
         onRsvp={rsvp.toggle}

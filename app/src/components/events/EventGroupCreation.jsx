@@ -10,6 +10,7 @@ export function EventGroupCreation({
   viewerRsvpReady,
   rsvpBusy,
   onMembershipChange,
+  onOpenGroup,
 }) {
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(true)
@@ -104,7 +105,8 @@ export function EventGroupCreation({
       onJoin={join} joiningGroupId={joiningId} joinDisabled={loading || Boolean(error) || rsvpBusy || actionBusy}
       onLeave={(id) => remove(id, false)} onDelete={(id) => remove(id, true)}
       removingGroupId={removingId} actionDisabled={loading || rsvpBusy || actionBusy}
-      hideEmpty={loading || Boolean(error)} onCreateClick={() => setOpen(true)} />
+      hideEmpty={loading || Boolean(error)} onCreateClick={() => setOpen(true)}
+      onSelectGroup={onOpenGroup} />
     {open ? <CreateGroupModal open eventTitle={event.title} onClose={() => setOpen(false)}
       onCreate={async (payload) => {
         const created = await createEventGroup(event.id, payload)

@@ -1,19 +1,12 @@
 import { ArrowRight, Calendar, Compass, MapPin, Users } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
+import { memberLabel } from '@/lib/members'
 import { GroupMemberSkeleton } from './GroupMemberSkeleton'
-
-function memberLabel(member) {
-  return (
-    member.display_name ||
-    [member.first_name, member.last_name].filter(Boolean).join(' ') ||
-    member.username ||
-    '?'
-  )
-}
+import { GroupChat } from './GroupChat'
 
 /**
  * Group RSVP detail: linked event, about, members (roster only if viewer is a member),
- * and Join / Leave actions.
+ * group chat (members only), and Join / Leave actions.
  */
 export function GroupDetail({
   group,
@@ -359,6 +352,8 @@ export function GroupDetail({
             </ul>
           )}
         </div>
+
+        {isMember ? <GroupChat key={group.id} groupId={group.id} members={members} /> : null}
       </div>
     </section>
   )

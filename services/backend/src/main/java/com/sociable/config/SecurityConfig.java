@@ -99,8 +99,8 @@ public class SecurityConfig {
                     SessionCreationPolicy.IF_REQUIRED
                 )
             )
-            .authorizeHttpRequests(auth -> auth
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+            .authorizeHttpRequests(auth -> {
+                auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                 .requestMatchers(
                     HttpMethod.GET,
@@ -132,6 +132,7 @@ public class SecurityConfig {
                 ).authenticated()
 
                 .requestMatchers(HttpMethod.POST, "/api/events/*/rsvp").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/auth/messaging-token").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/events/*/rsvp").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/events/*/groups").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/events/*/groups").authenticated()
@@ -173,8 +174,8 @@ public class SecurityConfig {
                     "/api/profiles/*/avatar"
                 ).authenticated()
 
-                .anyRequest().denyAll()
-            )
+                .anyRequest().denyAll();
+            })
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) ->
                     response.setStatus(401)
