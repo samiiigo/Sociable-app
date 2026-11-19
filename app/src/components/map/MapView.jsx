@@ -26,7 +26,7 @@ const userIcon = L.divIcon({
 });
 
 export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = false, isPreview = false, geolocation }) {
-  const [remote, setRemote] = useState({ events: EMPTY_EVENTS, clusters: [], loading: true, error: '' });
+  const [remote, setRemote] = useState({ events: EMPTY_EVENTS, clusters: [], loading: true, refreshing: false, error: '' });
   const events = suppliedEvents ?? remote.events;
   const isLoading = suppliedEvents === undefined ? remote.loading : suppliedLoading;
   const navigate = useNavigate();
@@ -189,42 +189,71 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
     let controller;
     let timer;
     let popupPan = false;
-    const load = () => {
-      controller?.abort();
-      const requestController = new AbortController();
-      controller = requestController;
+    const readViewport = () => {
       const bounds = map.getBounds();
       const west = bounds.getWest();
       const east = bounds.getEast();
       const wrap = (value) => ((value + 180) % 360 + 360) % 360 - 180;
-      const viewport = {
+      return {
         minLatitude: Math.max(-85.0511, bounds.getSouth()),
         minLongitude: east - west >= 360 ? -180 : wrap(west),
         maxLatitude: Math.min(85.0511, bounds.getNorth()),
         maxLongitude: east - west >= 360 ? 180 : wrap(east),
         zoom: Math.round(map.getZoom()),
       };
-      // Keep the current list and pins visible while refreshing the viewport.
-      setRemote((previous) => ({ ...previous, loading: previous.events.length === 0, error: '' }));
+    };
+    const retainVisibleEvents = () => {
+      const viewport = readViewport();
+      setRemote((previous) => {
+        const visible = previous.events.filter((event) => {
+          const coordinates = normalizeMapCoordinates(event);
+          if (!coordinates) return false;
+          const [latitude, longitude] = coordinates;
+          const longitudeVisible = viewport.minLongitude <= viewport.maxLongitude
+            ? longitude >= viewport.minLongitude && longitude <= viewport.maxLongitude
+            : longitude >= viewport.minLongitude || longitude <= viewport.maxLongitude;
+          return latitude >= viewport.minLatitude && latitude <= viewport.maxLatitude && longitudeVisible;
+        });
+        if (previous.refreshing && !previous.error && visible.length === previous.events.length) return previous;
+        return { ...previous, events: visible.length === previous.events.length ? previous.events : visible, refreshing: true, error: '' };
+      });
+    };
+    const load = () => {
+      controller?.abort();
+      const requestController = new AbortController();
+      controller = requestController;
+      const viewport = readViewport();
+      retainVisibleEvents();
       getMapData(viewport, { signal: requestController.signal }).then((data) => {
-        if (!requestController.signal.aborted) setRemote({ ...data, loading: false, error: '' });
+        if (!requestController.signal.aborted) setRemote({ ...data, loading: false, refreshing: false, error: '' });
       }).catch((error) => {
-        if (!requestController.signal.aborted) setRemote((previous) => ({ ...previous, loading: false, error: error.message }));
+        if (!requestController.signal.aborted) setRemote((previous) => ({ ...previous, loading: false, refreshing: false, error: error.message }));
       });
     };
     const schedule = () => {
       if (popupPan) { popupPan = false; return; }
       controller?.abort();
       clearTimeout(timer);
+      retainVisibleEvents();
       timer = setTimeout(load, 200);
     };
     const onPopupPan = () => { popupPan = true; };
+    const onMoveStart = () => {
+      if (popupPan) return;
+      controller?.abort();
+      clearTimeout(timer);
+    };
+    const onMove = () => { if (!popupPan) retainVisibleEvents(); };
     map.on('autopanstart', onPopupPan);
+    map.on('movestart', onMoveStart);
+    map.on('move', onMove);
     map.on('moveend', schedule);
     load();
     const refreshTimer = setInterval(schedule, 60_000);
     return () => {
       map.off('moveend', schedule);
+      map.off('movestart', onMoveStart);
+      map.off('move', onMove);
       map.off('autopanstart', onPopupPan);
       clearTimeout(timer);
       clearInterval(refreshTimer);
@@ -266,11 +295,11 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
   const mapEvents = useMemo(() => isLoading ? EMPTY_EVENTS : events.filter(
     (event) => hasMapCoordinates(event) && isMapEventCurrent(event, clock) && matchesMapDateRange(event, fromDate, toDate),
   ), [events, isLoading, fromDate, toDate, clock]);
-  const { popups: eventPopups, showEvent } = useEventMapPins(mapRef, mapEvents, viewEventDetails, suppliedEvents === undefined ? remote.clusters : null);
+  const { popups: eventPopups, showEvent } = useEventMapPins(mapRef, mapEvents, viewEventDetails, suppliedEvents === undefined ? remote.clusters : null, suppliedEvents === undefined && remote.refreshing);
   useEffect(() => {
     if (!pendingFocus) return;
     const event = mapEvents.find((item) => item.id === pendingFocus);
-    if (event && showEvent(event)) setPendingFocus(null);
+    if (event && showEvent(event, { recenter: false })) setPendingFocus(null);
   }, [mapEvents, showEvent, pendingFocus]);
   const pinCount = mapEvents.length;
 
@@ -498,7 +527,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
       <div className="sociable-map-summary">
         <span role="status" className="sociable-map-summary-status">
         <span className="sociable-map-legend" aria-hidden="true" />
-        {isLoading ? 'Loading event pins…' : suppliedEvents === undefined && remote.error ? remote.events.length ? 'Could not refresh event pins. Showing the last loaded events.' : 'Could not load event pins. Move the map to retry.' : pinCount ? `${pinCount} event${pinCount === 1 ? '' : 's'} on the map` : hasDateFilter ? 'No events in this date range. Try other dates or Show all.' : 'No events with a map location yet. Check back soon.'}
+        {isLoading ? 'Loading event pins…' : suppliedEvents === undefined && remote.error ? remote.events.length ? 'Could not refresh event pins. Showing the last loaded events.' : 'Could not load event pins. Move the map to retry.' : pinCount ? `${pinCount} event${pinCount === 1 ? '' : 's'} on the map` : suppliedEvents === undefined && remote.refreshing ? 'Finding events in this area…' : hasDateFilter ? 'No events in this date range. Try other dates or Show all.' : 'No events with a map location yet. Check back soon.'}
         </span>
         {isPreview && <span className="text-[10px] text-[var(--color-muted)]">Test data</span>}
         <button type="button" className="sociable-map-list-toggle" disabled={!pinCount} aria-expanded={isEventListOpen && pinCount > 0} aria-controls="map-event-list" onClick={() => setIsEventListOpen((open) => !open)}>{isEventListOpen && pinCount > 0 ? 'Hide events' : 'View events'}</button>
@@ -513,7 +542,12 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
       {isEventListOpen && pinCount > 0 && <div id="map-event-list" className="sociable-map-event-list" role="region" aria-label="Events on the map">
         <ul>{mapEvents.map((event, index) => <li key={`${event.id ?? 'event'}-${index}`}>
           <div><strong>{event.title || 'Untitled event'}</strong><span>{event.venue || event.location || event.city || 'Map location'}</span></div>
-          <button type="button" aria-label={`View ${event.title || 'event'} on map`} onClick={() => { setIsEventListOpen(false); showEvent(event); }}>View on map</button>
+          <button type="button" aria-label={`View ${event.title || 'event'} on map`} onClick={() => {
+            setIsEventListOpen(false);
+            // Reopen the chosen event once movement replaces the viewport's pins.
+            setPendingFocus(event.id);
+            showEvent(event);
+          }}>View on map</button>
         </li>)}</ul>
       </div>}
       {eventPopups}

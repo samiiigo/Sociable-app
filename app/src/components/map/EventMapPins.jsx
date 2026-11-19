@@ -29,7 +29,7 @@ export function EventMapCard({ event, onViewDetails }) {
 }
 
 // One marker per coordinate pair keeps overlapping events reachable.
-export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) {
+export function useEventMapPins(mapRef, events, onViewDetails, clusters = null, refreshing = false) {
   const [popups, setPopups] = useState([]);
   const [selected, setSelected] = useState({});
   const [openPopupKey, setOpenPopupKey] = useState(null);
@@ -39,12 +39,18 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
   const selectedRef = useRef(selected);
   const reconcilingRef = useRef(false);
   const focusPopupRef = useRef(false);
+  const retainedPopupRef = useRef(null);
   selectedRef.current = selected;
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     layerRef.current = L.layerGroup().addTo(map);
+    const dismissOutside = (event) => {
+      if (!map.getContainer().contains(event.target)) map.closePopup();
+    };
+    document.addEventListener('pointerdown', dismissOutside);
     return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
       reconcilingRef.current = true;
       layerRef.current?.clearLayers();
       layerRef.current?.remove();
@@ -63,11 +69,14 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
     const assigned = new Set();
     const byId = new Map(events.filter(hasMapCoordinates).map((event) => [event.id, event]));
     clusters?.forEach((cluster) => {
-      const items = (cluster.eventIds ?? []).map((id) => byId.get(id)).filter(Boolean);
+      const items = [...new Set(cluster.eventIds ?? [])].map((id) => byId.get(id))
+        .filter((event) => event && !assigned.has(event));
       if (!items.length) return;
       const key = `cluster-${items.map((item) => item.id).sort().join(',')}`;
       groups.set(key, items);
-      if (items.length === cluster.eventCount && hasMapCoordinates(cluster)) {
+      // Only a complete multi-event cluster can use the server's centroid.
+      // Filtered clusters and single events must use their visible members.
+      if (items.length > 1 && items.length === cluster.eventCount && hasMapCoordinates(cluster)) {
         clusterPositions.set(key, normalizeMapCoordinates(cluster));
       }
       items.forEach((event) => assigned.add(event));
@@ -97,11 +106,13 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
       const container = document.createElement('div');
       const marker = L.marker(position, {
         icon: eventIcon(items.length), title: label, keyboard: true, riseOnHover: true,
+        // Opening or focusing a card must not move the user's viewport.
+        autoPanOnFocus: false,
       }).addTo(layer);
       marker.getElement()?.setAttribute('aria-label', label);
       marker.bindPopup(container, {
         className: 'sociable-event-popup', maxWidth: 300, minWidth: 220,
-        autoPanPadding: [20, 20], keepInView: false,
+        autoPan: false, keepInView: false,
       });
       const entry = { items, container, key, marker };
       marker.on('popupopen', () => {
@@ -113,6 +124,7 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
       });
       marker.on('popupclose', () => {
         if (!reconcilingRef.current) {
+          retainedPopupRef.current = null;
           activeEventRef.current = null;
           setOpenPopupKey((current) => current === key ? null : current);
         }
@@ -123,19 +135,33 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
     });
     const nextEntries = new Map(entries.map((entry) => [entry.key, entry]));
     entriesRef.current.forEach((entry, key) => {
-      if (!nextEntries.has(key)) layer.removeLayer(entry.marker);
+      if (!nextEntries.has(key)) {
+        if (refreshing && entry.marker.isPopupOpen()) {
+          // Keep the card as an independent popup while its viewport pin is removed.
+          entry.marker.off('remove', entry.marker.closePopup, entry.marker);
+          retainedPopupRef.current = entry;
+        }
+        layer.removeLayer(entry.marker);
+      }
     });
     entriesRef.current = nextEntries;
     reconcilingRef.current = false;
     const active = entries.find(({ items }) => items.some((item) => item.id === activeEventRef.current));
     if (active) {
+      const retained = retainedPopupRef.current;
+      if (retained && retained !== active) {
+        reconcilingRef.current = true;
+        retained.marker.closePopup();
+        reconcilingRef.current = false;
+      }
+      retainedPopupRef.current = null;
       const index = active.items.findIndex((item) => item.id === activeEventRef.current);
       setSelected((previous) => previous[active.key] === index ? previous : { ...previous, [active.key]: index });
-    } else {
+    } else if (!retainedPopupRef.current) {
       activeEventRef.current = null;
     }
-    setPopups(entries);
-  }, [mapRef, events, clusters]);
+    setPopups(retainedPopupRef.current ? [...entries, retainedPopupRef.current] : entries);
+  }, [mapRef, events, clusters, refreshing]);
 
   useLayoutEffect(() => {
     popups.forEach(({ marker, items }) => {
@@ -151,11 +177,17 @@ export function useEventMapPins(mapRef, events, onViewDetails, clusters = null) 
     });
   }, [popups, selected, onViewDetails, openPopupKey]);
 
-  function showEvent(event) {
+  function showEvent(event, { recenter = true } = {}) {
     const entry = popups.find(({ items }) => items.includes(event));
     if (!entry) return false;
     mapRef.current?.closePopup();
-    mapRef.current?.setView(normalizeMapCoordinates(event), 16, { animate: false });
+    const map = mapRef.current;
+    const position = normalizeMapCoordinates(event);
+    const zoom = Math.max(16, map.getZoom());
+    // Opening the replacement pin must not start another viewport refresh.
+    if (recenter && (map.getZoom() !== zoom || !map.getCenter().equals(L.latLng(position)))) {
+      map.setView(position, zoom, { animate: false });
+    }
     entry.marker.setLatLng(normalizeMapCoordinates(event));
     activeEventRef.current = event.id;
     focusPopupRef.current = true;
