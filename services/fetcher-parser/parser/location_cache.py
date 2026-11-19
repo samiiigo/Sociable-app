@@ -9,6 +9,39 @@ from psycopg_pool import AsyncConnectionPool
 _CLOCK_KEY = "__geocoding_provider_clock__"
 
 
+class MemoryLocationCache:
+    """Process-local fallback for development without a shared cache database."""
+    def __init__(self, *, min_interval=1.0):
+        self.min_interval = min_interval
+        self.rows = {}
+        self.next_request = 0.0
+
+    async def close(self):
+        pass
+
+    async def lookup_or_claim(self, key, token, *, allow_lookup):
+        import time
+        now = time.monotonic()
+        row = self.rows.get(key)
+        if row and row[1] > now:
+            return 'hit', row[0]
+        if not allow_lookup:
+            return 'busy', None
+        if now < self.next_request:
+            return 'throttled', None
+        self.next_request = now + self.min_interval
+        return 'claimed', None
+
+    async def save(self, key, token, result, *, retry_seconds=None):
+        import time
+        self.rows[key] = (result, time.monotonic() + (retry_seconds or 86400) if result is None else float('inf'))
+        return True
+
+    async def cooldown(self, seconds):
+        import time
+        self.next_request = max(self.next_request, time.monotonic() + seconds)
+
+
 class PostgresLocationCache:
     def __init__(self, database_url: str, *, min_interval: float = 1.0):
         self.database_url = database_url
@@ -75,7 +108,7 @@ class PostgresLocationCache:
                         UPDATE parser_cache.geocoding_cache SET lease_token=NULL,lease_until=NULL
                         WHERE query_key=%s AND lease_token=%s
                         """, (key,token))
-                    return "busy", None
+                    return "throttled", None
                 return "claimed", None
 
     async def save(self, key: str, token: UUID, result, *, retry_seconds: float | None = None):

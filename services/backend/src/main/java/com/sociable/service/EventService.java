@@ -79,7 +79,10 @@ public class EventService {
                 .map(row -> new EventCluster(
                         ((Number) row[0]).doubleValue(),
                         ((Number) row[1]).doubleValue(),
-                        ((Number) row[2]).longValue()))
+                        ((Number) row[2]).longValue(),
+                        row.length > 3 && row[3] != null
+                                ? java.util.Arrays.stream(row[3].toString().split(",")).map(UUID::fromString).toList()
+                                : List.of()))
                 .toList();
     }
 
@@ -123,6 +126,10 @@ public class EventService {
     }
 
     private static Event apply(Event event, CreateEventRequest request, String key) {
+        // A temporary geocoder/cache failure on a re-scrape must not erase a known location.
+        boolean preserveLocation = request.latitude() == null && request.longitude() == null
+                && java.util.Objects.equals(event.getVenue(), request.venue())
+                && java.util.Objects.equals(event.getCity(), request.city());
         event.setTitle(request.title());
         event.setDescription(request.description());
         event.setVenue(request.venue());
@@ -130,8 +137,10 @@ public class EventService {
         event.setTags(request.tags());
         event.setHost(request.host());
         event.setEventDate(request.eventDate());
-        event.setLatitude(request.latitude());
-        event.setLongitude(request.longitude());
+        if (!preserveLocation) {
+            event.setLatitude(request.latitude());
+            event.setLongitude(request.longitude());
+        }
         event.setStartTime(request.startTime());
         event.setEndTime(request.endTime());
         event.setCategory(request.category());

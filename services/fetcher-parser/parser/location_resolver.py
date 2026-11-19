@@ -2,6 +2,7 @@
 Provider data uses OpenStreetMap (ODbL); retain attribution where displayed.
 """
 from functools import lru_cache
+from dataclasses import replace
 import json
 import logging
 import math
@@ -11,6 +12,7 @@ import re
 from .event_model import Event
 
 log = logging.getLogger(__name__)
+DEFAULT_CITIES = ("San Marcos", "Round Rock")
 
 
 def _normalized(value: str) -> str:
@@ -106,6 +108,8 @@ def _api_query(event: Event) -> tuple[str, str] | None:
     if event.venue.strip().lower().startswith(("http://", "https://")):
         return None
     city = event.city.strip() if isinstance(event.city, str) and event.city.strip() else None
+    if not city:
+        return None
     embedded_city = re.search(r"\b(san marcos|round rock)\b", venue)
     if embedded_city:
         if city and _city_name(city) != embedded_city.group(1):
@@ -127,18 +131,42 @@ def _api_query(event: Event) -> tuple[str, str] | None:
     if not building:
         return None
     query = building if _normalized(city) in _normalized(building) else f"{building}, {city}"
+    if _city_name(city) in {"san marcos", "round rock"}:
+        query = f"{query}, Texas, USA"
     return query, city
+
+
+def _api_queries(event: Event):
+    cities = (event.city.strip(),) if isinstance(event.city, str) and event.city.strip() else DEFAULT_CITIES
+    queries = []
+    for city in cities:
+        candidate_event = replace(event, city=city)
+        primary = _api_query(candidate_event)
+        if primary is None:
+            continue
+        queries.append(primary)
+        _, location = _campus_location(candidate_event)
+        if location and location.get('address'):
+            # A street address can return only a road; try the verified venue name too.
+            fallback = (f"{location['name']}, {location['city']}, Texas, USA", location['city'])
+            if fallback != primary:
+                queries.append(fallback)
+    return queries
 
 
 class ApiGeocoder:
     """Bounded API fallback using a shared PostgreSQL cache."""
-    def __init__(self, api_key: str, database_url: str, *, timeout: float = 2.0,
-                 budget: float = 3.0, min_interval: float = 1.0, cache=None):
-        from .location_cache import PostgresLocationCache
+    def __init__(self, api_key: str, database_url: str, *, timeout: float = 5.0,
+                 budget: float = 60.0, min_interval: float = 1.0, cache=None):
+        from .location_cache import PostgresLocationCache, MemoryLocationCache
         self.api_key = api_key
         self.timeout, self.budget = timeout, budget
+        self.min_interval = min_interval
         self.cache = cache if cache is not None else (
-            PostgresLocationCache(database_url, min_interval=min_interval) if database_url else None)
+            PostgresLocationCache(database_url, min_interval=min_interval) if database_url
+            else MemoryLocationCache(min_interval=min_interval))
+        if not database_url and cache is None and api_key:
+            log.warning("Shared geocoding cache not configured; using process-local cache and rate limit")
 
     async def close(self):
         if self.cache is not None:
@@ -146,7 +174,16 @@ class ApiGeocoder:
 
     @staticmethod
     def _candidate(data, city):
-        if not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict):
+        if not isinstance(data, list) or not data:
+            return None
+        if len(data) > 1:
+            # Preserve provider order and accept the first usable match.
+            for item in data:
+                candidate = ApiGeocoder._candidate([item], city)
+                if candidate is not None:
+                    return candidate
+            return None
+        if not isinstance(data[0], dict):
             return None
         place = data[0]
         try:
@@ -180,16 +217,46 @@ class ApiGeocoder:
             return
 
         async def work(http):
+            pending = []
+            waiting_cities = {}
+            # Read all cache hits first so slow API calls cannot starve cached locations.
             for event in events:
                 if _valid_pair(event.latitude, event.longitude):
                     continue
-                query_city = _api_query(event)
-                if query_city is None:
+                event_pending = []
+                for query, city in _api_queries(event):
+                    key, token = _normalized(query), uuid4()
+                    state, result = await self.cache.lookup_or_claim(key,token,allow_lookup=False)
+                    if state == 'hit':
+                        if isinstance(result, (list, tuple)) and len(result) == 2 and _valid_pair(*result):
+                            # A cached Round Rock hit must not outrank an untried San Marcos query.
+                            if any(_city_name(earlier_city) != _city_name(city)
+                                   for _, _, earlier_city, _ in event_pending):
+                                event_pending.append((event, query, city, key))
+                                break
+                            event.latitude, event.longitude = result
+                            if not isinstance(event.city, str) or not event.city.strip():
+                                event.city = city
+                            event_pending.clear()
+                            break
+                        continue
+                    event_pending.append((event, query, city, key))
+                pending.extend(event_pending)
+            for event, query, city, key in pending:
+                if _valid_pair(event.latitude, event.longitude):
                     continue
-                query, city = query_city
-                key, token = _normalized(query), uuid4()
+                waiting_city = waiting_cities.get(id(event))
+                if waiting_city and _city_name(city) != waiting_city:
+                    continue
+                token = uuid4()
                 state, result = await self.cache.lookup_or_claim(key,token,allow_lookup=bool(self.api_key))
+                while state == 'throttled':
+                    await asyncio.sleep(self.min_interval)
+                    state, result = await self.cache.lookup_or_claim(key,token,allow_lookup=bool(self.api_key))
                 if state == "busy":
+                    if self.api_key:
+                        # Another worker may still find this venue in the preferred city.
+                        waiting_cities.setdefault(id(event), _city_name(city))
                     continue
                 if state == "claimed":
                     try:
@@ -215,11 +282,12 @@ class ApiGeocoder:
                         await self.cache.save(key,token,None,retry_seconds=60)
                         log.warning("Geocoding API failed; sending events without those coordinates")
                         return
-                    if not await self.cache.save(key,token,result):
+                    if not await self.cache.save(key,token,result, **({'retry_seconds': 86400} if result is None else {})):
+                        waiting_cities.setdefault(id(event), _city_name(city))
                         continue  # Expired/replaced claim must not publish stale coordinates.
                 if (isinstance(result, (list,tuple)) and len(result)==2 and _valid_pair(*result)):
                     event.latitude,event.longitude = result
-                    if not event.city:
+                    if not isinstance(event.city, str) or not event.city.strip():
                         event.city = city
         try:
             async with asyncio.timeout(self.budget):

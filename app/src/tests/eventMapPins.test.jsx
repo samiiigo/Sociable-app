@@ -262,7 +262,7 @@ describe('interactive event pins', () => {
   });
 
   it('starts empty without mock pins or a preview label', () => {
-    render(<MemoryRouter><MapView /></MemoryRouter>);
+    render(<MemoryRouter><MapView events={[]} /></MemoryRouter>);
     expect(screen.getByText(/No events with a map location yet/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Show details for/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View events' })).not.toBeInTheDocument();
