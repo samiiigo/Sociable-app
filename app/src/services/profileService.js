@@ -2,21 +2,16 @@ import { getCurrentUser } from './authService.js'
 import { notifySessionEnded } from '../lib/authSession.js'
 import { normalizeProfile } from '../lib/profile.js'
 
-const apiBase = (import.meta.env?.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
-
-// Temporary identity until authentication supplies the current user's ID.
-export const configuredProfileId = import.meta.env?.VITE_PROFILE_ID
-
 function profileUrl(id) {
   if (!id || id === 'local-user') {
     throw new Error(
-      'Set VITE_PROFILE_ID to an existing profile UUID before loading or saving your profile.'
+      'The server returned an invalid profile identity. Please sign in again.'
     )
   }
-  return `${apiBase}/api/profiles/${encodeURIComponent(id)}`
+  return `/api/profiles/${encodeURIComponent(id)}`
 }
 
-async function requestProfile(id, options) {
+async function requestProfile(options) {
   const user = await getCurrentUser()
   if (!user) {
     notifySessionEnded()
@@ -25,7 +20,7 @@ async function requestProfile(id, options) {
   const url = profileUrl(user.userId) + (options?.avatar ? '/avatar' : '')
   let headers = options?.headers
   if (options?.method) {
-    const csrfResponse = await fetch(`${apiBase}/api/auth/csrf`, { credentials: 'include' })
+    const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'include', cache: 'no-store' })
     const csrf = await csrfResponse.json().catch(() => null)
     if (!csrfResponse.ok || !csrf?.headerName || !csrf?.token) {
       throw new Error('Could not prepare your request. Please try again.')
@@ -52,7 +47,7 @@ async function requestProfile(id, options) {
     const messages = {
       401: 'Please sign in to access your profile.',
       403: 'You do not have permission to access this profile.',
-      404: 'Profile not found. Check the configured profile ID.',
+      404: 'Your profile could not be found.',
       409: 'That username is already taken.',
     }
 
@@ -72,14 +67,14 @@ async function requestProfile(id, options) {
   })
 }
 
-export async function getProfile(id = configuredProfileId) {
-  return requestProfile(id)
+export async function getProfile() {
+  return requestProfile()
 }
 
-export async function updateProfile(profile, id = configuredProfileId) {
+export async function updateProfile(profile) {
   const [firstName = '', ...lastName] = profile.full_name.trim().split(/\s+/)
 
-  return requestProfile(id, {
+  return requestProfile({
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -100,5 +95,5 @@ export async function uploadProfilePicture(file) {
   }
   const body = new FormData()
   body.append('file', file, `${crypto.randomUUID()}.${file.type.split('/')[1]}`)
-  return requestProfile(undefined, { method: 'POST', body, avatar: true })
+  return requestProfile({ method: 'POST', body, avatar: true })
 }

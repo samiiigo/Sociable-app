@@ -47,6 +47,11 @@ vi.mock('../services/rsvpService', () => ({
   setRsvp: vi.fn(),
 }))
 
+// Keep cold module transformation outside the first UI query's timeout.
+beforeAll(async () => {
+  await import('../AuthenticatedApp')
+})
+
 const EVENT_ID = 'event-1'
 const EVENT = {
   id: EVENT_ID,
