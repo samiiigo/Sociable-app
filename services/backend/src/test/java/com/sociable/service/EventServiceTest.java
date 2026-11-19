@@ -130,6 +130,30 @@ class EventServiceTest {
     }
 
     @Test
+    void getEventClusters_skipsMalformedIdsWithoutLosingOtherMembersOrRows() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, 100);
+        when(eventRepository.findClusters(
+                any(), any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(),
+                anyDouble(), eq(pageable)))
+                .thenReturn(List.of(
+                        new Object[]{29.72, -98.32, 6L, first + ",bad-id, ,1-1-1-1-1, " + second + "," + first},
+                        new Object[]{29.8, -98.4, 1L, "invalid"},
+                        new Object[]{29.9, -98.5, 1L, second.toString()},
+                        new Object[]{30.0, -98.6, 0L, null}));
+
+        List<EventCluster> result = eventService.getEventClusters(
+                null, null, 29.5, -98.5, 30.0, -98.0, 10, pageable);
+
+        assertThat(result).containsExactly(
+                new EventCluster(29.72, -98.32, 6L, List.of(first, second)),
+                new EventCluster(29.8, -98.4, 1L, List.of()),
+                new EventCluster(29.9, -98.5, 1L, List.of(second)),
+                new EventCluster(30.0, -98.6, 0L, List.of()));
+    }
+
+    @Test
     void getEventClusters_derivesGridSizeFromZoom() {
         Pageable pageable = PageRequest.of(0, 100);
         when(eventRepository.findClusters(
