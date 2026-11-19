@@ -81,8 +81,25 @@ public class EventService {
                         ((Number) row[1]).doubleValue(),
                         ((Number) row[2]).longValue(),
                         row.length > 3 && row[3] != null
-                                ? java.util.Arrays.stream(row[3].toString().split(",")).map(UUID::fromString).toList()
+                                ? parseClusterEventIds(row[3].toString())
                                 : List.of()))
+                .toList();
+    }
+
+    private static List<UUID> parseClusterEventIds(String value) {
+        return java.util.Arrays.stream(value.split(","))
+                .map(String::trim)
+                .flatMap(token -> {
+                    try {
+                        UUID id = UUID.fromString(token);
+                        return id.toString().equalsIgnoreCase(token)
+                                ? java.util.stream.Stream.of(id) : java.util.stream.Stream.<UUID>empty();
+                    } catch (IllegalArgumentException invalidId) {
+                        // A bad member must not prevent other clusters from loading.
+                        return java.util.stream.Stream.<UUID>empty();
+                    }
+                })
+                .distinct()
                 .toList();
     }
 
