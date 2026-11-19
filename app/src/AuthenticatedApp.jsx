@@ -85,7 +85,7 @@ export default function AuthenticatedApp() {
 }
 
 function MapRoute() {
-  const { geolocation } = useOutletContext()
+  const { geolocation, mapSession } = useOutletContext()
 
   return (
     <Suspense fallback={
@@ -93,7 +93,7 @@ function MapRoute() {
         Loading map…
       </div>
     }>
-      <MapView geolocation={geolocation} />
+      <MapView geolocation={geolocation} mapSession={mapSession} />
     </Suspense>
   )
 }
@@ -101,6 +101,12 @@ function MapRoute() {
 function AppShell() {
   // Keep the last fix across child-route navigation, until this shell unmounts.
   const geolocation = useGeolocation()
+  const mapSession = useRef(null)
+  useEffect(() => {
+    if (!geolocation.coordinates && mapSession.current) {
+      mapSession.current.lastFix = null
+    }
+  }, [geolocation.coordinates])
   const navigate = useNavigate()
   const location = useLocation()
   const lastEventPage = useRef(1)
@@ -366,6 +372,7 @@ function AppShell() {
           <Outlet
             context={{
               geolocation,
+              mapSession,
               events,
               filteredEvents,
               liveEvents,

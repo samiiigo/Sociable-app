@@ -27,7 +27,9 @@ const userIcon = L.divIcon({
   iconAnchor: [18, 18],
 });
 
-export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = false, isPreview = false, geolocation }) {
+export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = false, isPreview = false, geolocation, mapSession }) {
+  const localSession = useRef(null);
+  const viewSession = mapSession ?? localSession;
   const [showPastEvents] = useState(() => getSettings().showPastEvents);
   const [remote, setRemote] = useState({ events: EMPTY_EVENTS, clusters: [], loading: true, refreshing: false, error: '' });
   const events = suppliedEvents ?? remote.events;
@@ -114,8 +116,8 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
 
   useEffect(() => {
     const map = L.map(containerRef.current, {
-      center: SAN_MARCOS,
-      zoom: DEFAULT_ZOOM,
+      center: viewSession.current?.center ?? SAN_MARCOS,
+      zoom: viewSession.current?.zoom ?? DEFAULT_ZOOM,
       minZoom: 3,
       maxZoom: 19,
       zoomControl: false,
@@ -127,6 +129,15 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
     });
 
     mapRef.current = map;
+    const rememberView = () => {
+      const center = map.getCenter();
+      viewSession.current = {
+        ...viewSession.current,
+        center: [center.lat, center.lng],
+        zoom: map.getZoom(),
+      };
+    };
+    map.on('moveend', rememberView);
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
@@ -149,6 +160,8 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
     observer.observe(containerRef.current);
 
     return () => {
+      rememberView();
+      map.off('moveend', rememberView);
       observer.disconnect();
       userMarkerRef.current?.remove();
       userMarkerRef.current = null;
@@ -289,8 +302,13 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
       userMarkerRef.current = marker;
     }
 
-    map.setView(position, LOCATION_ZOOM);
-  }, [coordinates]);
+    // Restore the marker without overriding a manually chosen viewport.
+    // A new fix (including one received on another route) still recenters.
+    if (viewSession.current?.lastFix !== coordinates) {
+      if (!targetEventId) map.setView(position, LOCATION_ZOOM);
+      viewSession.current = { ...viewSession.current, lastFix: coordinates };
+    }
+  }, [coordinates, viewSession, targetEventId]);
 
   const viewEventDetails = useCallback((event) => {
     navigate(event.id == null ? "/events" : eventPath(event.id));
