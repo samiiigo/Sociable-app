@@ -8,6 +8,14 @@ import {
 } from '../../lib/authSession'
 
 export function RequireAuth() {
+  return <SessionBoundary />
+}
+
+export function RequireGuest() {
+  return <SessionBoundary guestOnly />
+}
+
+function SessionBoundary({ guestOnly = false }) {
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
 
@@ -85,11 +93,11 @@ export function RequireAuth() {
     }, [attempt])
 
   if (status === 'signed-out') {
-    return <Navigate to="/login" replace />
+    return guestOnly ? <Outlet /> : <Navigate to="/login" replace />
   }
 
   if (status === 'authenticated') {
-    return <Outlet />
+    return guestOnly ? <Navigate to="/events" replace /> : <Outlet />
   }
 
   return (
