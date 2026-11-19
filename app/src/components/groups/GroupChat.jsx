@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MessageCircle, RotateCcw, SendHorizontal, X } from 'lucide-react'
 import { useChat } from '@/hooks/useChat'
 import { isSendableMessage, MAX_MESSAGE_LENGTH, messageLength } from '@/lib/chatMessages'
@@ -10,6 +10,59 @@ import { EmptyState } from '../EmptyState'
 const COUNTER_THRESHOLD = MAX_MESSAGE_LENGTH - 200
 // Treat the view as "at the bottom" within this many pixels.
 const BOTTOM_SLACK_PX = 80
+// The socket is renewed every five minutes and usually reconnects within a
+// second, so only warn when reconnecting takes longer than this.
+export const RECONNECT_NOTICE_DELAY_MS = 3000
+
+/** Tracks the browser's online/offline signal. */
+function useBrowserOnline() {
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
+  useEffect(() => {
+    const goOnline = () => setOnline(true)
+    const goOffline = () => setOnline(false)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    return () => {
+      window.removeEventListener('online', goOnline)
+      window.removeEventListener('offline', goOffline)
+    }
+  }, [])
+  return online
+}
+
+/** True only once `active` has stayed true for `delayMs`. */
+function useSustained(active, delayMs) {
+  const [sustained, setSustained] = useState(false)
+  useEffect(() => {
+    if (!active) {
+      setSustained(false)
+      return undefined
+    }
+    const timer = setTimeout(() => setSustained(true), delayMs)
+    return () => clearTimeout(timer)
+  }, [active, delayMs])
+  return sustained
+}
+
+/**
+ * Hidden while the chat works normally; a subtle warning only when the
+ * browser is offline or reconnecting is taking a while. A closed chat has
+ * its own message in the panel.
+ */
+function ConnectionWarning({ online, reconnecting }) {
+  const message = !online
+    ? "You're offline. New messages will appear when you're back online."
+    : reconnecting
+      ? 'Reconnecting… new messages may be delayed.'
+      : null
+  if (!message) return null
+  return (
+    <p role="status" className="flex items-center gap-2 border-b border-[var(--color-border)] px-4 py-2 text-[12px] text-[var(--color-muted)] sm:px-5">
+      <span aria-hidden="true" className="size-1.5 shrink-0 animate-pulse rounded-full bg-amber-400" />
+      {message}
+    </p>
+  )
+}
 
 function isToday(iso) {
   return new Date(iso).toDateString() === new Date().toDateString()
@@ -17,29 +70,6 @@ function isToday(iso) {
 
 function messageTime(iso) {
   return isToday(iso) ? formatEventTime(iso) : `${formatEventDate(iso)} · ${formatEventTime(iso)}`
-}
-
-const CONNECTION_LABELS = {
-  connecting: 'Connecting…',
-  live: 'Live',
-  reconnecting: 'Reconnecting…',
-}
-
-function ConnectionBadge({ status }) {
-  const label = CONNECTION_LABELS[status]
-  if (!label) return null
-  return (
-    <span role="status" className="flex items-center gap-1.5 text-[11px] text-[var(--color-faint)]">
-      <span
-        aria-hidden="true"
-        className={[
-          'size-1.5 rounded-full',
-          status === 'live' ? 'bg-emerald-400' : 'animate-pulse bg-amber-400',
-        ].join(' ')}
-      />
-      {label}
-    </span>
-  )
 }
 
 function SenderAvatar({ author, avatarUrl }) {
@@ -133,6 +163,8 @@ export function GroupChat({ groupId, members = null }) {
   }
 
   const ready = chat.phase === 'ready'
+  const online = useBrowserOnline()
+  const slowReconnect = useSustained(ready && chat.connection === 'reconnecting', RECONNECT_NOTICE_DELAY_MS)
   const length = messageLength(draft)
   const overLimit = length > MAX_MESSAGE_LENGTH
   const canSend = ready && isSendableMessage(draft)
@@ -141,10 +173,11 @@ export function GroupChat({ groupId, members = null }) {
 
   return (
     <div className="flex flex-col rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] backdrop-blur-[8px]">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3 sm:px-5">
+      <div className="border-b border-[var(--color-border)] px-4 py-3 sm:px-5">
         <h3 className="text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">Group chat</h3>
-        {ready ? <ConnectionBadge status={chat.connection} /> : null}
       </div>
+
+      {ready ? <ConnectionWarning online={online} reconnecting={slowReconnect} /> : null}
 
       {chat.phase === 'loading' || chat.phase === 'idle' ? (
         <div role="status" aria-label="Loading messages" className="flex h-[360px] flex-col justify-end gap-3 p-4 sm:h-[420px] sm:p-5">

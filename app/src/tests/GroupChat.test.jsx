@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { GroupChat } from '../components/groups/GroupChat'
+import { GroupChat, RECONNECT_NOTICE_DELAY_MS } from '../components/groups/GroupChat'
 import {
   getMessageHistory,
   getMessagingSession,
@@ -58,6 +58,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -179,18 +180,49 @@ describe('real-time updates', () => {
     expect(within(log()).getAllByText('Echo')).toHaveLength(1)
   })
 
-  it('shows live status and catches up on missed messages after reconnecting', async () => {
+  it('catches up on missed messages after reconnecting, without a status badge', async () => {
     await renderChat()
-    expect(screen.getByText('Connecting…')).toBeInTheDocument()
 
     act(() => socketCallbacks.onDisconnected())
-    expect(screen.getByText('Reconnecting…')).toBeInTheDocument()
-
     getMessageHistory.mockResolvedValue(page([message({ body: 'Sent while offline', minutes: 7 })]))
     act(() => socketCallbacks.onConnected())
 
     expect(await within(log()).findByText('Sent while offline')).toBeInTheDocument()
-    expect(screen.getByText('Live')).toBeInTheDocument()
+    expect(screen.queryByText(/^(Connecting…|Live|Reconnecting…)$/)).not.toBeInTheDocument()
+  })
+
+  it('shows no warning for a quick reconnect, such as the routine token renewal', async () => {
+    await renderChat()
+    vi.useFakeTimers()
+
+    act(() => socketCallbacks.onDisconnected())
+    act(() => vi.advanceTimersByTime(RECONNECT_NOTICE_DELAY_MS - 1))
+    act(() => socketCallbacks.onConnected())
+    act(() => vi.advanceTimersByTime(RECONNECT_NOTICE_DELAY_MS))
+
+    expect(screen.queryByText(/Reconnecting/)).not.toBeInTheDocument()
+  })
+
+  it('warns when reconnecting takes a while, and clears once reconnected', async () => {
+    await renderChat()
+    vi.useFakeTimers()
+
+    act(() => socketCallbacks.onDisconnected())
+    act(() => vi.advanceTimersByTime(RECONNECT_NOTICE_DELAY_MS))
+    expect(screen.getByText('Reconnecting… new messages may be delayed.')).toBeInTheDocument()
+
+    act(() => socketCallbacks.onConnected())
+    expect(screen.queryByText(/Reconnecting/)).not.toBeInTheDocument()
+  })
+
+  it('warns while the browser is offline', async () => {
+    await renderChat()
+
+    act(() => window.dispatchEvent(new Event('offline')))
+    expect(screen.getByText(/You're offline/)).toBeInTheDocument()
+
+    act(() => window.dispatchEvent(new Event('online')))
+    expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument()
   })
 
   it('closes the chat when a reconnect finds access was revoked', async () => {

@@ -290,7 +290,7 @@ History persists via `[searchHistory.js](./src/lib/searchHistory.js)` in the bro
 1. **Mount:** get a messaging token from core (`POST /api/auth/messaging-token`), open the group conversation (`POST /api/groups/{groupId}/conversation`), then load the newest 30 messages (`GET /api/conversations/{id}/messages?limit=30`). An empty chat shows an empty state.
 2. **Live:** subscribe over STOMP to `/topic/conversations.{id}` and append each `message.created` event to local state. Messages are deduplicated by `id` and ordered by `createdAt`, then `id`.
 3. **Send:** `POST /api/conversations/{id}/messages` with a new `clientMessageId`. The message shows as "Sending…" until confirmed. A failed send can be retried with the same `clientMessageId` (the server treats it as the same message) or discarded.
-4. **Reconnect:** tokens last five minutes and the server closes the socket at expiry. It uses the same close code (1008) when a member is removed, so the client cannot tell the two apart from the close alone. It reconnects with a fresh token, reloads the newest page to catch up, and treats a 403 as "chat closed".
+4. **Reconnect:** tokens last five minutes and the server closes the socket at expiry. It uses the same close code (1008) when a member is removed, so the client cannot tell the two apart from the close alone. It reconnects with a fresh token, reloads the newest page to catch up, and treats a 403 as "chat closed". No connection status is shown while the chat works normally; a subtle warning appears only when the browser is offline or reconnecting takes longer than three seconds.
 
 "Load earlier messages" pages backwards with the `nextCursor` from the previous page.
 
@@ -327,7 +327,7 @@ Invoke-RestMethod http://localhost:8081/actuator/health/readiness   # expect sta
 
 **3. Frontend.** `cd app; npm run dev`, then open `http://localhost:3000`. Messaging only accepts this origin.
 
-**Try it:** sign in as two different users (a normal and a private window), have both RSVP to the same event and join the same group, then open the group in both. The chat header shows **Live**, and a message sent in one window appears in the other.
+**Try it:** sign in as two different users (a normal and a private window), have both RSVP to the same event and join the same group, then open the group in both. A message sent in one window appears in the other without refreshing.
 
 **Troubleshooting**
 
