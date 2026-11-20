@@ -30,8 +30,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 .site-header.scrolled { border-color: var(--border); background: rgba(15, 16, 17, 0.92); }
 .nav-shell { display: flex; align-items: center; justify-content: space-between; width: min(calc(100% - 40px), var(--max)); height: 100%; margin: 0 auto; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -.5px; }
-.brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(196, 192, 255, .18); border-radius: 11px; background: #22212c; color: var(--accent-light); box-shadow: 0 8px 18px rgba(0,0,0,.24); font-size: 17px; font-weight: 600; }
-.brand-mark.large { width: 50px; height: 50px; margin-bottom: 24px; border-radius: 15px; font-size: 23px; }
+.brand-mark { display: block; width: 34px; height: 34px; flex-shrink: 0; }
+.brand-mark.large { width: 50px; height: 50px; margin-bottom: 24px; }
 .site-nav { display: flex; align-items: center; gap: 30px; margin-left: auto; margin-right: 34px; }
 .site-nav a { color: #c8c4d6; font-size: 13px; transition: color .2s; }
 .site-nav a:hover, .site-nav a:focus-visible { color: var(--text); }
@@ -276,10 +276,6 @@ body { font-family: Poppins, Roboto, Helvetica, Arial, sans-serif; }
 .brand-mark {
   width: 38px;
   height: 38px;
-  border-color: transparent;
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 8px 12px rgba(0, 0, 0, .18);
 }
 .site-nav { gap: 8px; }
 .site-nav a { padding: 8px 12px; border-radius: 10px; color: var(--muted); font-size: 12px; }
