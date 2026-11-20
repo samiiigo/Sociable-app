@@ -1,4 +1,5 @@
-import { ArrowRight, Calendar, Compass, MapPin, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, Calendar, Compass, Info, MapPin, Search, Users, X } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { GroupMemberSkeleton } from './GroupMemberSkeleton'
@@ -29,8 +30,16 @@ export function GroupDetail({
   missingGroup = false,
   className = '',
 }) {
+  const [detailsFor, setDetailsFor] = useState(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const detailsOpen = detailsFor === group?.id
+
+  useEffect(() => {
+    setSearchOpen(false)
+  }, [group?.id])
+
   const shellClass = [
-    'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--color-bg-deep)]',
+    'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg-deep)]',
     className,
   ]
     .filter(Boolean)
@@ -118,7 +127,7 @@ export function GroupDetail({
         type="button"
         disabled={busy}
         onClick={() => onDelete?.(group)}
-        className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
+        className="inline-flex shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
       >
         {busy ? 'Working…' : 'Delete group'}
       </button>
@@ -129,7 +138,7 @@ export function GroupDetail({
         type="button"
         disabled={busy}
         onClick={() => onLeave?.(group)}
-        className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
+        className="inline-flex shrink-0 items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-text)] sm:w-auto sm:py-2.5"
       >
         {busy ? 'Working…' : 'Leave group'}
       </button>
@@ -140,7 +149,7 @@ export function GroupDetail({
         type="button"
         disabled
         title="RSVP to this event first"
-        className="inline-flex w-full shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
+        className="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
       >
         RSVP to join
       </button>
@@ -150,7 +159,7 @@ export function GroupDetail({
       <button
         type="button"
         disabled
-        className="inline-flex w-full shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
+        className="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
       >
         Closed
       </button>
@@ -160,7 +169,7 @@ export function GroupDetail({
       <button
         type="button"
         disabled
-        className="inline-flex w-full shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
+        className="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] opacity-45 sm:w-auto sm:py-2.5"
       >
         Full
       </button>
@@ -171,7 +180,7 @@ export function GroupDetail({
         type="button"
         disabled={busy}
         onClick={() => onJoin?.(group)}
-        className="inline-flex w-full shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
+        className="inline-flex shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-text)] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)] sm:w-auto sm:py-2.5"
       >
         Join group
       </button>
@@ -179,181 +188,134 @@ export function GroupDetail({
   }
 
   return (
-    <section className={shellClass}>
-      {onBack ? (
-        <div className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-bg-deep)_92%,transparent)] px-4 py-3 backdrop-blur-[10px] shell:hidden">
-          <button
-            type="button"
-            onClick={onBack}
-            className="text-[13px] font-medium tracking-[0.2px] text-[var(--color-accent-text)]"
-          >
-            ← Groups
-          </button>
-        </div>
-      ) : null}
-
-      <div className="relative flex h-36 shrink-0 items-center justify-center bg-[var(--color-surface-2)] sm:h-44">
-        {group.banner_url || group.image_url || event?.image_url ? (
-          <img
-            src={group.banner_url || group.image_url || event?.image_url}
-            alt=""
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(132,125,255,0.25),transparent_55%),radial-gradient(ellipse_at_80%_80%,rgba(0,179,221,0.12),transparent_50%)]" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg-deep)] via-transparent to-transparent" />
-      </div>
-
-      <div className="relative mx-auto w-full max-w-5xl space-y-4 px-4 pb-8 pt-2 sm:space-y-5 sm:px-6 sm:pb-10">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] text-lg font-semibold text-[var(--color-accent-text)] sm:size-16 sm:text-xl">
-              {group.image_url ? (
-                <img src={group.image_url} alt="" className="size-full object-cover" />
-              ) : (
-                group.name?.[0]?.toUpperCase()
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-serif text-[24px] leading-8 tracking-[-0.6px] text-[var(--color-text)] sm:text-[28px] sm:leading-9 sm:tracking-[-0.7px]">
-                {group.name}
-              </h2>
-              <p className="mt-1 text-[13px] text-[var(--color-muted)]">
-                {capacityLabel}
-                {viewerMembership?.role === 'owner' ? ' · Admin' : ''}
-                {full && !closed ? ' · Full' : ''}
-                {closed ? ' · Closed' : ''}
-              </p>
-            </div>
-          </div>
-          {primaryAction}
-          {isOwner && onLeave ? (
-            <button type="button" disabled={busy} onClick={() => onLeave(group)}
-              className="rounded-[12px] border border-[var(--color-border)] px-5 py-3 text-[12px] font-semibold text-[var(--color-text)] disabled:opacity-45 sm:py-2.5">
-              {busy ? 'Working…' : 'Leave group'}
+    <section className={`group-workspace ${shellClass}`}>
+      <header className="messenger-header">
+        {onBack ? <button type="button" onClick={onBack} aria-label="Back to groups" className="group-back-button"><ArrowLeft className="size-4" /></button> : null}
+        <div className="messenger-avatar" aria-hidden="true">{group.name?.[0]?.toUpperCase() || '?'}</div>
+        <button type="button" className="messenger-title" onClick={() => setDetailsFor(detailsOpen ? null : group.id)} aria-expanded={detailsOpen} aria-controls="conversation-details"><h2>{group.name}</h2><span>{capacityLabel}</span></button>
+        <div className="flex shrink-0 items-center gap-1">
+          {isMember ? (
+            <button
+              type="button"
+              className="messenger-icon-button"
+              aria-label={searchOpen ? 'Close message search' : 'Search messages'}
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen(open => !open)}
+            >
+              {searchOpen ? <X className="size-5" /> : <Search className="size-5" />}
             </button>
           ) : null}
+          <button type="button" className="messenger-icon-button" aria-label={detailsOpen ? "Close group details" : "Open group details"} aria-expanded={detailsOpen} aria-controls="conversation-details" onClick={() => setDetailsFor(detailsOpen ? null : group.id)}>{detailsOpen ? <X className="size-5" /> : <Info className="size-5" />}</button>
         </div>
-        {error ? <p role="alert" className="text-[13px] text-red-400">{error}</p> : null}
-
-        {event ? (
-          <button
-            type="button"
-            onClick={() => onOpenEvent?.(event)}
-            className="flex w-full items-start gap-3 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 text-left backdrop-blur-[8px] transition-colors hover:bg-[var(--color-surface)] sm:p-5"
-          >
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-surface)] text-[var(--color-accent-text)]">
-              <Calendar className="size-4" strokeWidth={1.75} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.6px] text-[var(--color-faint)]">
-                Event
-              </p>
-              <p className="mt-0.5 truncate text-[14px] font-semibold text-[var(--color-text)]">
-                {event.title}
-              </p>
-              <p className="mt-1 text-[12px] text-[var(--color-muted)]">
-                {formatEventDate(event.starts_at)}
-                {event.starts_at ? ` · ${formatEventTime(event.starts_at)}` : ''}
-              </p>
-              {location ? (
-                <p className="mt-1 flex items-center gap-1 text-[12px] text-[var(--color-faint)]">
-                  <MapPin className="size-3 shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">{location}</span>
-                </p>
-              ) : null}
-            </div>
-            <ArrowRight className="mt-1 size-3.5 shrink-0 text-[var(--color-faint)]" strokeWidth={2} />
-          </button>
-        ) : null}
-
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
-          <h3 className="mb-2 text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
-            About
-          </h3>
-          <p className="text-[14px] leading-6 text-[var(--color-muted)]">
-            {group.description || 'No description yet.'}
-          </p>
-          {(group.interests || []).length > 0 ? (
-            <div className="mt-4 flex flex-wrap items-center gap-1.5">
-              {group.interests.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-[11px] text-[var(--color-muted)]"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
+      </header>
+      {error ? <p role="alert" className="px-5 py-2 text-[13px] text-red-400">{error}</p> : null}
+      <div className={["group-workspace-body", isMember ? "" : "is-preview", detailsOpen ? "details-open" : ""].join(" ")}>
+        {isMember ? <GroupChat key={group.id} groupId={group.id} members={members} searchOpen={searchOpen} onSearchOpenChange={setSearchOpen} /> : null}
+        <aside id="conversation-details" className="group-workspace-details" aria-label="Group details" hidden={isMember && !detailsOpen}>
+          {group.banner_url || group.image_url || event?.image_url ? (
+            <img src={group.banner_url || group.image_url || event?.image_url} alt="" className="h-40 w-full rounded-2xl object-cover" />
           ) : null}
-        </div>
 
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-panel)] p-4 backdrop-blur-[8px] sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-[13px] font-semibold tracking-[0.2px] text-[var(--color-text)]">
-              Members
-            </h3>
-            <span className="text-[12px] text-[var(--color-faint)]">{capacityLabel}</span>
+          <div className="messenger-about">
+            <h3>About</h3>
+            <p>{group.description || 'No description yet.'}</p>
+            {(group.interests || []).length > 0 ? (
+              <div className="messenger-about-tags">
+                {(group.interests || []).map(tag => <span key={tag}>{tag}</span>)}
+              </div>
+            ) : null}
           </div>
 
-          {!isMember ? (
-            <p className="text-center text-[13px] text-[var(--color-faint)]">
-              Join this group to see who&apos;s going with you.
-            </p>
-          ) : membersLoading ? (
-            <div role="status" aria-label="Loading group members" aria-busy="true">
-              <span className="sr-only">Loading members…</span>
-              <ul className="flex flex-wrap items-center gap-3">
-                {[0, 1, 2].map((item) => <GroupMemberSkeleton key={item} />)}
-              </ul>
-            </div>
-          ) : membersError ? (
-            <div className="flex flex-col items-center gap-2 text-center">
-              <p role="alert" className="text-[13px] text-red-400">{membersError}</p>
-              <button
-                type="button"
-                onClick={onMembersRetry}
-                className="text-[12px] font-semibold text-[var(--color-accent-text)]"
-              >
-                Retry
-              </button>
-            </div>
-          ) : members == null ? (
-            <p className="text-center text-[13px] text-[var(--color-faint)]">Member names are not available yet.</p>
-          ) : members.length === 0 ? (
-            <p className="text-center text-[13px] text-[var(--color-faint)]">No members yet.</p>
-          ) : (
-            <ul className="flex flex-wrap items-center gap-3">
-              {members.map((m) => {
-                const isViewer = viewerMembership?.role === 'owner' && m.role === 'owner'
-                const label = isViewer ? 'You' : memberLabel(m)
-                return (
-                  <li
-                    key={m.id || m.user_id}
-                    className="flex items-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2"
-                  >
-                    <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-[var(--color-surface-2)] text-[10px] font-semibold text-[var(--color-accent-text)]">
-                      {m.avatar_url ? (
-                        <img src={m.avatar_url} alt="" className="size-full object-cover" />
-                      ) : (
-                        label[0]?.toUpperCase()
-                      )}
-                    </span>
-                    <span className="text-[13px] text-[var(--color-text)]">{label}</span>
-                    {m.role === 'owner' && !isViewer ? (
-                      <span className="text-[10px] font-medium uppercase tracking-[0.4px] text-[var(--color-accent-text)]">
-                        Admin
-                      </span>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
+          {event ? (
+            <button type="button" onClick={() => onOpenEvent?.(event)} className="group-workspace-event">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-surface)] text-[var(--color-accent-text)]">
+                <Calendar className="size-4" strokeWidth={1.75} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.6px] text-[var(--color-faint)]">Event</p>
+                <p className="mt-0.5 text-[14px] font-semibold leading-snug text-[var(--color-text)]">{event.title}</p>
+                <p className="mt-1 text-[12px] text-[var(--color-muted)]">
+                  {formatEventDate(event.starts_at)}
+                  {event.starts_at ? ` · ${formatEventTime(event.starts_at)}` : ''}
+                </p>
+                {location ? (
+                  <p className="mt-1 flex items-center gap-1 text-[12px] text-[var(--color-faint)]">
+                    <MapPin className="size-3 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{location}</span>
+                  </p>
+                ) : null}
+              </div>
+              <ArrowRight className="mt-1 size-3.5 shrink-0 text-[var(--color-faint)]" strokeWidth={2} />
+            </button>
+          ) : null}
 
-        {isMember ? <GroupChat key={group.id} groupId={group.id} members={members} /> : null}
+          <div className="group-workspace-members">
+            <div className="flex items-center justify-between gap-2">
+              <h3>Members</h3>
+              <span className="text-[12px] text-[var(--color-faint)]">{capacityLabel}</span>
+            </div>
+
+            {!isMember ? (
+              <p className="text-center text-[13px] text-[var(--color-faint)]">
+                Join this group to see who&apos;s going with you.
+              </p>
+            ) : membersLoading ? (
+              <div role="status" aria-label="Loading group members" aria-busy="true">
+                <span className="sr-only">Loading members…</span>
+                <ul className="group-roster">
+                  {[0, 1, 2].map((item) => <GroupMemberSkeleton key={item} />)}
+                </ul>
+              </div>
+            ) : membersError ? (
+              <div className="flex flex-col items-center gap-2 text-center">
+                <p role="alert" className="text-[13px] text-red-400">{membersError}</p>
+                <button type="button" onClick={onMembersRetry} className="text-[12px] font-semibold text-[var(--color-accent-text)]">
+                  Retry
+                </button>
+              </div>
+            ) : members == null ? (
+              <p className="text-center text-[13px] text-[var(--color-faint)]">Member names are not available yet.</p>
+            ) : members.length === 0 ? (
+              <p className="text-center text-[13px] text-[var(--color-faint)]">No members yet.</p>
+            ) : (
+              <ul className="group-roster">
+                {members.map((m) => {
+                  const isViewer = viewerMembership?.role === 'owner' && m.role === 'owner'
+                  const label = isViewer ? 'You' : memberLabel(m)
+                  return (
+                    <li
+                      key={m.id || m.user_id}
+                      className="relative flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-surface-2)] text-[11px] font-semibold text-[var(--color-accent-text)]">
+                        {m.avatar_url ? (
+                          <img src={m.avatar_url} alt="" className="size-full object-cover" />
+                        ) : (
+                          label[0]?.toUpperCase()
+                        )}
+                      </span>
+                      <span className={['min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--color-text)]', m.role === 'owner' && !isViewer ? 'pr-12' : ''].join(' ')}>{label}</span>
+                      {m.role === 'owner' && !isViewer ? (
+                        <span className="absolute right-3 top-2.5 shrink-0 text-[10px] font-medium uppercase tracking-[0.4px] text-[var(--color-accent-text)]">
+                          Admin
+                        </span>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
+          <div className="messenger-group-actions">
+            {primaryAction}
+            {isOwner && onLeave ? (
+              <button type="button" disabled={busy} onClick={() => onLeave(group)} className="rounded-xl border border-[var(--color-border)] px-5 py-3 text-xs font-semibold disabled:opacity-45">
+                {busy ? 'Working…' : 'Leave group'}
+              </button>
+            ) : null}
+          </div>
+        </aside>
       </div>
     </section>
   )

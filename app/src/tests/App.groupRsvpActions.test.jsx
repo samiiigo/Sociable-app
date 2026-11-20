@@ -294,7 +294,10 @@ it('displays the selected group details, related event, and members', async () =
   renderSelectedGroup('joined-group')
 
   expect(await screen.findByRole('heading', { name: 'Lantern Crew' })).toBeInTheDocument()
-  expect(screen.getAllByText('Meet near the entrance')).toHaveLength(2)
+  expect(screen.queryByRole('complementary', { name: 'Group details' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Open group details' }))
+  expect(screen.getByRole('complementary', { name: 'Group details' })).toBeVisible()
+  expect(screen.getByText('Meet near the entrance')).toBeInTheDocument()
   expect(screen.getAllByText('Lantern Festival').length).toBeGreaterThan(0)
   expect(await screen.findByText('Alex Owner')).toBeInTheDocument()
   expect(screen.getByText('Sam Viewer')).toBeInTheDocument()
@@ -303,6 +306,19 @@ it('displays the selected group details, related event, and members', async () =
     'joined-group',
     expect.objectContaining({ signal: expect.any(AbortSignal) }),
   )
+  fireEvent.click(screen.getByRole('button', { name: 'Close group details' }))
+  expect(screen.queryByRole('complementary', { name: 'Group details' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Open group details' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('keeps owner deletion available in conversation details', async () => {
+  getMyGroups.mockResolvedValue([group('owned-group', 'My circle', 'owner')])
+  renderSelectedGroup('owned-group')
+  fireEvent.click(await screen.findByRole('button', { name: 'Open group details' }))
+  expect(screen.getByRole('button', { name: 'Leave group' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete group' }))
+  await waitFor(() => expect(deleteEventGroup).toHaveBeenCalledWith('owned-group'))
+  await waitFor(() => expect(window.location.pathname).toBe('/groups'))
 })
 
 it('leaves a group, removes it from the Groups tab, and returns to the group list', async () => {
@@ -321,6 +337,7 @@ it('leaves a group, removes it from the Groups tab, and returns to the group lis
   await screen.findByRole('heading', { name: 'Lantern Crew' })
   expect(await screen.findByText('Sam Viewer')).toBeInTheDocument()
 
+  fireEvent.click(screen.getByRole('button', { name: 'Open group details' }))
   fireEvent.click(screen.getByRole('button', { name: 'Leave group' }))
 
   await waitFor(() => expect(leaveEventGroup).toHaveBeenCalledWith('joined-group'))
@@ -339,6 +356,7 @@ it('keeps the group selected and displays an error when leaving fails', async ()
   renderSelectedGroup('joined-group')
   await screen.findByRole('heading', { name: 'Lantern Crew' })
 
+  fireEvent.click(screen.getByRole('button', { name: 'Open group details' }))
   fireEvent.click(screen.getByRole('button', { name: 'Leave group' }))
 
   const alerts = await screen.findAllByRole('alert')
@@ -362,6 +380,7 @@ it('opens a joined group again from the event page after going back', async () =
   // Back to the event through the group page's event card.
   getEventGroups.mockResolvedValue([joined])
   const details = (await screen.findByRole('heading', { name: 'Festival Friends' })).closest('section')
+  fireEvent.click(screen.getByRole('button', { name: 'Open group details' }))
   fireEvent.click(within(details).getByRole('button', { name: /Lantern Festival/ }))
   await waitFor(() => expect(window.location.pathname).toBe(`/events/${EVENT_ID}`))
 
