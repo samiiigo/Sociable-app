@@ -143,3 +143,7 @@ input {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Past status stays legible in both themes. */
+.event-past-tag { color: #fde047; background: #eab3081a; border-color: #eab30840; }
+html[data-theme='light'] .event-past-tag { color: #854d0e; background: #fef9c3; border-color: #eab30866; }

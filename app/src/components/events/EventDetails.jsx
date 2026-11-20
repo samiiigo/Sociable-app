@@ -4,9 +4,9 @@ import {
   formatEventTime,
   formatShortLocation,
 } from '@/lib/format'
-import { HappeningNowTag } from './EventCard'
+import { HappeningNowTag, PastEventTag } from './EventCard'
 import { EventImage } from './EventImage'
-import { isHappeningNow } from '@/lib/eventTime'
+import { isEventOver, isHappeningNow } from '@/lib/eventTime'
 import { EventGroupCreation } from './EventGroupCreation'
 import { hasMapCoordinates } from '@/lib/eventLocation'
 
@@ -98,6 +98,7 @@ export function EventDetails({
   const attendees = rsvp?.attendees ?? []
   const attendeeCount = rsvp?.total ?? null
   const sourceUrl = eventPageUrl(event.source_link)
+  const ended = isEventOver(event)
   const happening = isHappeningNow(event)
   const heroImageFallback = (
     <>
@@ -140,14 +141,18 @@ export function EventDetails({
       <div className="relative mx-auto w-full max-w-5xl space-y-4 px-4 pb-8 pt-2 sm:space-y-5 sm:px-6 sm:pb-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:gap-4">
           <div className="min-w-0 flex-1">
-            {event.category || happening ? (
+            {event.category || happening || ended ? (
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 {event.category ? (
                   <span className="inline-block rounded-full bg-[var(--color-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-accent-text)]">
                     {event.category}
                   </span>
                 ) : null}
-                {happening ? <HappeningNowTag /> : null}
+                {ended || happening ? (
+                  <span className="inline-flex">
+                    {ended ? <PastEventTag /> : <HappeningNowTag />}
+                  </span>
+                ) : null}
               </div>
             ) : null}
             <h2 className="font-serif text-[24px] leading-8 tracking-[-0.6px] text-[var(--color-text)] sm:text-[28px] sm:leading-9 sm:tracking-[-0.7px]">
@@ -173,8 +178,8 @@ export function EventDetails({
           <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end">
             <button
               type="button"
-              onClick={() => onRsvp?.(event)}
-              disabled={!rsvp?.ready || rsvp.loading || rsvp.saving}
+              onClick={() => { if (!isEventOver(event)) onRsvp?.(event) }}
+              disabled={ended || !rsvp?.ready || rsvp.loading || rsvp.saving}
               aria-busy={rsvp?.loading || rsvp?.saving || false}
               className={[
                 'inline-flex w-full shrink-0 items-center justify-center rounded-[12px] px-5 py-3 text-[12px] font-semibold tracking-[0.3px] sm:w-auto sm:py-2.5 disabled:opacity-50 disabled:cursor-not-allowed',
@@ -183,7 +188,7 @@ export function EventDetails({
                   : 'bg-[var(--color-text)] text-[var(--color-bg)] shadow-[0px_12px_20px_-8px_rgba(0,0,0,0.35)]',
               ].join(' ')}
             >
-              {rsvp?.saving ? 'Saving RSVP…' : rsvp?.loading && !rsvp.ready ? 'Loading RSVP…' : viewerRsvp ? 'Cancel RSVP' : 'RSVP'}
+              {ended ? 'Event ended' : rsvp?.saving ? 'Saving RSVP…' : rsvp?.loading && !rsvp.ready ? 'Loading RSVP…' : viewerRsvp ? 'Cancel RSVP' : 'RSVP'}
             </button>
             {sourceUrl ? (
               <a
