@@ -34,7 +34,7 @@ function compareGroups(left, right, sort, eventsById) {
     || eventStartForGroup(left, eventsById) - eventStartForGroup(right, eventsById)
 }
 
-/** Searchable sidebar list of groups; selects one for the detail pane. */
+/** Sidebar list of groups; filtered by the top header search when on the Groups tab. */
 export function GroupList({
   groups = [],
   loading = false,
@@ -63,13 +63,14 @@ export function GroupList({
     ])
     return matches
   }).sort((left, right) => compareGroups(left, right, sort, eventsById))
+  const searching = Boolean(query.trim())
   const selectedSort = ['active', 'members', 'name'].includes(sort) ? sort : 'active'
 
   return (
     <aside
       className={[
-        'flex h-full w-full min-w-0 flex-col overflow-visible bg-[var(--color-bg)]',
-        'shell:w-[380px] shell:shrink-0',
+        'messenger-inbox flex h-full w-full min-w-0 flex-col overflow-visible bg-[var(--color-bg)]',
+        'shell:w-[380px] shell:shrink-0 shell:border-r shell:border-[var(--color-border)]',
         className,
       ]
         .filter(Boolean)
@@ -82,14 +83,14 @@ export function GroupList({
 
         <div className="flex min-w-0 items-center justify-between gap-2 pt-1">
           <span className="truncate text-[11px] font-medium uppercase leading-[16.5px] tracking-[0.55px] text-[var(--color-faint)]">
-            {filtered.length} GROUPS FOUND
+            {filtered.length} CONVERSATIONS
           </span>
           <div className="flex shrink-0 items-center gap-1">
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
             <SortDropdown label="Sort groups" value={selectedSort} onChange={onSort}
-              options={[{ value: 'active', label: 'Active' }, { value: 'members', label: 'Most Members' }, { value: 'name', label: 'Name' }]} />
+              options={[{ value: 'active', label: 'Upcoming' }, { value: 'members', label: 'Most Members' }, { value: 'name', label: 'Name' }]} />
           </div>
         </div>
       </div>
@@ -124,10 +125,10 @@ export function GroupList({
             message={
               groups.length === 0
                 ? "You haven't joined any groups yet. Explore events."
-                : 'Try searching for a different group.'
+                : 'Try a different search in the bar above.'
             }
-            primaryLabel={groups.length === 0 ? 'Explore Events' : 'Clear Search'}
-            onPrimary={groups.length === 0 ? onExploreEvents : onClearSearch}
+            primaryLabel={groups.length === 0 ? 'Explore Events' : searching ? 'Clear Search' : 'Explore Events'}
+            onPrimary={groups.length === 0 || !searching ? onExploreEvents : onClearSearch}
           />
         ) : (
           <ul className="space-y-2 pt-2">
