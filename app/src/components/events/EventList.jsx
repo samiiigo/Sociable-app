@@ -1,6 +1,7 @@
 import { CalendarX2, ChevronLeft, ChevronRight, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { formatCachedAt } from '@/lib/eventCache'
+import { SortDropdown } from '../SortDropdown'
 import { EmptyState } from '../EmptyState'
 import { EventCard } from './EventCard'
 import { EventCardSkeleton } from './EventCardSkeleton'
@@ -67,7 +68,7 @@ export function EventList({
   return (
     <aside
       className={[
-        'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[var(--color-bg)]',
+        'flex h-full min-h-0 w-full min-w-0 flex-col overflow-visible bg-[var(--color-bg)]',
         'shell:w-[380px] shell:shrink-0',
         className,
       ]
@@ -123,15 +124,8 @@ export function EventList({
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
-            <select
-              aria-label="Sort events"
-              value={sort === 'latest' ? 'latest' : 'upcoming'}
-              onChange={(event) => onSort?.(event.target.value)}
-              className="bg-transparent pl-1 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)] outline-none"
-            >
-              <option value="upcoming">Upcoming</option>
-              <option value="latest">Latest</option>
-            </select>
+            <SortDropdown label="Sort events" value={sort === 'latest' ? 'latest' : 'upcoming'}
+              onChange={onSort} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'latest', label: 'Latest' }]} />
           </div>
         </div>
 
@@ -238,11 +232,11 @@ function EventFetchStatus({ fetchStatus, savedAt, onRefresh }) {
     )
   }
 
-  if (fetchStatus !== 'fresh' && fetchStatus !== 'refreshing') return null
+  if (fetchStatus !== 'refreshing') return null
 
   return (
     <p className="text-[12px] leading-4 text-[var(--color-faint)]">
-      {fetchStatus === 'refreshing' ? 'Refreshing events…' : 'Up to date'}
+      Refreshing events…
     </p>
   )
 }

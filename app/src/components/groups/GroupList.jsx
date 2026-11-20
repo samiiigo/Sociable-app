@@ -1,4 +1,5 @@
-import { ChevronDown, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
+import { SortDropdown } from '../SortDropdown'
 import { EmptyState } from '../EmptyState'
 import { GroupCard } from './GroupCard'
 import { GroupCardSkeleton } from './GroupCardSkeleton'
@@ -63,12 +64,11 @@ export function GroupList({
     return matches
   }).sort((left, right) => compareGroups(left, right, sort, eventsById))
   const selectedSort = ['active', 'members', 'name'].includes(sort) ? sort : 'active'
-  const sortWidth = selectedSort === 'members' ? '106px' : selectedSort === 'active' ? '58px' : '50px'
 
   return (
     <aside
       className={[
-        'flex h-full w-full min-w-0 flex-col overflow-hidden bg-[var(--color-bg)]',
+        'flex h-full w-full min-w-0 flex-col overflow-visible bg-[var(--color-bg)]',
         'shell:w-[380px] shell:shrink-0',
         className,
       ]
@@ -88,24 +88,8 @@ export function GroupList({
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
-            <div className="relative shrink-0">
-              <select
-                aria-label="Sort groups"
-                value={selectedSort}
-                onChange={(event) => onSort?.(event.target.value)}
-                style={{ width: sortWidth }}
-                className="appearance-none bg-transparent pl-1 pr-4 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)] outline-none"
-              >
-                <option value="active">Active</option>
-                <option value="members">Most Members</option>
-                <option value="name">Name</option>
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-1/2 size-3 -translate-y-1/2 text-[var(--color-muted)]"
-                strokeWidth={1.75}
-              />
-            </div>
+            <SortDropdown label="Sort groups" value={selectedSort} onChange={onSort}
+              options={[{ value: 'active', label: 'Active' }, { value: 'members', label: 'Most Members' }, { value: 'name', label: 'Name' }]} />
           </div>
         </div>
       </div>
