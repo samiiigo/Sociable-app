@@ -4,7 +4,7 @@
 
 **Scores: (i) 2 (ii) 2 (iii) 2 (iv) 2**
 
-The strongest part of your curiosity was in questioning implementation tradeoffs and following unexpected behavior into more precise questions. You engaged with theme consistency, stacking contexts, pagination, layout, and test failures rather than accepting the first surface-level implementation. Your work was concentrated more in UI implementation details than in reporting and resolving errors.
+The strongest part of your curiosity was in questioning implementation tradeoffs and following unexpected behavior into more precise questions. You engaged with theme consistency, stacking contexts, pagination, layout, test failures, and the separate app and website favicon setup rather than accepting the first surface-level implementation. Your work was concentrated more in UI implementation details than in reporting and resolving errors.
 
 ## 2. Narrative Feedback
 
@@ -12,7 +12,7 @@ You did well at narrowing broad UI requests into consequential follow-up questio
 
 The pattern is that much of your curiosity is concentrated in implementation correctness: event layouts, badges, theme variables, layering, and URL state. Approval is more visible around direct component requests, while the deeper moments occur when a proposed approach reveals a mismatch or a tradeoff.
 
-What would make this stronger is to add direct verification questions after a failure or proposed fix, such as “Why did this fix work, and how could I prove it?” This would deepen the error-response dimension without requiring more questions overall.
+What would make this stronger is to add direct verification questions after a failure or proposed fix, such as “Why did this fix work, and how could I prove it?” This would deepen the error-response dimension without requiring more questions overall. A similar growth edge appears in the final favicon request: asking “How do I verify this cached correctly in production?” would add a verification step to a setup task.
 
 ## 3. Curiosity Rubric
 
@@ -24,7 +24,7 @@ What would make this stronger is to add direct verification questions after a fa
 
 **Depth justification:** This follows up on a UI change by asking about a consequential flow and what must remain intact, rather than requesting only the JSX removal.
 
-**Event count:** 16 clarification/detail events.
+**Event count:** 17 clarification/detail events.
 
 ### (ii) Challenge / skepticism
 
@@ -66,6 +66,7 @@ What would make this stronger is to add direct verification questions after a fa
 - Before applying a UI fix, ask the AI to compare alternatives: “Compare native and custom controls for theme consistency, accessibility, and maintenance; what tradeoffs should determine the choice?”
 - After changing event filtering or pagination, request a verification plan: “What edge cases should I test for zero results, page 1, page 2, changed filters, and a page number above the final page?”
 - When an implementation is complete, ask the AI to challenge it: “Find the cases where this could still fail or where the URL state could become inconsistent.”
+- For deployment assets such as a favicon, ask for a verification step: “What cache-busting or hard-refresh check should I use to confirm the new production logo is visible?”
 
 ## 5. AI Sycophancy — No effect on your scores
 
@@ -83,5 +84,5 @@ The questions generally refer to specific components, code behaviors, and failur
 
 ```csv
 student_id,student_name,assignment,dim_i,dim_ii,dim_iii,dim_iv,events_i,events_ii,events_iii,err_episodes,probed,accepted,looped,date
-qpe10,Ashis Shrestha,SCRUM-106 Frontend UI/UX Optimization,2,2,2,2,16,5,5,4,3,0,0,2026-11-20
+qpe10,Ashis Shrestha,SCRUM-106 Frontend UI/UX Optimization,2,2,2,2,17,5,5,4,3,0,0,2026-11-20
 ```
