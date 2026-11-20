@@ -30,6 +30,7 @@ import {
   readEventCache,
   writeEventCache,
 } from '@/lib/eventCache'
+import { getSettings } from '@/lib/settings'
 import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
 import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
 import { DEFAULT_PROFILE } from '@/lib/profile'
@@ -116,6 +117,16 @@ function AppShell() {
   const searchQuery = onEvents ? urlSearch : ''
   const groupQuery = onGroups ? urlSearch : ''
   const [activeFilters, setActiveFilters] = useState([])
+  const [settings, setSettings] = useState(getSettings)
+  useEffect(() => {
+    const syncSettings = () => setSettings(getSettings())
+    window.addEventListener('sociable:settings-changed', syncSettings)
+    window.addEventListener('storage', syncSettings)
+    return () => {
+      window.removeEventListener('sociable:settings-changed', syncSettings)
+      window.removeEventListener('storage', syncSettings)
+    }
+  }, [])
   const [eventSort, setEventSort] = useState('upcoming')
   const [groupSort, setGroupSort] = useState('active')
   const cacheSeed = useRef(undefined)
@@ -229,12 +240,12 @@ function AppShell() {
   }, [])
 
   const liveEvents = useMemo(
-    () => events.filter((event) => !isEventOver(event, now)),
-    [events, now],
+    () => events.filter((event) => settings.showPastEvents || !isEventOver(event, now)),
+    [events, now, settings.showPastEvents],
   )
   const filteredEvents = useMemo(
-    () => filterEvents(liveEvents, { query: searchQuery, filters: activeFilters, sort: eventSort, now }),
-    [liveEvents, searchQuery, activeFilters, eventSort, now],
+    () => filterEvents(liveEvents, { query: searchQuery, filters: activeFilters, sort: eventSort, now, showPastEvents: settings.showPastEvents }),
+    [liveEvents, searchQuery, activeFilters, eventSort, now, settings.showPastEvents],
   )
 
   function toggleFilter(label) {
@@ -313,6 +324,7 @@ function AppShell() {
       <Header
         searchQuery={onGroups ? groupQuery : searchQuery}
         events={onGroups ? [] : liveEvents}
+        showPastEvents={settings.showPastEvents}
         placeholder={onGroups ? 'Search groups...' : 'Search events...'}
         profile={profile}
         onSearchSubmit={handleSearchSubmit}
@@ -339,6 +351,7 @@ function AppShell() {
               events,
               filteredEvents,
               liveEvents,
+              settings,
               searchQuery,
               activeFilters,
               eventSort,
@@ -380,6 +393,7 @@ function EventsRoute() {
     events,
     filteredEvents,
     liveEvents,
+    settings,
     searchQuery,
     activeFilters,
     eventSort,
@@ -403,7 +417,7 @@ function EventsRoute() {
   const selectedId = eventId ?? null
   const selectedFromList = events.find((event) => event.id === selectedId) ?? null
   const selectedEvent =
-    selectedFromList && !isEventOver(selectedFromList, now) ? selectedFromList : null
+    selectedFromList && (settings.showPastEvents || !isEventOver(selectedFromList, now)) ? selectedFromList : null
 
   const groupLabelsByEventId = useMemo(() => {
     const labels = {}
@@ -429,10 +443,10 @@ function EventsRoute() {
   )
 
   useEffect(() => {
-    if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
+    if (!settings.showPastEvents && selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
       navigate(withSearch('/events', searchQuery), { replace: true })
     }
-  }, [navigate, now, searchQuery, selectedFromList, selectedId])
+  }, [navigate, now, searchQuery, selectedFromList, selectedId, settings.showPastEvents])
 
   return (
     <>

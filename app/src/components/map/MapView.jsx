@@ -8,6 +8,7 @@ import { hasMapCoordinates, normalizeMapCoordinates, useEventMapPins } from "./E
 import { isMapEventCurrent, localDay, matchesMapDateRange } from "./mapDateFilter.jsx";
 import { DateFilterPopover } from "./DateFilterPopover.jsx";
 import { delayUntil, nextEventBoundary } from "../../lib/eventTime";
+import { getSettings } from "../../lib/settings";
 import { getEventById, getMapData } from "../../services/eventService";
 
 const SAN_MARCOS = [29.8833, -97.9414];
@@ -26,6 +27,7 @@ const userIcon = L.divIcon({
 });
 
 export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = false, isPreview = false, geolocation }) {
+  const [showPastEvents] = useState(() => getSettings().showPastEvents);
   const [remote, setRemote] = useState({ events: EMPTY_EVENTS, clusters: [], loading: true, refreshing: false, error: '' });
   const events = suppliedEvents ?? remote.events;
   const isLoading = suppliedEvents === undefined ? remote.loading : suppliedLoading;
@@ -40,7 +42,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
   const [isEventListOpen, setIsEventListOpen] = useState(false);
   const [isHeaderExpanded, setIsHeaderExpanded] = useState(false);
   const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
-  const [fromDate, setFromDate] = useState(() => localDay(new Date()));
+  const [fromDate, setFromDate] = useState(() => showPastEvents ? '' : localDay(new Date()));
   const [toDate, setToDate] = useState('');
   const [clock, setClock] = useState(() => Date.now());
   const now = new Date(clock);
@@ -293,8 +295,8 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
     navigate(event.id == null ? "/events" : `/events/${encodeURIComponent(event.id)}`);
   }, [navigate]);
   const mapEvents = useMemo(() => isLoading ? EMPTY_EVENTS : events.filter(
-    (event) => hasMapCoordinates(event) && isMapEventCurrent(event, clock) && matchesMapDateRange(event, fromDate, toDate),
-  ), [events, isLoading, fromDate, toDate, clock]);
+    (event) => hasMapCoordinates(event) && (showPastEvents || isMapEventCurrent(event, clock)) && matchesMapDateRange(event, fromDate, toDate),
+  ), [events, isLoading, fromDate, toDate, clock, showPastEvents]);
   const { popups: eventPopups, showEvent } = useEventMapPins(mapRef, mapEvents, viewEventDetails, suppliedEvents === undefined ? remote.clusters : null, suppliedEvents === undefined && remote.refreshing);
   useEffect(() => {
     if (!pendingFocus) return;
@@ -326,7 +328,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
   return (
     <section
       aria-label="Explore the map"
-      className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-bg)]"
+      className="relative isolate z-0 flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-bg)]"
     >
       <div className="sociable-map-header flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3 sm:px-6" data-expanded={isHeaderExpanded}>
         <div>

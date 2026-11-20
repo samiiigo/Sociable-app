@@ -20,6 +20,7 @@ const MAX_HISTORY_RESULTS = 5
 export function SearchSuggest({
   value = '',
   events = [],
+  showPastEvents = false,
   onSubmit,
   onSelectEvent,
   placeholder = 'Search events...',
@@ -45,7 +46,7 @@ export function SearchSuggest({
   }, [value])
 
   const eventResults = deferredQuery
-    ? filterEvents(events, { query: deferredQuery }).slice(0, MAX_EVENT_RESULTS)
+    ? filterEvents(events, { query: deferredQuery, showPastEvents }).slice(0, MAX_EVENT_RESULTS)
     : []
 
   const historyResults = (deferredQuery
