@@ -8,6 +8,7 @@ import { hasMapCoordinates, normalizeMapCoordinates, useEventMapPins } from "./E
 import { isMapEventCurrent, localDay, matchesMapDateRange } from "./mapDateFilter.jsx";
 import { DateFilterPopover } from "./DateFilterPopover.jsx";
 import { delayUntil, nextEventBoundary } from "../../lib/eventTime";
+import { eventPath } from "../../lib/eventRoutes";
 import { getSettings } from "../../lib/settings";
 import { getEventById, getMapData } from "../../services/eventService";
 
@@ -292,7 +293,7 @@ export function MapView({ events: suppliedEvents, isLoading: suppliedLoading = f
   }, [coordinates]);
 
   const viewEventDetails = useCallback((event) => {
-    navigate(event.id == null ? "/events" : `/events/${encodeURIComponent(event.id)}`);
+    navigate(event.id == null ? "/events" : eventPath(event.id));
   }, [navigate]);
   const mapEvents = useMemo(() => isLoading ? EMPTY_EVENTS : events.filter(
     (event) => hasMapCoordinates(event) && (showPastEvents || isMapEventCurrent(event, clock)) && matchesMapDateRange(event, fromDate, toDate),
