@@ -76,7 +76,7 @@ export function GroupList({
         .filter(Boolean)
         .join(' ')}
     >
-      <div className="flex min-w-0 flex-col gap-2.5 px-4 pb-2 pt-4 sm:gap-3 sm:px-6 sm:pt-6">
+      <div className="flex min-w-0 flex-col gap-2.5 px-4 pb-2 pt-2 sm:gap-3 sm:px-6 sm:pt-3">
         <h1 className="font-serif text-[26px] leading-8 tracking-[-0.7px] text-[var(--color-text)] sm:text-[32px] sm:leading-10 sm:tracking-[-0.8px]">
           Groups
         </h1>
