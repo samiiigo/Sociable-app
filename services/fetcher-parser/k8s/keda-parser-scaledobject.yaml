@@ -6,7 +6,7 @@ spec:
   scaleTargetRef:
     name: parser
   minReplicaCount: 1
-  maxReplicaCount: 20
+  maxReplicaCount: 3
   triggers:
     - type: rabbitmq
       metadata:
