@@ -159,7 +159,7 @@ describe('event details on desktop and mobile', () => {
     expect(screen.getByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveClass('max-shell:hidden')
     expect(eventList().className).not.toContain('max-shell:hidden')
-    expect(screen.getByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
   })
 
   it('shows a fallback when the event has no description', async () => {
@@ -210,7 +210,7 @@ describe('event details on desktop and mobile', () => {
     await renderHome('/events/missing-id')
 
     expect(await screen.findByRole('heading', { name: 'Select an event' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /TXSTHack Kickoff/ })).toBeInTheDocument()
     expect(screen.getByRole('main').className).not.toContain('max-shell:hidden')
     expect(eventList()).toHaveClass('max-shell:hidden')
   })

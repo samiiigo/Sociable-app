@@ -25,6 +25,10 @@ export default defineConfig({
     },
   },
   test: {
+    // Bound jsdom workers to avoid CPU/memory contention during full runs.
+    maxWorkers: 2,
+    testTimeout: 10000,
+    hookTimeout: 10000,
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/tests/setup.js',
