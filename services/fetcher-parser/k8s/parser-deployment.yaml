@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: parser
-          image: your-registry/event-scraper-parser:latest
+          image: sociablescraper5848.azurecr.io/event-scraper-parser:9bd4e7d
           resources:
             requests:
               cpu: "100m"

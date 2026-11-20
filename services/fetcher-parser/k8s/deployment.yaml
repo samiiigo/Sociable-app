@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: fetcher
-          image: your-registry/event-scraper-fetcher:latest
+          image: sociablescraper5848.azurecr.io/event-scraper-fetcher:9bd4e7d
           resources:
             requests:
               cpu: "250m"

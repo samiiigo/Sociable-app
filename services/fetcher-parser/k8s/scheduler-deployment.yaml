@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: scheduler
-          image: your-registry/event-scraper-scheduler:latest
+          image: sociablescraper5848.azurecr.io/event-scraper-scheduler:9bd4e7d
           resources:
             requests:
               cpu: "50m"
