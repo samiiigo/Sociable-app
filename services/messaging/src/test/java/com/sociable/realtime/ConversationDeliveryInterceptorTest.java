@@ -9,6 +9,20 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ConversationDeliveryInterceptorTest {
+    @Test void deniesDeliveryForExpiredAuthenticationEvenWithAnExistingSubscription() {
+        var access = mock(ChatAccessService.class);
+        var sockets = mock(AuthenticatedSocketRegistry.class);
+        when(sockets.userId("session")).thenReturn(UUID.randomUUID().toString());
+        when(sockets.isAuthenticated("session")).thenReturn(false);
+        var headers = SimpMessageHeaderAccessor.create(SimpMessageType.MESSAGE);
+        headers.setSessionId("session");
+        headers.setDestination("/topic/conversations." + UUID.randomUUID());
+        var message = MessageBuilder.createMessage("hello", headers.getMessageHeaders());
+        assertThat(new ConversationDeliveryInterceptor(access, sockets).preSend(message, null)).isNull();
+        verify(sockets).revoke("session");
+        verifyNoInteractions(access);
+    }
+
     @Test void usesLiveGrantPolicyAndRevokesWhenItDenies() {
         var access = mock(ChatAccessService.class);
         var sockets = mock(AuthenticatedSocketRegistry.class);

@@ -120,8 +120,7 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
             entry.expiresAt = expiresAt;
             entry.userId = userId;
             entry.timeout.cancel(false);
-            entry.timeout = scheduler.schedule(() -> expire(sessionId, entry),
-                    Math.max(0, Duration.between(Instant.now(), expiresAt).toMillis()), TimeUnit.MILLISECONDS);
+            scheduleExpiry(sessionId, entry);
         }
     }
 
@@ -141,10 +140,22 @@ public class AuthenticatedSocketRegistry implements WebSocketHandlerDecoratorFac
         synchronized (entry) { return entry.userId; }
     }
 
+    private void scheduleExpiry(String id, Entry entry) {
+        // Round up so sub-millisecond time remaining cannot schedule an early expiry.
+        entry.timeout = scheduler.schedule(() -> expire(id, entry),
+                Math.max(0, Duration.between(Instant.now(), entry.expiresAt).toMillis()) + 1,
+                TimeUnit.MILLISECONDS);
+    }
+
     private void expire(String id, Entry entry) {
         synchronized (entry) {
+            if (sockets.get(id) != entry) { return; }
             // An authentication deadline can already be queued when a valid CONNECT reschedules it.
-            if (entry.expiresAt != null && Instant.now().isBefore(entry.expiresAt)) { return; }
+            if (entry.expiresAt != null && Instant.now().isBefore(entry.expiresAt)) {
+                entry.timeout.cancel(false);
+                scheduleExpiry(id, entry);
+                return;
+            }
             if (!sockets.remove(id, entry)) { return; }
             disconnected(entry);
             try { entry.session.close(CloseStatus.POLICY_VIOLATION); }
