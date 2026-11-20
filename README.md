@@ -21,6 +21,7 @@ We want to make it easier for people to meet new friends, try new activities, an
 * [Technology Stack](#technology-stack)
 * [Features](#features)
 * [Setup](#setup)
+* [CI/CD](#cicd)
 * [Project Status](#project-status)
 * [Room for Improvement](#room-for-improvement)
 * [Acknowledgements](#acknowledgements)
@@ -156,6 +157,33 @@ Frontend:
 Backend:
 - cd services/backend
 - mvn spring-boot:run
+
+
+## CI/CD
+[Bitbucket Pipelines](bitbucket-pipelines.yml) runs on every push to `dev`, including PR merges. Other branches don't run it.
+
+| Step | What it runs |
+|---|---|
+| Frontend | `npm ci`, `npm test`, `npm run build` in `app/` |
+| Backend | `mvn test` in `services/backend/`, including the PostGIS Testcontainers tests |
+| Messaging | `mvn test` in `services/messaging/`, including the Postgres and RabbitMQ Testcontainers tests |
+| Fetcher-parser | The offline checks in `services/fetcher-parser/tests/` |
+
+The four test steps run in parallel. If all pass and the push changed `services/backend/`, the pipeline builds the backend image, pushes it to ACR tagged with the commit hash, and deploys it to the `sociable-backend` Container App. To redeploy without changes, go to Pipelines → Run pipeline and pick `deploy-backend`. The frontend deploys separately, through Vercel's Git integration.
+
+**Run the checks locally before merging** (Docker Desktop must be running for the container tests):
+```
+cd app && npm ci && npm test && npm run build
+cd services/backend && mvn test -Dtestcontainers.version=1.21.4
+cd services/messaging && mvn test -Dtestcontainers.version=1.21.4
+cd services/fetcher-parser && python tests/contract_check.py   # likewise resilience, elfsight, themarc, robots
+```
+The `-Dtestcontainers.version=1.21.4` flag is needed with Docker 29+. Without it, the container tests are skipped instead of run.
+
+**Setup and known gaps**
+- Deploys need the repository variables `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` (secured) and `AZURE_TENANT_ID` from an Azure service principal. Until they are set, the deploy step is skipped.
+- `tantra_check.py` from `services/fetcher-parser/tests/` is not in CI yet. 
+- The messaging service and the fetcher-parser are tested but not deployed by the pipeline.
 
 
 ## Project Status
