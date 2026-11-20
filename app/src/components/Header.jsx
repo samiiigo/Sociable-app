@@ -24,8 +24,9 @@ export function Header({
   logoutError,
 }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top,0px))] items-center justify-between gap-2 bg-[color-mix(in_srgb,var(--color-bg)_90%,transparent)] px-3 pt-[env(safe-area-inset-top,0px)] shadow-[0px_1px_8px_0px_rgba(0,0,0,0.18)] backdrop-blur-[12px] sm:gap-3 sm:px-4 shell:left-20 shell:gap-4 shell:px-6">
-      <Link to="/events" aria-label="Sociable events" className="shrink-0 font-serif text-[16px] font-semibold leading-7 tracking-[-0.5px] text-[var(--color-accent-text)] sm:text-[18px] shell:text-[20px]">
+    <header className="fixed inset-x-0 top-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top,0px))] items-center justify-between gap-2 bg-[color-mix(in_srgb,var(--color-bg)_90%,transparent)] px-3 pt-[env(safe-area-inset-top,0px)] shadow-[0px_1px_8px_0px_rgba(0,0,0,0.18)] backdrop-blur-[12px] sm:gap-3 sm:px-4 shell:left-20 shell:gap-4 shell:px-3">
+      <Link to="/events" aria-label="Sociable events" className="flex shrink-0 items-center gap-1.5 font-serif text-[20px] font-semibold leading-none tracking-[-0.5px] text-[var(--color-accent-text)] sm:gap-2 sm:text-[22px] shell:text-[22px]">
+        <img src="/favicon.svg" alt="" aria-hidden="true" draggable={false} className="size-4 sm:size-[18px] shell:hidden" />
         Sociable
       </Link>
 

@@ -19,7 +19,7 @@
       "destination": "https://sociable-backend.blacksand-f9bd9481.westus.azurecontainerapps.io/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!favicon\\.svg).*)",
       "destination": "/index.html"
     }
   ]
