@@ -300,6 +300,11 @@ function AppShell() {
     navigate(withSearch(eventPath(event.id), query ?? ''))
   }
 
+  /** Dropdown group click: apply the query and open that group. */
+  function handleSearchSelectGroup(group, query) {
+    navigate(withSearch(groupPath(group.id), query ?? ''))
+  }
+
   async function handleLogout() {
   if (isLoggingOut) return
 
@@ -323,12 +328,15 @@ function AppShell() {
 
       <Header
         searchQuery={onGroups ? groupQuery : searchQuery}
+        searchMode={onGroups ? 'groups' : 'events'}
+        groups={onGroups ? groups : []}
         events={onGroups ? [] : liveEvents}
         showPastEvents={settings.showPastEvents}
         placeholder={onGroups ? 'Search groups...' : 'Search events...'}
         profile={profile}
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
+        onSearchSelectGroup={handleSearchSelectGroup}
         onOpenProfile={() => navigate('/profile')}
         onOpenSettings={() => navigate('/settings')}
         onLogout={handleLogout}

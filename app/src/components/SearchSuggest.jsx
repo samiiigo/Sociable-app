@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react'
 import { Calendar, Clock, Search, X } from 'lucide-react'
 import { filterEvents } from '@/lib/eventSearch'
-import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
+import { formatEventDate, formatEventTime, formatShortLocation, matchesQuery } from '@/lib/format'
 import { EventImage } from './events/EventImage'
 import {
   getSearchHistory,
@@ -10,19 +10,30 @@ import {
 } from '@/lib/searchHistory'
 
 const MAX_EVENT_RESULTS = 6
+const MAX_GROUP_RESULTS = 6
 const MAX_HISTORY_RESULTS = 5
 
+function filterGroups(groups, query) {
+  return groups.filter((group) => matchesQuery(query, [
+    group.name, group.description, group.category, group.event?.title,
+    group.event_title, ...(group.interests || []),
+  ]))
+}
+
 /**
- * Header search with typeahead: dropdown of matching events + recent history.
+ * Header search with typeahead: dropdown of matching events/groups + recent history.
  * Typing only drives suggestions; Enter / history click commits a list search;
- * clicking an event commits the query and opens that event.
+ * clicking a result commits the query and opens that item.
  */
 export function SearchSuggest({
   value = '',
   events = [],
+  groups = [],
+  mode = 'events',
   showPastEvents = false,
   onSubmit,
   onSelectEvent,
+  onSelectGroup,
   placeholder = 'Search events...',
   className = '',
 }) {
@@ -45,8 +56,13 @@ export function SearchSuggest({
     setDraft(value)
   }, [value])
 
-  const eventResults = deferredQuery
+  const searchingGroups = mode === 'groups'
+  const eventResults = !searchingGroups && deferredQuery
     ? filterEvents(events, { query: deferredQuery, showPastEvents }).slice(0, MAX_EVENT_RESULTS)
+    : []
+
+  const groupResults = searchingGroups && deferredQuery
+    ? filterGroups(groups, deferredQuery).slice(0, MAX_GROUP_RESULTS)
     : []
 
   const historyResults = (deferredQuery
@@ -57,6 +73,7 @@ export function SearchSuggest({
   const items = [
     ...historyResults.map((query) => ({ type: 'history', id: `h:${query}`, query })),
     ...eventResults.map((event) => ({ type: 'event', id: `e:${event.id}`, event })),
+    ...groupResults.map((group) => ({ type: 'group', id: `g:${group.id}`, group })),
   ]
 
   useEffect(() => {
@@ -94,6 +111,14 @@ export function SearchSuggest({
     setOpen(false)
     if (next) remember(next)
     onSelectEvent?.(event, next)
+  }
+
+  function commitGroup(group) {
+    const next = draft.trim() || group.name || ''
+    setDraft(next)
+    setOpen(false)
+    if (next) remember(next)
+    onSelectGroup?.(group, next)
   }
 
   function handleClear() {
@@ -147,6 +172,7 @@ export function SearchSuggest({
       if (open && activeIndex >= 0 && items[activeIndex]) {
         const item = items[activeIndex]
         if (item.type === 'history') commitSearch(item.query)
+        else if (item.type === 'group') commitGroup(item.group)
         else commitEvent(item.event)
         return
       }
@@ -210,7 +236,9 @@ export function SearchSuggest({
           {items.length === 0 ? (
             <p className="px-4 py-3 text-[12px] text-[var(--color-faint)]">
               {hasDraft
-                ? 'No matches. Press Enter to search the events list.'
+                ? searchingGroups
+                  ? 'No matches. Press Enter to search the groups list.'
+                  : 'No matches. Press Enter to search the events list.'
                 : 'Recent searches will show up here.'}
             </p>
           ) : (
@@ -299,6 +327,42 @@ export function SearchSuggest({
                         <p className="mt-0.5 truncate text-[11px] text-[var(--color-muted)]">
                           {when || 'Time TBD'}
                           {location ? ` · ${location}` : ''}
+                        </p>
+                      </div>
+                    </button>
+                  </li>
+                )
+              })}
+
+              {groupResults.length > 0 ? (
+                <li className="px-3 pb-1 pt-2 text-[10px] font-medium uppercase tracking-[0.55px] text-[var(--color-faint)]">
+                  Groups
+                </li>
+              ) : null}
+              {groupResults.map((group, index) => {
+                const itemIndex = historyResults.length + index
+                const active = itemIndex === activeIndex
+                const detail = group.event?.title || group.event_title || group.description || 'Group'
+                return (
+                  <li key={group.id} role="option" id={`${listId}-g:${group.id}`} aria-selected={active}>
+                    <button
+                      type="button"
+                      onMouseEnter={() => setActiveIndex(itemIndex)}
+                      onClick={() => commitGroup(group)}
+                      className={[
+                        'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors',
+                        active ? 'bg-[var(--color-surface-2)]' : 'hover:bg-[var(--color-surface-2)]',
+                      ].join(' ')}
+                    >
+                      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-accent-soft)] text-[12px] font-semibold text-[var(--color-accent-text)]">
+                        {group.name?.[0]?.toUpperCase() || '?'}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium text-[var(--color-text)]">
+                          {group.name}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-[var(--color-muted)]">
+                          {detail}
                         </p>
                       </div>
                     </button>

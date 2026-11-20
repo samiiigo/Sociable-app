@@ -9,11 +9,14 @@ import { ProfileMenu } from './ProfileMenu'
 export function Header({
   searchQuery,
   events = [],
+  groups = [],
+  searchMode = 'events',
   showPastEvents = false,
   placeholder = 'Search events...',
   profile = null,
   onSearchSubmit,
   onSearchSelectEvent,
+  onSearchSelectGroup,
   onOpenProfile,
   onOpenSettings,
   onLogout,
@@ -30,9 +33,12 @@ export function Header({
         <SearchSuggest
           value={searchQuery}
           events={events}
+          groups={groups}
+          mode={searchMode}
           showPastEvents={showPastEvents}
           onSubmit={onSearchSubmit}
           onSelectEvent={onSearchSelectEvent}
+          onSelectGroup={onSearchSelectGroup}
           placeholder={placeholder}
         />
       </div>
