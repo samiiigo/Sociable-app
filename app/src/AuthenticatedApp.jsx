@@ -30,6 +30,8 @@ import {
   readEventCache,
   writeEventCache,
 } from '@/lib/eventCache'
+import { getSettings } from '@/lib/settings'
+import { eventListPath, eventPath } from '@/lib/eventRoutes'
 import { filterEvents, toggleEventFilter } from '@/lib/eventSearch'
 import { delayUntil, isEventOver, nextEventBoundary } from '@/lib/eventTime'
 import { DEFAULT_PROFILE } from '@/lib/profile'
@@ -46,10 +48,6 @@ const MapView = lazy(() => import('./components/map/MapView').then(
   (module) => ({ default: module.MapView }),
 ))
 
-function eventPath(id) {
-  return `/events/${encodeURIComponent(id)}`
-}
-
 function groupPath(id) {
   return `/groups/${encodeURIComponent(id)}`
 }
@@ -58,9 +56,10 @@ function groupPath(id) {
 function withSearch(path, search) {
   const value = typeof search === 'string' ? search : ''
   if (!value.trim()) return path
-  const params = new URLSearchParams()
+  const [pathname, query = ''] = path.split('?')
+  const params = new URLSearchParams(query)
   params.set('search', value)
-  return `${path}?${params.toString()}`
+  return `${pathname}?${params.toString()}`
 }
 
 function RedirectToEvents() {
@@ -73,6 +72,7 @@ export default function AuthenticatedApp() {
     <Routes>
         <Route element={<AppShell />}>
           <Route index element={<RedirectToEvents />} />
+          <Route path="events/:pageNumber/:eventId" element={<EventsRoute />} />
           <Route path="events/:eventId?" element={<EventsRoute />} />
           <Route path="map" element={<MapRoute />} />
           <Route path="groups/:groupId?" element={<GroupsRoute />} />
@@ -116,6 +116,16 @@ function AppShell() {
   const searchQuery = onEvents ? urlSearch : ''
   const groupQuery = onGroups ? urlSearch : ''
   const [activeFilters, setActiveFilters] = useState([])
+  const [settings, setSettings] = useState(getSettings)
+  useEffect(() => {
+    const syncSettings = () => setSettings(getSettings())
+    window.addEventListener('sociable:settings-changed', syncSettings)
+    window.addEventListener('storage', syncSettings)
+    return () => {
+      window.removeEventListener('sociable:settings-changed', syncSettings)
+      window.removeEventListener('storage', syncSettings)
+    }
+  }, [])
   const [eventSort, setEventSort] = useState('upcoming')
   const [groupSort, setGroupSort] = useState('active')
   const cacheSeed = useRef(undefined)
@@ -229,12 +239,12 @@ function AppShell() {
   }, [])
 
   const liveEvents = useMemo(
-    () => events.filter((event) => !isEventOver(event, now)),
-    [events, now],
+    () => events.filter((event) => settings.showPastEvents || !isEventOver(event, now)),
+    [events, now, settings.showPastEvents],
   )
   const filteredEvents = useMemo(
-    () => filterEvents(liveEvents, { query: searchQuery, filters: activeFilters, sort: eventSort, now }),
-    [liveEvents, searchQuery, activeFilters, eventSort, now],
+    () => filterEvents(liveEvents, { query: searchQuery, filters: activeFilters, sort: eventSort, now, showPastEvents: settings.showPastEvents }),
+    [liveEvents, searchQuery, activeFilters, eventSort, now, settings.showPastEvents],
   )
 
   function toggleFilter(label) {
@@ -289,6 +299,11 @@ function AppShell() {
     navigate(withSearch(eventPath(event.id), query ?? ''))
   }
 
+  /** Dropdown group click: apply the query and open that group. */
+  function handleSearchSelectGroup(group, query) {
+    navigate(withSearch(groupPath(group.id), query ?? ''))
+  }
+
   async function handleLogout() {
   if (isLoggingOut) return
 
@@ -312,11 +327,15 @@ function AppShell() {
 
       <Header
         searchQuery={onGroups ? groupQuery : searchQuery}
+        searchMode={onGroups ? 'groups' : 'events'}
+        groups={onGroups ? groups : []}
         events={onGroups ? [] : liveEvents}
+        showPastEvents={settings.showPastEvents}
         placeholder={onGroups ? 'Search groups...' : 'Search events...'}
         profile={profile}
         onSearchSubmit={handleSearchSubmit}
         onSearchSelectEvent={handleSearchSelectEvent}
+        onSearchSelectGroup={handleSearchSelectGroup}
         onOpenProfile={() => navigate('/profile')}
         onOpenSettings={() => navigate('/settings')}
         onLogout={handleLogout}
@@ -339,6 +358,7 @@ function AppShell() {
               events,
               filteredEvents,
               liveEvents,
+              settings,
               searchQuery,
               activeFilters,
               eventSort,
@@ -380,6 +400,7 @@ function EventsRoute() {
     events,
     filteredEvents,
     liveEvents,
+    settings,
     searchQuery,
     activeFilters,
     eventSort,
@@ -398,12 +419,36 @@ function EventsRoute() {
     rsvpCounts,
     updateRsvpCount,
   } = useOutletContext()
-  const { eventId } = useParams()
+  const { eventId, pageNumber: routePage } = useParams()
   const navigate = useNavigate()
-  const selectedId = eventId ?? null
+  const location = useLocation()
+  const [pageParams] = useSearchParams()
+  const isPageRoute = !routePage && /^\d+$/.test(eventId ?? '')
+  const selectedId = isPageRoute ? null : eventId ?? null
+  const rawPage = Number(routePage ?? (isPageRoute ? eventId
+    : selectedId ? location.state?.eventListPage ?? pageParams.get('page') ?? 1
+      : pageParams.get('page') ?? 1))
+  const pageNumber = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1
+  const listPath = eventListPath(pageNumber)
+  const changePage = useCallback((nextPage, options) => {
+    if (options?.replace && selectedId) {
+      navigate(withSearch(eventPath(selectedId), searchQuery), {
+        ...options, state: { eventListPage: nextPage },
+      })
+    } else navigate(withSearch(eventListPath(nextPage), searchQuery), options)
+  }, [navigate, searchQuery, selectedId])
+  // Keep links from the earlier route format usable.
+  useEffect(() => {
+    if (routePage || isPageRoute || (selectedId && pageParams.has('page'))) {
+      const path = selectedId ? eventPath(selectedId) : listPath
+      navigate(withSearch(path, searchQuery), {
+        replace: true, state: selectedId ? { eventListPage: pageNumber } : null,
+      })
+    }
+  }, [selectedId, routePage, isPageRoute, pageNumber, listPath, pageParams, searchQuery, navigate])
   const selectedFromList = events.find((event) => event.id === selectedId) ?? null
   const selectedEvent =
-    selectedFromList && !isEventOver(selectedFromList, now) ? selectedFromList : null
+    selectedFromList && (settings.showPastEvents || !isEventOver(selectedFromList, now)) ? selectedFromList : null
 
   const groupLabelsByEventId = useMemo(() => {
     const labels = {}
@@ -424,15 +469,15 @@ function EventsRoute() {
   })
   const viewerRsvp = rsvp.ready && rsvp.eventId === selectedEvent?.id && rsvp.going
   const handleSelectEvent = useCallback(
-    (id) => navigate(withSearch(eventPath(id), searchQuery)),
-    [navigate, searchQuery],
+    (id) => navigate(withSearch(eventPath(id), searchQuery), { state: { eventListPage: pageNumber } }),
+    [navigate, searchQuery, pageNumber],
   )
 
   useEffect(() => {
-    if (selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
-      navigate(withSearch('/events', searchQuery), { replace: true })
+    if (!settings.showPastEvents && selectedId && selectedFromList && isEventOver(selectedFromList, now)) {
+      navigate(withSearch(listPath, searchQuery), { replace: true })
     }
-  }, [navigate, now, searchQuery, selectedFromList, selectedId])
+  }, [navigate, now, searchQuery, selectedFromList, selectedId, settings.showPastEvents, listPath])
 
   return (
     <>
@@ -442,6 +487,8 @@ function EventsRoute() {
         searchQuery={searchQuery}
         selectedId={selectedId}
         onSelect={handleSelectEvent}
+        pageNumber={pageNumber}
+        onPageChange={changePage}
         activeFilters={activeFilters}
         onFilter={toggleFilter}
         sort={eventSort}
@@ -470,7 +517,7 @@ function EventsRoute() {
         }}
         onOpenGroup={(groupId) => navigate(groupPath(groupId))}
         onExploreMap={() => navigate(selectedEvent?.id ? `/map?event=${encodeURIComponent(selectedEvent.id)}` : '/map')}
-        onBack={() => navigate(withSearch('/events', searchQuery))}
+        onBack={() => navigate(withSearch(listPath, searchQuery))}
         onRsvp={rsvp.toggle}
         className={selectedId ? undefined : 'max-shell:hidden'}
       />

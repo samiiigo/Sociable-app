@@ -123,15 +123,13 @@ describe('home search and filters', () => {
 
     expect(titleOrder()).toEqual(['Early Show', 'Mixer Night', 'Late Show'])
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort events' }), {
-      target: { value: 'latest' },
-    })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Sort events' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Latest' }))
 
     expect(titleOrder()).toEqual(['Late Show', 'Mixer Night', 'Early Show'])
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort events' }), {
-      target: { value: 'upcoming' },
-    })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Sort events' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Upcoming' }))
 
     expect(titleOrder()).toEqual(['Early Show', 'Mixer Night', 'Late Show'])
   })

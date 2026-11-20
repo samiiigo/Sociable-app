@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
-  CircleHelp,
   LogOut,
   Settings2,
   UserRound,
@@ -135,11 +134,6 @@ export function ProfileMenu({
               icon={Settings2}
               label="Settings"
               onClick={() => runAndClose(onOpenSettings)}
-            />
-            <MenuItem
-              icon={CircleHelp}
-              label="Help & support"
-              onClick={() => setOpen(false)}
             />
           </div>
 

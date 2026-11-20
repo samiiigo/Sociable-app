@@ -1,4 +1,5 @@
-import { ChevronDown, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
+import { SortDropdown } from '../SortDropdown'
 import { EmptyState } from '../EmptyState'
 import { GroupCard } from './GroupCard'
 import { GroupCardSkeleton } from './GroupCardSkeleton'
@@ -33,7 +34,7 @@ function compareGroups(left, right, sort, eventsById) {
     || eventStartForGroup(left, eventsById) - eventStartForGroup(right, eventsById)
 }
 
-/** Searchable sidebar list of groups; selects one for the detail pane. */
+/** Sidebar list of groups; filtered by the top header search when on the Groups tab. */
 export function GroupList({
   groups = [],
   loading = false,
@@ -62,50 +63,34 @@ export function GroupList({
     ])
     return matches
   }).sort((left, right) => compareGroups(left, right, sort, eventsById))
+  const searching = Boolean(query.trim())
   const selectedSort = ['active', 'members', 'name'].includes(sort) ? sort : 'active'
-  const sortWidth = selectedSort === 'members' ? '106px' : selectedSort === 'active' ? '58px' : '50px'
 
   return (
     <aside
       className={[
-        'flex h-full w-full min-w-0 flex-col overflow-hidden bg-[var(--color-bg)]',
-        'shell:w-[380px] shell:shrink-0',
+        'messenger-inbox flex h-full w-full min-w-0 flex-col overflow-visible bg-[var(--color-bg)]',
+        'shell:w-[380px] shell:shrink-0 shell:border-r shell:border-[var(--color-border)]',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <div className="flex min-w-0 flex-col gap-2.5 px-4 pb-2 pt-4 sm:gap-3 sm:px-6 sm:pt-6">
+      <div className="flex min-w-0 flex-col gap-2.5 px-4 pb-2 pt-2 sm:gap-3 sm:px-6 sm:pt-3">
         <h1 className="font-serif text-[26px] leading-8 tracking-[-0.7px] text-[var(--color-text)] sm:text-[32px] sm:leading-10 sm:tracking-[-0.8px]">
           Groups
         </h1>
 
         <div className="flex min-w-0 items-center justify-between gap-2 pt-1">
           <span className="truncate text-[11px] font-medium uppercase leading-[16.5px] tracking-[0.55px] text-[var(--color-faint)]">
-            {filtered.length} GROUPS FOUND
+            {filtered.length} CONVERSATIONS
           </span>
           <div className="flex shrink-0 items-center gap-1">
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
-            <div className="relative shrink-0">
-              <select
-                aria-label="Sort groups"
-                value={selectedSort}
-                onChange={(event) => onSort?.(event.target.value)}
-                style={{ width: sortWidth }}
-                className="appearance-none bg-transparent pl-1 pr-4 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)] outline-none"
-              >
-                <option value="active">Active</option>
-                <option value="members">Most Members</option>
-                <option value="name">Name</option>
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-1/2 size-3 -translate-y-1/2 text-[var(--color-muted)]"
-                strokeWidth={1.75}
-              />
-            </div>
+            <SortDropdown label="Sort groups" value={selectedSort} onChange={onSort}
+              options={[{ value: 'active', label: 'Upcoming' }, { value: 'members', label: 'Most Members' }, { value: 'name', label: 'Name' }]} />
           </div>
         </div>
       </div>
@@ -140,10 +125,10 @@ export function GroupList({
             message={
               groups.length === 0
                 ? "You haven't joined any groups yet. Explore events."
-                : 'Try searching for a different group.'
+                : 'Try a different search in the bar above.'
             }
-            primaryLabel={groups.length === 0 ? 'Explore Events' : 'Clear Search'}
-            onPrimary={groups.length === 0 ? onExploreEvents : onClearSearch}
+            primaryLabel={groups.length === 0 ? 'Explore Events' : searching ? 'Clear Search' : 'Explore Events'}
+            onPrimary={groups.length === 0 || !searching ? onExploreEvents : onClearSearch}
           />
         ) : (
           <ul className="space-y-2 pt-2">

@@ -120,14 +120,14 @@ export function sortEvents(events, sort = 'upcoming') {
  * The one filtering function consumed by both the Events list and the Map.
  *
  * @param {Array<object>} events full dataset as returned by the event service
- * @param {{ query?: string, filters?: string[], sort?: string, now?: number }} [criteria]
+ * @param {{ query?: string, filters?: string[], sort?: string, now?: number, showPastEvents?: boolean }} [criteria]
  * @returns {Array<object>} filtered events
  */
-export function filterEvents(events, { query = '', filters = [], sort = 'upcoming', now = Date.now() } = {}) {
+export function filterEvents(events, { query = '', filters = [], sort = 'upcoming', now = Date.now(), showPastEvents = false } = {}) {
   if (!Array.isArray(events)) return []
   const matched = events.filter(
     (event) =>
-      !isEventOver(event, now) &&
+      (showPastEvents || !isEventOver(event, now)) &&
       matchesEventQuery(event, query) &&
       matchesEventFilters(event, filters),
   )

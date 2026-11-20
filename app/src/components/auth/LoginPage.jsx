@@ -117,11 +117,6 @@ export function LoginPage() {
               Sign up
             </Link>
           </p>
-          <p className="mt-3 text-center text-sm">
-            <Link to="/auth/resend" className="text-accent-text underline">
-                Resend verification email
-            </Link>
-            </p>
         </section>
       </div>
     </main>

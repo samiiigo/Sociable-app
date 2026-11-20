@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useState } from 'react'
 import { GroupChat, RECONNECT_NOTICE_DELAY_MS } from '../components/groups/GroupChat'
 import {
   getMessageHistory,
@@ -46,11 +47,11 @@ beforeEach(() => {
   sequence = 0
   socket = { disconnect: vi.fn() }
   socketCallbacks = null
-  getMessagingSession.mockResolvedValue({ token: 'token', userId: ME })
-  openConversation.mockResolvedValue({ id: 'conversation-1', groupId: 'group-1' })
-  getMessageHistory.mockResolvedValue(page([]))
+  getMessagingSession.mockReset().mockResolvedValue({ token: 'token', userId: ME })
+  openConversation.mockReset().mockResolvedValue({ id: 'conversation-1', groupId: 'group-1' })
+  getMessageHistory.mockReset().mockResolvedValue(page([]))
   sendMessage.mockReset()
-  connectToConversation.mockImplementation((conversationId, callbacks) => {
+  connectToConversation.mockReset().mockImplementation((conversationId, callbacks) => {
     socketCallbacks = callbacks
     return socket
   })
@@ -62,8 +63,23 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function renderChat() {
-  const view = render(<GroupChat groupId="group-1" members={MEMBERS} />)
+function ChatHarness({ members = MEMBERS, ...props }) {
+  const [searchOpen, setSearchOpen] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={searchOpen ? 'Close message search' : 'Search messages'}
+        aria-expanded={searchOpen}
+        onClick={() => setSearchOpen(open => !open)}
+      />
+      <GroupChat groupId="group-1" members={members} searchOpen={searchOpen} onSearchOpenChange={setSearchOpen} {...props} />
+    </>
+  )
+}
+
+async function renderChat(props) {
+  const view = render(<ChatHarness {...props} />)
   await screen.findByRole('log', { name: 'Group chat messages' })
   return view
 }
@@ -71,6 +87,48 @@ async function renderChat() {
 const log = () => screen.getByRole('log', { name: 'Group chat messages' })
 const composer = () => screen.getByRole('textbox', { name: 'Message' })
 const sendButton = () => screen.getByRole('button', { name: 'Send message' })
+
+describe('conversation tools', () => {
+  it('searches loaded messages and restores the thread when search closes', async () => {
+    getMessageHistory.mockResolvedValue(page([
+      message({ body: 'Meet at the library' }),
+      message({ body: 'Bring a coffee' }),
+    ]))
+    await renderChat()
+    fireEvent.click(screen.getByRole('button', { name: 'Search messages' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search loaded messages' }), { target: { value: 'LIBRARY' } })
+    expect(within(log()).getByText('Meet at the library')).toBeInTheDocument()
+    expect(within(log()).queryByText('Bring a coffee')).not.toBeInTheDocument()
+    expect(screen.getByText('1 results in loaded history')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close message search' }))
+    expect(within(log()).getByText('Bring a coffee')).toBeInTheDocument()
+  })
+
+  it('inserts an emoji into the draft and sends it through the existing API', async () => {
+    sendMessage.mockImplementation(async (id, request) => message({ ...request, senderId: ME }))
+    await renderChat()
+    fireEvent.change(composer(), { target: { value: 'Hello ' } })
+    composer().setSelectionRange(6, 6)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose an emoji' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Insert 👋' }))
+    expect(composer()).toHaveValue('Hello 👋')
+    fireEvent.click(sendButton())
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledWith('conversation-1', expect.objectContaining({ body: 'Hello 👋' })))
+  })
+
+  it('offers a way back to the latest messages after scrolling up', async () => {
+    await renderChat()
+    Object.defineProperties(log(), {
+      scrollHeight: { configurable: true, value: 1200 },
+      clientHeight: { configurable: true, value: 400 },
+    })
+    log().scrollTop = 100
+    fireEvent.scroll(log())
+    fireEvent.click(screen.getByRole('button', { name: 'Latest messages' }))
+    expect(log().scrollTop).toBe(1200)
+    expect(screen.queryByRole('button', { name: 'Latest messages' })).not.toBeInTheDocument()
+  })
+})
 
 describe('historical load', () => {
   it('opens the group conversation and loads recent history on mount', async () => {
@@ -87,6 +145,22 @@ describe('historical load', () => {
     expect(within(log()).getByText('Riley Park')).toBeInTheDocument()
     expect(within(log()).getByText('Who is driving?')).toBeInTheDocument()
     expect(connectToConversation).toHaveBeenCalledWith('conversation-1', expect.any(Object))
+  })
+
+  it('groups consecutive messages from the same sender', async () => {
+    getMessageHistory.mockResolvedValue(page([
+      message({ body: 'One', minutes: 1 }),
+      message({ body: 'Two', minutes: 2 }),
+      message({ body: 'Mine', senderId: ME, minutes: 3 }),
+      message({ body: 'Three', minutes: 4 }),
+    ]))
+    await renderChat()
+
+    expect(within(log()).getAllByText('Riley Park')).toHaveLength(2)
+    expect(within(log()).getByText('One').closest('li').querySelector('img, span[aria-hidden="true"]')).toBeTruthy()
+    const second = within(log()).getByText('Two').closest('li')
+    expect(within(second).queryByText('Riley Park')).not.toBeInTheDocument()
+    expect(second.querySelector('img')).toBeNull()
   })
 
   it('shows sender pictures from the roster, with an initial when there is none', async () => {
@@ -301,7 +375,10 @@ describe('sending', () => {
 
     fireEvent.change(composer(), { target: { value: 'Retry me' } })
     fireEvent.click(sendButton())
-    expect(await within(log()).findByText("You're sending messages too quickly.")).toBeInTheDocument()
+    const notice = await within(log()).findByRole('alert')
+    expect(notice).toHaveTextContent(/sending messages too quickly/i)
+    expect(notice.className).toMatch(/justify-start/)
+    expect(within(log()).getByText('Not delivered')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
@@ -317,7 +394,8 @@ describe('sending', () => {
 
     fireEvent.change(composer(), { target: { value: 'Never mind' } })
     fireEvent.click(sendButton())
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await within(log()).findByRole('alert')).toHaveTextContent(/couldn't be sent/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     expect(within(log()).queryByText('Never mind')).not.toBeInTheDocument()
   })

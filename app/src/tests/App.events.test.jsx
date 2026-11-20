@@ -126,7 +126,7 @@ describe('first load', () => {
 
     expect(await screen.findByText('Event A')).toBeInTheDocument()
     expect(screen.queryByText('Loading events')).not.toBeInTheDocument()
-    expect(screen.getByText('Up to date')).toBeInTheDocument()
+    expect(screen.queryByText('Up to date')).not.toBeInTheDocument()
     expect(screen.getByText('1 EVENTS FOUND')).toBeInTheDocument()
     expect(storedEvents().map((event) => event.title)).toEqual(['Event A'])
   })
@@ -176,7 +176,7 @@ describe('event list refresh', () => {
     expect(await screen.findByText('Event A updated')).toBeInTheDocument()
     expect(screen.getByText('Event C')).toBeInTheDocument()
     expect(screen.queryByText('Event B')).not.toBeInTheDocument()
-    expect(screen.getByText('Up to date')).toBeInTheDocument()
+    expect(screen.queryByText('Up to date')).not.toBeInTheDocument()
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/events',
@@ -251,7 +251,7 @@ describe('event list refresh', () => {
     await renderApp()
 
     expect(await screen.findByText('Event A')).toBeInTheDocument()
-    await screen.findByText('Up to date')
+    await waitFor(() => expect(screen.queryByText('Refreshing events…')).not.toBeInTheDocument())
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
     await act(async () => {
@@ -281,7 +281,7 @@ describe('event list refresh', () => {
     await renderApp()
 
     expect(await screen.findByText('Event A')).toBeInTheDocument()
-    await screen.findByText('Up to date')
+    await waitFor(() => expect(screen.queryByText('Refreshing events…')).not.toBeInTheDocument())
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const saved = localStorage.getItem(STORAGE_KEY)
 

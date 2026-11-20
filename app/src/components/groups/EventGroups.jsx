@@ -48,7 +48,7 @@ export function EventGroups({
                 ? 'You are already in a group for this event'
                 : 'Create a group RSVP'
           }
-          className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--color-text)] px-3 py-2 text-[11px] font-semibold tracking-[0.3px] text-[var(--color-bg)] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--color-accent-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-accent-text)] disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Plus className="size-3.5" strokeWidth={2} />
           Create
@@ -79,15 +79,15 @@ export function EventGroups({
             return (
               <li
                 key={group.id}
-                className="flex flex-col gap-2 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:flex-row sm:items-center sm:gap-3"
+                className="flex flex-row flex-wrap items-center gap-2 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3"
               >
                 <button
                   type="button"
                   onClick={() => onSelectGroup?.(group.id)}
                   disabled={!canOpen}
-                  className="min-w-0 flex-1 text-left"
+                  className="w-full min-w-0 basis-full text-left"
                 >
-                  <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
+                  <p className="break-words [overflow-wrap:anywhere] text-[13px] font-semibold text-[var(--color-text)]">
                     {group.name}
                     {isMine ? (
                       <span className="ml-2 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent-text)]">
@@ -95,7 +95,7 @@ export function EventGroups({
                       </span>
                     ) : null}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-[12px] leading-4 text-[var(--color-muted)]">
+                  <p className="mt-0.5 break-words [overflow-wrap:anywhere] line-clamp-2 text-[12px] leading-4 text-[var(--color-muted)]">
                     {group.description || 'No description'}
                   </p>
                   <p className="mt-1.5 text-[11px] text-[var(--color-faint)]">
@@ -107,89 +107,91 @@ export function EventGroups({
                   </p>
                 </button>
 
-                {creationOnly && isMine && onSelectGroup ? (
-                  <button type="button" onClick={() => onSelectGroup(group.id)}
-                    className="rounded-[10px] bg-[var(--color-text)] px-3 py-2 text-[11px] font-semibold text-[var(--color-bg)]">
-                    Open group
-                  </button>
-                ) : null}
-                {creationOnly && isMine && (isOwner ? onDelete : onLeave) ? (
-                  <button type="button" onClick={() => (isOwner ? onDelete : onLeave)(group.id)}
-                    disabled={actionDisabled}
-                    aria-label={`${isOwner ? 'Delete' : 'Leave'} ${group.name}`}
-                    className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-45">
-                    {removingGroupId === group.id ? 'Working…' : (isOwner ? 'Delete group' : 'Leave group')}
-                  </button>
-                ) : null}
-                {creationOnly && isOwner && onLeave ? (
-                  <button type="button" onClick={() => onLeave(group.id)} disabled={actionDisabled}
-                    aria-label={`Leave ${group.name}`}
-                    className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-45">
-                    {removingGroupId === group.id ? 'Working…' : 'Leave group'}
-                  </button>
-                ) : null}
-                {creationOnly && onJoin && !isMine ? (
-                  <button type="button" onClick={() => onJoin(group.id)}
-                    disabled={joinDisabled || !viewerRsvp || Boolean(viewerGroupId) || full || closed}
-                    aria-label={`Join ${group.name}`}
-                    className="rounded-[10px] bg-[var(--color-text)] px-3 py-2 text-[11px] font-semibold text-[var(--color-bg)] disabled:cursor-not-allowed disabled:opacity-45">
-                    {joiningGroupId === group.id ? 'Joining…' : full ? 'Full' : closed ? 'Closed' : 'Join'}
-                  </button>
-                ) : null}
-                {!creationOnly ? <div className="flex shrink-0 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSelectGroup?.(group.id)}
-                    className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold tracking-[0.2px] text-[var(--color-text)]"
-                  >
-                    View
-                  </button>
-                  {isOwner && onLeave ? (
-                    <button type="button" onClick={() => onLeave(group.id)} disabled={actionDisabled}
-                      className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold text-[var(--color-muted)] disabled:opacity-45">
-                      Leave
+                {(!creationOnly || isMine || onJoin) && <div className="flex w-full flex-wrap items-center gap-1 border-t border-[var(--color-border)] pt-2">
+                  {creationOnly && isMine && onSelectGroup ? (
+                    <button type="button" onClick={() => onSelectGroup(group.id)}
+                      className="inline-flex min-h-8 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-accent-text)]">
+                      Open group
                     </button>
                   ) : null}
-                  {isOwner ? (
+                  {creationOnly && isMine && (isOwner ? onDelete : onLeave) ? (
+                    <button type="button" onClick={() => (isOwner ? onDelete : onLeave)(group.id)}
+                      disabled={actionDisabled}
+                      aria-label={`${isOwner ? 'Delete' : 'Leave'} ${group.name}`}
+                      className="inline-flex min-h-8 items-center justify-center rounded-lg px-2 py-1 transition-colors hover:bg-[var(--color-surface-2)] text-[11px] font-semibold text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-45">
+                      {removingGroupId === group.id ? 'Working…' : (isOwner ? 'Delete' : 'Leave')}
+                    </button>
+                  ) : null}
+                  {creationOnly && isOwner && onLeave ? (
+                    <button type="button" onClick={() => onLeave(group.id)} disabled={actionDisabled}
+                      aria-label={`Leave ${group.name}`}
+                      className="inline-flex min-h-8 items-center justify-center rounded-lg px-2 py-1 transition-colors hover:bg-[var(--color-surface-2)] text-[11px] font-semibold text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-45">
+                      {removingGroupId === group.id ? 'Working…' : 'Leave'}
+                    </button>
+                  ) : null}
+                  {creationOnly && onJoin && !isMine ? (
+                    <button type="button" onClick={() => onJoin(group.id)}
+                      disabled={joinDisabled || !viewerRsvp || Boolean(viewerGroupId) || full || closed}
+                      aria-label={`Join ${group.name}`}
+                      className="inline-flex min-h-8 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-accent-text)] disabled:cursor-not-allowed disabled:opacity-45">
+                      {joiningGroupId === group.id ? 'Joining…' : full ? 'Full' : closed ? 'Closed' : 'Join'}
+                    </button>
+                  ) : null}
+                  {!creationOnly ? <div className="flex min-w-0 flex-wrap gap-1">
                     <button
                       type="button"
-                      onClick={() => onDelete?.(group.id)}
-                      disabled={actionDisabled || !onDelete}
-                      className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold tracking-[0.2px] text-[var(--color-muted)]"
+                      onClick={() => onSelectGroup?.(group.id)}
+                      className="inline-flex min-h-8 items-center justify-center rounded-lg px-2 py-1 transition-colors hover:bg-[var(--color-surface-2)] text-[11px] font-semibold tracking-[0.2px] text-[var(--color-text)]"
                     >
-                      Delete
+                      View
                     </button>
-                  ) : isMine ? (
-                    <button
-                      type="button"
-                      onClick={() => onLeave?.(group.id)}
-                      disabled={actionDisabled || !onLeave}
-                      className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[11px] font-semibold tracking-[0.2px] text-[var(--color-muted)]"
-                    >
-                      Leave
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onJoin?.(group.id)}
-                      disabled={!viewerRsvp || Boolean(viewerGroupId) || full || closed}
-                      title={
-                        !viewerRsvp
-                          ? 'RSVP first'
-                          : viewerGroupId
-                            ? 'Already in a group'
-                            : full
-                              ? 'Group is full'
-                              : closed
-                                ? 'Group is closed'
-                                : 'Join group'
-                      }
-                      className="rounded-[10px] bg-[var(--color-text)] px-3 py-2 text-[11px] font-semibold tracking-[0.3px] text-[var(--color-bg)] disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      Join
-                    </button>
-                  )}
-                </div> : null}
+                    {isOwner && onLeave ? (
+                      <button type="button" onClick={() => onLeave(group.id)} disabled={actionDisabled}
+                        className="inline-flex min-h-8 items-center justify-center rounded-lg px-2 py-1 transition-colors hover:bg-[var(--color-surface-2)] text-[11px] font-semibold text-[var(--color-muted)] disabled:opacity-45">
+                        Leave
+                      </button>
+                    ) : null}
+                    {isOwner ? (
+                      <button
+                        type="button"
+                        onClick={() => onDelete?.(group.id)}
+                        disabled={actionDisabled || !onDelete}
+                        className="inline-flex min-h-8 items-center justify-center rounded-lg px-2 py-1 transition-colors hover:bg-[var(--color-surface-2)] text-[11px] font-semibold tracking-[0.2px] text-[var(--color-muted)]"
+                      >
+                        Delete
+                      </button>
+                    ) : isMine ? (
+                      <button
+                        type="button"
+                        onClick={() => onLeave?.(group.id)}
+                        disabled={actionDisabled || !onLeave}
+                        className="inline-flex min-h-8 items-center justify-center rounded-lg px-2 py-1 transition-colors hover:bg-[var(--color-surface-2)] text-[11px] font-semibold tracking-[0.2px] text-[var(--color-muted)]"
+                      >
+                        Leave
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onJoin?.(group.id)}
+                        disabled={!viewerRsvp || Boolean(viewerGroupId) || full || closed}
+                        title={
+                          !viewerRsvp
+                            ? 'RSVP first'
+                            : viewerGroupId
+                              ? 'Already in a group'
+                              : full
+                                ? 'Group is full'
+                                : closed
+                                  ? 'Group is closed'
+                                  : 'Join group'
+                        }
+                        className="inline-flex min-h-8 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] px-2.5 py-1 text-[11px] font-semibold tracking-[0.3px] text-[var(--color-accent-text)] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        Join
+                      </button>
+                    )}
+                  </div> : null}
+                </div>}
               </li>
             )
           })}

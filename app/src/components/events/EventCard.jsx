@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react'
 import { Calendar } from 'lucide-react'
 import { formatEventDate, formatEventTime, formatShortLocation } from '@/lib/format'
-import { isHappeningNow } from '@/lib/eventTime'
+import { isEventOver, isHappeningNow } from '@/lib/eventTime'
 import { EventImage } from './EventImage'
 
 /** Selectable list row for a single event. */
@@ -58,11 +58,11 @@ export const EventCard = memo(function EventCard({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-[13px] font-semibold text-[var(--color-text)]">
+        <div className="flex min-w-0 items-start gap-2">
+          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--color-text)]">
             {event.title}
           </p>
-          {happening ? <HappeningNowTag /> : null}
+          {isEventOver(event, now) ? <PastEventTag /> : happening ? <HappeningNowTag /> : null}
         </div>
         <p className="mt-1 truncate text-[12px] leading-4 text-[var(--color-muted)]">
           {when || 'Time TBD'}
@@ -97,8 +97,12 @@ export const EventCard = memo(function EventCard({
 /** Status chip for an event whose start has passed and whose end has not. */
 export function HappeningNowTag() {
   return (
-    <span className="shrink-0 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium leading-4 text-[var(--color-accent-text)]">
+    <span className="ml-auto shrink-0 self-start whitespace-nowrap rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-medium leading-4 text-[var(--color-accent-text)]">
       Happening now
     </span>
   )
+}
+
+export function PastEventTag() {
+  return <span className="event-past-tag ml-auto shrink-0 self-start whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-4">Past</span>
 }

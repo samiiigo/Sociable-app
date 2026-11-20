@@ -1,6 +1,7 @@
 import { CalendarX2, ChevronLeft, ChevronRight, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { formatCachedAt } from '@/lib/eventCache'
+import { SortDropdown } from '../SortDropdown'
 import { EmptyState } from '../EmptyState'
 import { EventCard } from './EventCard'
 import { EventCardSkeleton } from './EventCardSkeleton'
@@ -19,6 +20,8 @@ export function EventList({
   searchQuery = '',
   selectedId,
   onSelect,
+  pageNumber,
+  onPageChange,
   activeFilters = [],
   onFilter,
   sort = 'upcoming',
@@ -39,21 +42,30 @@ export function EventList({
   const criteria = JSON.stringify([searchQuery, activeFilters, sort])
   const [pagination, setPagination] = useState({ criteria, page: 0 })
   const pageCount = Math.max(1, Math.ceil(events.length / PAGE_SIZE))
-  const page = Math.min(pagination.criteria === criteria ? pagination.page : 0, pageCount - 1)
+  const controlled = Number.isSafeInteger(pageNumber) && pageNumber > 0
+  const requestedPage = controlled ? pageNumber - 1 : pagination.page
+  const page = Math.min(pagination.criteria === criteria ? requestedPage : 0, pageCount - 1)
   const firstIndex = page * PAGE_SIZE
   const visibleEvents = events.slice(firstIndex, firstIndex + PAGE_SIZE)
   useEffect(() => {
+    if (controlled && onPageChange) {
+      if (pagination.criteria !== criteria) {
+        if (pageNumber !== 1) onPageChange(1, { replace: true })
+      } else if (fetchStatus === 'fresh' && pageNumber > pageCount) onPageChange(pageCount, { replace: true })
+    }
     setPagination((previous) => {
       const next = previous.criteria === criteria ? Math.min(previous.page, pageCount - 1) : 0
       return previous.criteria === criteria && previous.page === next ? previous : { criteria, page: next }
     })
-  }, [criteria, pageCount])
+  }, [criteria, pageCount, controlled, pageNumber, onPageChange, fetchStatus, pagination.criteria])
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [page, criteria])
 
   function changePage(next) {
-    setPagination({ criteria, page: Math.max(0, Math.min(next, pageCount - 1)) })
+    const nextPage = Math.max(0, Math.min(next, pageCount - 1))
+    if (controlled) onPageChange?.(nextPage + 1)
+    else setPagination({ criteria, page: nextPage })
   }
   const hasQueryOrFilter = activeFilters.length > 0 || Boolean(searchQuery.trim())
   const waiting = fetchStatus === 'loading' || fetchStatus === 'refreshing'
@@ -67,14 +79,14 @@ export function EventList({
   return (
     <aside
       className={[
-        'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[var(--color-bg)]',
+        'flex h-full min-h-0 w-full min-w-0 flex-col overflow-visible bg-[var(--color-bg)]',
         'shell:w-[380px] shell:shrink-0',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <div className="flex min-w-0 flex-col gap-2.5 px-4 pb-2 pt-4 sm:gap-3 sm:px-6 sm:pt-6">
+      <div className="flex min-w-0 flex-col gap-2.5 px-4 pb-2 pt-2 sm:gap-3 sm:px-6 sm:pt-3">
         <h1 className="font-serif text-[26px] leading-8 tracking-[-0.7px] text-[var(--color-text)] sm:text-[32px] sm:leading-10 sm:tracking-[-0.8px]">
           Events
         </h1>
@@ -123,15 +135,8 @@ export function EventList({
             <span className="text-[12px] font-medium leading-4 tracking-[0.48px] text-[var(--color-muted)]">
               Sort:
             </span>
-            <select
-              aria-label="Sort events"
-              value={sort === 'latest' ? 'latest' : 'upcoming'}
-              onChange={(event) => onSort?.(event.target.value)}
-              className="bg-transparent pl-1 text-[12px] font-medium leading-[15px] tracking-[0.48px] text-[var(--color-text)] outline-none"
-            >
-              <option value="upcoming">Upcoming</option>
-              <option value="latest">Latest</option>
-            </select>
+            <SortDropdown label="Sort events" value={sort === 'latest' ? 'latest' : 'upcoming'}
+              onChange={onSort} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'latest', label: 'Latest' }]} />
           </div>
         </div>
 
@@ -238,11 +243,11 @@ function EventFetchStatus({ fetchStatus, savedAt, onRefresh }) {
     )
   }
 
-  if (fetchStatus !== 'fresh' && fetchStatus !== 'refreshing') return null
+  if (fetchStatus !== 'refreshing') return null
 
   return (
     <p className="text-[12px] leading-4 text-[var(--color-faint)]">
-      {fetchStatus === 'refreshing' ? 'Refreshing events…' : 'Up to date'}
+      Refreshing events…
     </p>
   )
 }
