@@ -85,7 +85,7 @@ export default function AuthenticatedApp() {
 }
 
 function MapRoute() {
-  const { geolocation } = useOutletContext()
+  const { geolocation, mapSession } = useOutletContext()
 
   return (
     <Suspense fallback={
@@ -93,7 +93,7 @@ function MapRoute() {
         Loading map…
       </div>
     }>
-      <MapView geolocation={geolocation} />
+      <MapView geolocation={geolocation} mapSession={mapSession} />
     </Suspense>
   )
 }
@@ -101,8 +101,25 @@ function MapRoute() {
 function AppShell() {
   // Keep the last fix across child-route navigation, until this shell unmounts.
   const geolocation = useGeolocation()
+  const mapSession = useRef(null)
+  useEffect(() => {
+    if (!geolocation.coordinates && mapSession.current) {
+      mapSession.current.lastFix = null
+    }
+  }, [geolocation.coordinates])
   const navigate = useNavigate()
   const location = useLocation()
+  const lastEventPage = useRef(1)
+  const previousPath = useRef(location.pathname)
+  useEffect(() => {
+    const page = Number(new URLSearchParams(location.search).get('page'))
+    if (location.pathname === '/events' && Number.isSafeInteger(page) && page > 0) {
+      lastEventPage.current = page
+    } else if (location.pathname === '/events' && previousPath.current === '/map' && lastEventPage.current > 1) {
+      navigate(eventListPath(lastEventPage.current), { replace: true })
+    }
+    previousPath.current = location.pathname
+  }, [location.pathname, location.search, navigate])
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
@@ -355,6 +372,7 @@ function AppShell() {
           <Outlet
             context={{
               geolocation,
+              mapSession,
               events,
               filteredEvents,
               liveEvents,

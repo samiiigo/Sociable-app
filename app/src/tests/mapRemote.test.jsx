@@ -6,6 +6,24 @@ import { getMapData, getEventById } from '../services/eventService';
 
 vi.mock('../services/eventService', () => ({ getMapData: vi.fn(), getEventById: vi.fn() }));
 
+it('restores a saved viewport without recentering on the unchanged location fix', () => {
+  const coordinates = { latitude: 29.88, longitude: -97.94 };
+  const geolocation = { status: 'success', coordinates };
+  const mapSession = { current: null };
+  const element = () => <MemoryRouter><MapView events={[]} geolocation={geolocation} mapSession={mapSession} /></MemoryRouter>;
+  const first = render(element());
+  act(() => map.setView([30, -98], 18, { animate: false }));
+  first.unmount();
+  const second = render(element());
+  expect(map.getZoom()).toBe(18);
+  expect(map.getCenter().equals([30, -98])).toBe(true);
+  expect(screen.getByLabelText('You are here')).toBeInTheDocument();
+  const newFix = { latitude: 31, longitude: -99 };
+  second.rerender(<MemoryRouter><MapView events={[]} geolocation={{ status: 'success', coordinates: newFix }} mapSession={mapSession} /></MemoryRouter>);
+  expect(map.getZoom()).toBe(14);
+  expect(map.getCenter().equals([31, -99])).toBe(true);
+});
+
 const event = (id, latitude, date = '2099-06-02') => ({
   id, title: id, latitude, longitude: -97.94, event_date: date,
 });
