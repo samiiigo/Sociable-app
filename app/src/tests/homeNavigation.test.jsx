@@ -3,6 +3,7 @@ import { getRsvpAttendees } from '../services/rsvpService'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { BrowserRouter } from 'react-router'
 import App from '../App'
+import L from 'leaflet'
 import { formatEventDate, formatEventTime } from '../lib/format'
 
 const START = '2099-06-01T18:00:00Z'
@@ -76,6 +77,38 @@ afterEach(() => {
 })
 
 describe('home navigation', () => {
+  it('retains page 2 and the map viewport across navigation', async () => {
+    const events = Array.from({ length: 25 }, (_, index) => apiEvent({
+      id: `event-${index}`, title: `Event ${index}`,
+    }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(events)))
+    const createMap = L.map
+    let map
+    const spy = vi.spyOn(L, 'map').mockImplementation((...args) => {
+      map = createMap(...args)
+      return map
+    })
+    try {
+      await renderHome()
+      await screen.findByText('Page 1 of 2')
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Event pages' })).getByRole('button', { name: /Next/ }))
+      expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+      const sidebar = desktopNav()
+      fireEvent.click(within(sidebar).getByRole('link', { name: 'Map' }))
+      await screen.findByRole('heading', { name: 'Explore San Marcos' })
+      act(() => map.setView([30, -98], 17, { animate: false }))
+      const center = map.getCenter()
+      fireEvent.click(within(sidebar).getByRole('link', { name: 'Events' }))
+      expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+      fireEvent.click(within(sidebar).getByRole('link', { name: 'Map' }))
+      expect(map.getZoom()).toBe(17)
+      expect(map.getCenter().equals(center)).toBe(true)
+    } finally {
+      cleanup()
+      spy.mockRestore()
+    }
+  })
+
   it('links events, map, and groups from the desktop sidebar and the mobile bar', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
     await renderHome()
