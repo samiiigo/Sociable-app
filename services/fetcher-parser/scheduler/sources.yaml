@@ -1,0 +1,71 @@
+sources:
+  # --- Real-site test: San Marcos Public Library -------------------------
+  # The list page is a JS app, so render: true. mode: listing finds every
+  # event link on the page; each /event?id=... page is then fetched and
+  # parsed (the parser's library rule handles those detail pages).
+  # Confirm the URL is the page that shows "Upcoming Events" in your browser.
+  
+  
+  #- id: san-marcos-library
+  #  name: San Marcos Public Library events
+  #  urls:
+  #    - https://sanmarcostx.events.mylibrary.digital/
+  #  mode: listing
+  #  render: true
+  #  link_selector: "a[data-event-id]"
+  #  scroll_container_selector: "#upcomingEventsList"
+  #  max_pages: 10        # scroll attempts; stops early when nothing new loads
+  #  max_links: 25        # keep small for the first run, raise later
+  #  interval_minutes: 360
+
+  # --- Disabled while the library is being tested (re-enable when ready) --
+  - id: ticketmaster-events
+    name: Ticketmaster San Marcos
+    urls:
+      - https://www.ticketmaster.com/search
+    interval_minutes: 60
+    render: false
+    enabled: false
+
+  - id: campus-events
+    name: Bobcat Org Hub
+    urls:
+      - https://txst.campuslabs.com/engage/events
+    mode: listing
+    render: true
+    link_selector: 'a[href^="/engage/event/"]:not([href$=".ics"])'
+    max_pages: 5
+    max_links: 10
+    interval_minutes: 360
+    enabled: true
+    next_page_selector: 'button:has-text("Load More")'
+
+  - id: industry-san-marcos
+    name: Industry San Marcos (Elfsight calendar)
+    urls:
+      - "https://core.service.elfsight.com/p/boot/?page=https%3A%2F%2Fsmtx-industrytx-com.filesusr.com%2Fhtml%2F4262bf_6cedf46e7934ee0bb788af7e891f7f2e.html&w=bec62c3d-6c45-434d-a362-4360c5434e00"
+    mode: fetch
+    render: false        # plain JSON, no browser needed
+    interval_minutes: 720
+    enabled: true
+
+  - id: the-marc
+    name: The Marc (San Marcos venue)
+    urls:
+      - "https://script.google.com/macros/s/AKfycbw9mrBBlgtHf2JRC4EIhLVWbLLwlQE4FJRjQYY7gYyfYHSe8iTJyyNMUnxvKhWEEqwk/exec"
+    mode: fetch
+    render: false
+    interval_minutes: 720
+    enabled: true
+
+  - id: tantra-san-marcos
+    name: Tantra San Marcos (venue events)
+    urls:
+      - https://www.tantrasanmarcos.com/general-4
+    mode: listing
+    render: false
+    link_selector: 'a[href^="https://www.tantrasanmarcos.com/event-info/"], a[href^="/event-info/"]'
+    max_pages: 1
+    max_links: 30
+    interval_minutes: 720
+    enabled: true

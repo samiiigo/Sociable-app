@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fetcher
+spec:
+  replicas: 2  #KEDA overrides this once installed
+  selector:
+    matchLabels:
+      app: fetcher
+  template:
+    metadata:
+      labels:
+        app: fetcher
+    spec:
+      containers:
+        - name: fetcher
+          image: sociablescraper5848.azurecr.io/event-scraper-fetcher:9bd4e7d
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"   #headless Chromium is memory-hungry
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          envFrom:
+            - secretRef:
+                name: fetcher-secrets   #Azure storage connection string, rabbitmq URL w/ creds
+          env:
+            - name: FETCHER_RABBITMQ_URL
+              value: "amqp://guest:guest@rabbitmq:5672/"

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import {
   DEFAULT_SETTINGS,
-  DISTANCE_MARKS,
   THEME_OPTIONS,
   getSettings,
   saveSettings,
@@ -121,62 +120,9 @@ export function SettingsPage() {
 
         <div className="flex flex-col gap-6 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-deep)] p-4 sm:gap-8 sm:p-6">
           <Section title="Discovery">
-            <Preference
-              title="Distance"
-              description="Control how far Sociable looks for events near you."
-            >
-              <p className="text-[13px] font-medium tabular-nums text-[var(--color-text)]">
-                {settings.distanceMiles}{' '}
-                {settings.distanceMiles === 1 ? 'mile' : 'miles'}
-              </p>
-              <input
-                type="range"
-                min={1}
-                max={50}
-                step={1}
-                value={settings.distanceMiles}
-                onChange={(e) => update({ distanceMiles: Number(e.target.value) })}
-                className="w-full accent-[var(--color-accent)]"
-                aria-label="Search distance in miles"
-                list="distance-marks"
-              />
-              <datalist id="distance-marks">
-                {DISTANCE_MARKS.map((mark) => (
-                  <option key={mark} value={mark} />
-                ))}
-              </datalist>
-              <div className="relative mt-0.5 h-4">
-                {DISTANCE_MARKS.map((mark) => {
-                  const pct = ((mark - 1) / 49) * 100
-                  return (
-                    <span
-                      key={mark}
-                      className="absolute top-0 text-[11px] tabular-nums text-[var(--color-faint)]"
-                      style={
-                        mark === 1
-                          ? { left: 0 }
-                          : mark === 50
-                            ? { right: 0 }
-                            : { left: `${pct}%`, transform: 'translateX(-50%)' }
-                      }
-                    >
-                      {mark === 1 || mark === 50 ? `${mark} mi` : mark}
-                    </span>
-                  )
-                })}
-              </div>
-            </Preference>
-
-            <ToggleRow
-              title="Highlight my RSVPs"
-              description="Highlight events you plan to attend in the event list and map."
-              checked={settings.showRsvpsOnEvents}
-              onChange={(showRsvpsOnEvents) => update({ showRsvpsOnEvents })}
-            />
-
             <ToggleRow
               title="Show past events"
-              description="Include recently ended events in discovery results."
+              description="Include ended events in discovery results."
               checked={settings.showPastEvents}
               onChange={(showPastEvents) => update({ showPastEvents })}
             />

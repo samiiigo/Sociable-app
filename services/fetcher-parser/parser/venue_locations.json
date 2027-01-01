@@ -1,0 +1,1578 @@
+[
+  {
+    "name": "Albert B. Alkek Library",
+    "aliases": [
+      "Alkek",
+      "Alkek Library",
+      "Albert B. Alkek Library",
+      "ALK",
+      "CSE Gathering Space"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "latitude": 29.88911111111111,
+    "longitude": -97.94311111111111,
+    "source": "https://www.wikidata.org/wiki/Q4727679",
+    "license": "CC0",
+    "postal_code": "78666",
+    "space_alias_source": "https://entrepreneurship.mccoy.txst.edu/",
+    "address": "701 N Guadalupe St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html"
+  },
+  {
+    "name": "LBJ Student Center",
+    "aliases": [
+      "LBJ Student Center",
+      "LBJ Grand Ballroom",
+      "LBJ",
+      "LBJ Student Ctr"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "latitude": 29.88935,
+    "longitude": -97.94438,
+    "source": "https://mapcarta.com/W300512462",
+    "original_source": "https://www.openstreetmap.org/way/300512462",
+    "license": "OpenStreetMap contributors, ODbL",
+    "address": "301 Student Center Dr",
+    "postal_code": "78666",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html"
+  },
+  {
+    "name": "Bruce and Gloria Ingram Hall",
+    "aliases": [
+      "Ingram Hall",
+      "Ingram",
+      "IGRM",
+      "Bruce & Gloria Ingram Hall",
+      "Bruce and Gloria Ingram Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "310 W Woods St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "J.C. Kellam Administration",
+    "aliases": [
+      "JCK",
+      "J.C. Kellam",
+      "JC Kellam",
+      "J.C. Kellam Administration",
+      "Kellam"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "601 University Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Commons Dining Hall",
+    "aliases": [
+      "COM",
+      "Commons",
+      "Commons Hall",
+      "Commons Dining Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "211 E Woods Street",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Math Computer Science",
+    "aliases": [
+      "MCS",
+      "Math Computer Science",
+      "Math and Computer Science Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "201 Pickard St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Derrick Hall",
+    "aliases": [
+      "DERR",
+      "Derrick",
+      "Derrick Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "105 Pickard St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Emmett and Miriam McCoy Hall",
+    "aliases": [
+      "MCOY",
+      "McCoy",
+      "McCoy Hall",
+      "Emmett & Miriam McCoy Hall",
+      "Emmett and Miriam McCoy Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "708 N Comanche St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Centennial Hall",
+    "aliases": [
+      "CENT",
+      "Centennial",
+      "Centennial Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "120 Old Main Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Chemistry",
+    "aliases": [
+      "CHEM",
+      "Chemistry Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "202 Old Main Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "College of Education",
+    "aliases": [
+      "ED",
+      "Education Building",
+      "College of Education"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "301 E Woods St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Evans Liberal Arts",
+    "aliases": [
+      "ELA",
+      "Evans Liberal Arts",
+      "Evans Liberal Arts Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "627 N LBJ St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Flowers Hall",
+    "aliases": [
+      "FH",
+      "Flowers",
+      "Flowers Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "626 N LBJ Drive",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Joann Cole Mitte",
+    "aliases": [
+      "JCM",
+      "Joann Cole Mitte",
+      "Joanne Cole Mitte"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "233 W Sessom Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Jerome and Catherine Supple Science",
+    "aliases": [
+      "SUPP",
+      "Supple",
+      "Supple Science",
+      "Jerome & Catherine Supple Science",
+      "Jerome and Catherine Supple Science"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "310 Vista St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Jowers Center",
+    "aliases": [
+      "JOW",
+      "Jowers",
+      "Jowers Center"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "700 Aquarena Springs Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Old Main",
+    "aliases": [
+      "OM",
+      "Old Main"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "250 Old Main Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Performing Arts Center",
+    "aliases": [
+      "PERF",
+      "Performing Arts Center"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "405 Moon Street",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://www.registrar.txst.edu/persistent-links/walking-distance-between-buildings.html"
+  },
+  {
+    "name": "Avery Building",
+    "aliases": [
+      "Avery",
+      "Avery Building",
+      "AVRY",
+      "RRC Library",
+      "Round Rock Campus Library",
+      "RRHE"
+    ],
+    "city": "Round Rock",
+    "state": "Texas",
+    "postal_code": "78665",
+    "address": "1555 University Blvd",
+    "address_source": "https://www.rrc.txst.edu/about/rrc-directory.html"
+  },
+  {
+    "name": "Willow Hall",
+    "aliases": [
+      "Willow",
+      "Willow Hall",
+      "WILW"
+    ],
+    "city": "Round Rock",
+    "state": "Texas",
+    "postal_code": "78665",
+    "address": "200 Bobcat Way",
+    "address_source": "https://www.rrc.txst.edu/about/rrc-directory.html"
+  },
+  {
+    "name": "St. David's School of Nursing Building",
+    "aliases": [
+      "St. David's School of Nursing",
+      "Nursing Building",
+      "NURS"
+    ],
+    "city": "Round Rock",
+    "state": "Texas",
+    "postal_code": "78665",
+    "address": "100 Bobcat Way",
+    "address_source": "https://www.rrc.txst.edu/about/rrc-directory.html"
+  },
+  {
+    "name": "Campus Services Building",
+    "aliases": [
+      "Campus Services Building",
+      "CSVC"
+    ],
+    "city": "Round Rock",
+    "state": "Texas",
+    "postal_code": "78665",
+    "address": "1901 Adolfo Barrera Drive",
+    "address_source": "https://www.rrc.txst.edu/about/rrc-directory.html"
+  },
+  {
+    "name": "LBJ Parking Garage",
+    "aliases": [
+      "LBJG",
+      "LBJ Garage",
+      "LBJ Parking Garage",
+      "LBJ Student Center Garage",
+      "LBJ Student Center Parking Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "704 Gaillardia St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html"
+  },
+  {
+    "name": "Academic Services Building North",
+    "aliases": [
+      "Academic Services Building North",
+      "ASBN",
+      "Academic Services North"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "610 Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Academic Services Building South",
+    "aliases": [
+      "Academic Services Building South",
+      "ASBS",
+      "Academic Services South",
+      "The Den"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "608 Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Academy Street Garage",
+    "aliases": [
+      "Academy Street Garage",
+      "ASG",
+      "Academy Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "501 Academy St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Agriculture",
+    "aliases": [
+      "Agriculture",
+      "AG",
+      "Agriculture Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "206 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Agriculture Greenhouse",
+    "aliases": [
+      "Agriculture Greenhouse",
+      "AGGH"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "412 Lindsey Street",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Albert B. Alkek Library Parking Garage",
+    "aliases": [
+      "Albert B. Alkek Library Parking Garage",
+      "ALKG",
+      "APG",
+      "Alkek Garage",
+      "Alkek Parking Garage",
+      "Alkek Library Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "710 N Comanche St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Angelina Residence Hall",
+    "aliases": [
+      "Angelina Residence Hall",
+      "Angelina Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "951 Moore Street",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Aqua Sports Center",
+    "aliases": [
+      "Aqua Sports Center",
+      "ASC",
+      "Aqua Sports Ctr"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "301 State St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Beretta Hall",
+    "aliases": [
+      "Beretta Hall",
+      "BER",
+      "Beretta"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "616 N Lbj St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Bexar Hall",
+    "aliases": [
+      "Bexar Hall",
+      "BEX",
+      "Bexar"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "100 Llano Circle",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Blanco Hall",
+    "aliases": [
+      "Blanco Hall",
+      "BLN",
+      "Blanco"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "701 Moore St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Blanco Parking Garage",
+    "aliases": [
+      "Blanco Parking Garage",
+      "BHG",
+      "Blanco Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "201 Blanco Hall Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Bobcat Baseball Field",
+    "aliases": [
+      "Bobcat Baseball Field",
+      "BFD",
+      "Bobcat Ballpark",
+      "Baseball Field"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "225 Charles Austin Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Bobcat Softball Field",
+    "aliases": [
+      "Bobcat Softball Field",
+      "SFD",
+      "Softball Field"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "215 Charles Austin Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Bobcat Stadium",
+    "aliases": [
+      "Bobcat Stadium",
+      "STAD"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "1100 Aquarena Springs Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Bobcat Stadium End Zone Complex",
+    "aliases": [
+      "Bobcat Stadium End Zone Complex",
+      "EZON",
+      "End Zone Complex"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "240 Stadium Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Brazos",
+    "aliases": [
+      "Brazos",
+      "BRAZ",
+      "Brazos Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "605 N Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Brogdon Hall",
+    "aliases": [
+      "Brogdon Hall",
+      "BRG",
+      "Brogdon"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "607 N Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Butler Hall",
+    "aliases": [
+      "Butler Hall",
+      "BUTL",
+      "Butler"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "500 N Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Campus Recreation Pavilion",
+    "aliases": [
+      "Campus Recreation Pavilion",
+      "CRP"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "1351 Post Road",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Center For Student Retention",
+    "aliases": [
+      "Center For Student Retention",
+      "Center for Student Retention"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "400 N Lbj St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Chautauqua Hall",
+    "aliases": [
+      "Chautauqua Hall",
+      "CHAU",
+      "Chautauqua"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "302 Student Center Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Child Development Center",
+    "aliases": [
+      "Child Development Center",
+      "CDC"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "102 Lueders St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "College Inn",
+    "aliases": [
+      "College Inn",
+      "CI"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "714 N Comanche St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Colorado",
+    "aliases": [
+      "Colorado",
+      "COLO",
+      "Colorado Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "207 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Comal",
+    "aliases": [
+      "Comal",
+      "CMAL",
+      "Comal Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "630 N Lbj St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Department Of Housing And Residential Life Office Building",
+    "aliases": [
+      "Department Of Housing And Residential Life Office Building",
+      "DHRL",
+      "Housing and Residential Life Office"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "515 N Comanche St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Edward Gary Street Garage",
+    "aliases": [
+      "Edward Gary Street Garage",
+      "EGSG",
+      "Edward Gary Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "405 N Edward Gary Street",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Encino Hall",
+    "aliases": [
+      "Encino Hall",
+      "ENC",
+      "HPB",
+      "Encino",
+      "Health Professions Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "712 N Comanche St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Falls Residence Hall",
+    "aliases": [
+      "Falls Residence Hall",
+      "Falls Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "631 Moore St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Family & Consumer Sciences",
+    "aliases": [
+      "Family & Consumer Sciences",
+      "FCS",
+      "Family and Consumer Sciences",
+      "Family and Consumer Sciences Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "245 W Sessom Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Fire Station Studio",
+    "aliases": [
+      "Fire Station Studio",
+      "FIRE"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "224 N Guadalupe St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Freeman Aquatic Biology",
+    "aliases": [
+      "Freeman Aquatic Biology",
+      "FAB",
+      "Freeman Aquatic Biology Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "220 E Sessom Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Gaillardia Hall",
+    "aliases": [
+      "Gaillardia Hall",
+      "GAIL",
+      "Gaillardia"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "302 Student Center Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Glade Outdoor Theatre",
+    "aliases": [
+      "Glade Outdoor Theatre",
+      "GLA"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "606 Moore St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Harris Dining Hall",
+    "aliases": [
+      "Harris Dining Hall",
+      "HDH",
+      "Harris Dining"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "700 Moore St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Hill House",
+    "aliases": [
+      "Hill House",
+      "HILL"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "201 Hill House Cir",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Hines Academic Center",
+    "aliases": [
+      "Hines Academic Center",
+      "HINE",
+      "Hines Academic",
+      "Hines"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "201 State St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Jackson Hall",
+    "aliases": [
+      "Jackson Hall",
+      "JAK"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "702 Tomas Rivera Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Jones Dining Center",
+    "aliases": [
+      "Jones Dining Center",
+      "JON",
+      "Jones Dining",
+      "Jones Dining Complex"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "100 W Woods St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Lampasas Hall",
+    "aliases": [
+      "Lampasas Hall",
+      "LAMP",
+      "Lampasas"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "614 N Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Lantana Hall",
+    "aliases": [
+      "Lantana Hall",
+      "LNA",
+      "Lantana"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "501 N Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Laurel Hall",
+    "aliases": [
+      "Laurel Hall",
+      "LAU",
+      "Laurel"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "600 N Lbj St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Matthews Street Parking Garage",
+    "aliases": [
+      "Matthews Street Parking Garage",
+      "MSG",
+      "Matthews Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "206 Student Center Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Medina",
+    "aliases": [
+      "Medina",
+      "MED",
+      "Medina Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "202 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Moeller House",
+    "aliases": [
+      "Moeller House",
+      "MOEL"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "456 Lindsey St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Music",
+    "aliases": [
+      "Music",
+      "MUS",
+      "Music Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "101 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Nueces",
+    "aliases": [
+      "Nueces",
+      "NUEC",
+      "Nueces Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "615 N Lbj Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Paul And Pat Gowens Family Pavilion",
+    "aliases": [
+      "Paul And Pat Gowens Family Pavilion",
+      "PAV"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "310 Stadium Drive",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Pecos",
+    "aliases": [
+      "Pecos",
+      "PECO",
+      "Pecos Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "201-1 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Pedernales",
+    "aliases": [
+      "Pedernales",
+      "PED",
+      "Pedernales Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "201 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Physical Plant Administration",
+    "aliases": [
+      "Physical Plant Administration",
+      "PPA"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "151-2 E Sessom Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Pleasant Street Parking Garage",
+    "aliases": [
+      "Pleasant Street Parking Garage",
+      "PSG",
+      "Pleasant Street Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "102 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "President'S House",
+    "aliases": [
+      "President'S House",
+      "PRES"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "800 Academy St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Recycling Center",
+    "aliases": [
+      "Recycling Center",
+      "RECY"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "602 Moore St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Research Greenhouse",
+    "aliases": [
+      "Research Greenhouse",
+      "RESG"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "515 North St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Retama Hall",
+    "aliases": [
+      "Retama Hall",
+      "RET",
+      "Retama"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "611 N Lbj St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Richard A. Castro Undergraduate Admissions Center",
+    "aliases": [
+      "Richard A. Castro Undergraduate Admissions Center",
+      "CUAC",
+      "Undergraduate Admissions Center"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "429 N Guadalupe St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "River House",
+    "aliases": [
+      "River House",
+      "RIVR"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "304 N Cm Allen Pkwy",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Roy F. Mitte",
+    "aliases": [
+      "Roy F. Mitte",
+      "RFM",
+      "Roy F Mitte",
+      "Roy Mitte",
+      "Roy F. Mitte Building",
+      "Roy F. Mitte Complex"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "749 N Comanche St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Sabinal",
+    "aliases": [
+      "Sabinal",
+      "SABN",
+      "Sabinal Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "205 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "San Gabriel Residence Hall",
+    "aliases": [
+      "San Gabriel Residence Hall",
+      "San Gabriel Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "951 Moore Street",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "San Jacinto Hall",
+    "aliases": [
+      "San Jacinto Hall",
+      "SJH"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "217 W Woods St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "San Marcos Hall",
+    "aliases": [
+      "San Marcos Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "703 Academy St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Sayers Residence Hall",
+    "aliases": [
+      "Sayers Residence Hall",
+      "Sayers Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "631 Moore St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Science Greenhouse",
+    "aliases": [
+      "Science Greenhouse",
+      "SCIG"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "312 Vista St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Smith House",
+    "aliases": [
+      "Smith House",
+      "SMIT"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "736 Oscar Smith Ave",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Speck Street Parking Garage",
+    "aliases": [
+      "Speck Street Parking Garage",
+      "SSG",
+      "Speck Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "102 Speck St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Spring Lake Hall",
+    "aliases": [
+      "Spring Lake Hall",
+      "SLH"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "211 San Marcos Springs Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Spring Lake Ticket Kiosk",
+    "aliases": [
+      "Spring Lake Ticket Kiosk",
+      "SLTK"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "201 San Marcos Springs Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Sterry Hall",
+    "aliases": [
+      "Sterry Hall",
+      "STY",
+      "Sterry"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "409 N Edward Gary St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Strahan House",
+    "aliases": [
+      "Strahan House",
+      "STRH"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "626 Moore St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Student Health Center",
+    "aliases": [
+      "Student Health Center",
+      "SHC"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "298 Student Center Drive",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Student Health Center-Thorpe Lane",
+    "aliases": [
+      "Student Health Center-Thorpe Lane",
+      "SHCT",
+      "Student Health Center Thorpe Lane"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "1347 Thorpe Lane",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Student Recreation Center",
+    "aliases": [
+      "Student Recreation Center",
+      "SRC",
+      "Student Rec Center"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "1011 Academy St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Taylor-Murphy History",
+    "aliases": [
+      "Taylor-Murphy History",
+      "TMH",
+      "Taylor Murphy",
+      "Taylor-Murphy History Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "631 N Lbj St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Tennis Center",
+    "aliases": [
+      "Tennis Center",
+      "TC"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "211 E Sessom Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "The Tower",
+    "aliases": [
+      "The Tower",
+      "TOWR",
+      "Tower Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "101 W Woods St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Theatre Center",
+    "aliases": [
+      "Theatre Center",
+      "THEA",
+      "Theater Center"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "430 Moon St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Thornton International House",
+    "aliases": [
+      "Thornton International House",
+      "THOR",
+      "Thornton House"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "344 W Woods St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Tower Parking Garage",
+    "aliases": [
+      "Tower Parking Garage",
+      "TG",
+      "Tower Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "507 Guadalupe St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Trinity",
+    "aliases": [
+      "Trinity",
+      "TRIN",
+      "Trinity Building"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "203 Pleasant St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Denise M. Trauth and John L. Huffman Hall",
+    "aliases": [
+      "Undergraduate Academic Center",
+      "UAC",
+      "THH",
+      "Trauth-Huffman Hall",
+      "Trauth Huffman Hall",
+      "Denise M. Trauth and John L. Huffman Hall"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "614 N Guadalupe St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://news.txst.edu/inside-txst/2023/txst-renaming-building-in-honor-of-denise-trauth-and-john-huffman.html"
+  },
+  {
+    "name": "University Distribution Center",
+    "aliases": [
+      "University Distribution Center",
+      "UDC"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "305 River Ridge Pkwy",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "University Events Center",
+    "aliases": [
+      "University Events Center",
+      "UEC",
+      "Strahan Arena"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "106 Charles Austin Dr",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "William & Elizabeth Adamson Rotc",
+    "aliases": [
+      "William & Elizabeth Adamson Rotc",
+      "ADAM",
+      "Adamson ROTC"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "101 Lueders St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Woods Street Parking Garage",
+    "aliases": [
+      "Woods Street Parking Garage",
+      "WSG",
+      "Woods Garage",
+      "Woods Street Garage"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "220 W Woods St",
+    "address_source": "https://www.facilities.txst.edu/space-management/addresses/sm-campus-addresses.html",
+    "alias_source": "https://gato-docs.its.txstate.edu/jcr%3Aead5c19d-071d-46d7-b374-a589bae3d559/2022-2023-Parking-Map_20220808.pdf"
+  },
+  {
+    "name": "Industry",
+    "aliases": [
+      "Industry",
+      "Industry San Marcos",
+      "Industry SMTX"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "110 E Martin Luther King Dr",
+    "address_source": "https://www.austinchronicle.com/columns/day-trips-industry-san-marcos-11774510/",
+    "latitude": 29.8796056,
+    "longitude": -97.9401333,
+    "source": "https://www.visitsanmarcos.com/listing/industry/620/"
+  },
+  {
+    "name": "Tantra",
+    "aliases": [
+      "Tantra SMTX",
+      "Tantra",
+      "Tantra San Marcos",
+      "Tantra Coffeehouse"
+    ],
+    "city": "San Marcos",
+    "state": "Texas",
+    "postal_code": "78666",
+    "address": "217 W Hopkins St",
+    "address_source": "https://communityimpact.com/austin/san-marcos-buda-kyle/dining/2024/08/05/new-and-grown-up-tantra-offers-food-drinks-and-live-music-in-san-marcos",
+    "latitude": 29.8825984,
+    "longitude": -97.9433169,
+    "source": "https://www.openstreetmap.org/node/702833476",
+    "license": "OpenStreetMap contributors, ODbL"
+  }
+]

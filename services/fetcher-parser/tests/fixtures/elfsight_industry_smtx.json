@@ -1,0 +1,728 @@
+{
+ "status": 1,
+ "data": {
+  "widgets": {
+   "bec62c3d-6c45-434d-a362-4360c5434e00": {
+    "status": 1,
+    "data": {
+     "app": "event-calendar",
+     "settings": {
+      "events": [
+       {
+        "id": "ee908167-fe1f-4617-9289-71def5642292",
+        "name": "Karaoke Night Every Tuesday",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-03",
+         "time": "21:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-03",
+         "time": "23:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "weeklyOn",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div><span>Grab your crew and the mic! Karaoke takes over Industry San Marcos every Tuesday night. 🎤🎶</span></div><br><div><span>Sing your favorite hits, cheer on your friends, and enjoy $2 off all draft beers and draft wines. Plus, it's free to sing!</span></div><br><div><span>Whether you're taking the stage or just hanging out, join us for scratch-made food, craft drinks, and a good time right on the downtown San Marcos Square.</span></div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/49d89e5a-2c58-4250-94bf-4bfbe78008e8/Trivia.jpg",
+         "name": "Trivia.jpg",
+         "size": 337106,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 1966,
+         "height": 1311,
+         "meta": {
+          "width": 1966,
+          "height": 1311
+         },
+         "alt": "Tuesday Karaoke Night Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "96779018-c388-4f54-9460-b335e72c23e1",
+        "name": "Veterans Day Free Lunch | Industry San Marcos 🇺🇸",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-11",
+         "time": "11:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-11",
+         "time": "16:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "noRepeat",
+        "repeatFrequency": "daily",
+        "repeatInterval": 1,
+        "repeatWeeklyOnDays": [],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "sameDay",
+        "exceptions": [],
+        "description": "<div>🇺🇸 <strong>This Veterans Day, lunch is on us!</strong></div><br><div>We're saying THANK YOU to those who have served and continue to serve our country with a FREE lunch at Industry in Downtown San Marcos! ❤️</div><br><div>Join us on Wednesday, November 11, from 11 AM–4 PM for a Veterans Day lunch special honoring veterans and active-duty military members.</div><br><div>🍔 <strong>FREE entrée up to $18 for all veterans and active-duty military!</strong></div><br><div>Whether you're craving a juicy burger, scratch-made American comfort food, or just a laid-back spot to kick back with your crew, we've got a seat waiting for you.</div><br><div>📍 <strong>Industry San Marcos</strong> | 110 East Martin Luther King Dr #126 San Marcos, TX</div><br><div>🇺🇸 To all our veterans and active-duty service members, thank you for your service. We're proud to have you at our table!</div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/248bc251-5292-49a4-8957-2119123d73b1/Industry-San-Marcos-Veterans-Day-Free-Lunch-Nov-11.png",
+         "name": "Industry-San-Marcos-Veterans-Day-Free-Lunch-Nov-11.png",
+         "size": 1282465,
+         "type": "image/png",
+         "extension": "png",
+         "width": 2025,
+         "height": 1350,
+         "meta": {
+          "width": 2025,
+          "height": 1350
+         },
+         "alt": "Veterans Day free lunch flyer for Industry San Marcos on Wednesday, November 11, with a free entree up to $18 for veterans and active-duty military until 4 PM."
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true,
+          "id": "27a12108-bae1-4fcb-a86a-02642b0e6577"
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "a85ebddd-a9aa-4683-b96d-137c6aa2c5df",
+        "name": "$6 College Football Game Day Drink Deals",
+        "start": {
+         "type": "datetime",
+         "date": "2026-10-31",
+         "time": "10:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-10-31",
+         "time": "22:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "weeklyOn",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div>Join us every Saturday at Industry in downtown San Marcos for $6 Game Day drink specials and college football all day! 🏈🍻&nbsp;</div><br><div></div><br><div>Catch the biggest games on our many TVs and projector, with indoor and outdoor patio sports viewing throughout the dog-friendly restaurant — sound always on.</div><br><div></div><br><div>Cheer on the Texas State Bobcats and watch the biggest college football matchups. Eat 'Em Up, Cats! 🐾</div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/d4b1c20e-8e27-4103-b47b-c5a5028763ca/-6-game-day-drinks.png",
+         "name": "$6 game day drinks.png",
+         "size": 3153654,
+         "type": "image/png",
+         "extension": "png",
+         "width": 1797,
+         "height": 1198,
+         "meta": {
+          "width": 1797,
+          "height": 1198
+         },
+         "alt": "Saturday Night Football Watch Party Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "f54bb13f-c6ac-4548-9822-8b6016ad46ef",
+        "name": "Lane O’Neal | Live Music",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-15",
+         "time": "13:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-15",
+         "time": "16:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "nthDayInMonth",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div><span>Spend your Sunday afternoon with high-energy, feel-good live music from Lane O’Neal at Industry in downtown San Marcos! 🥂🎶</span></div><br><div><span>Sip on $15 bottomless mimosas, grab a table with your people, and make it a Sunday Funday on the third Sunday of every month.</span></div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/c8d54cf0-3f63-49c8-9ab3-643e18a569f5/Live-Music-Lane-O-Neal-.jpg",
+         "name": "Live Music | Lane O’Neal .jpg",
+         "size": 188464,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 926,
+         "height": 618,
+         "meta": {
+          "width": 926,
+          "height": 618
+         },
+         "alt": "Live Music Lane O'Neal Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "f23da22b-5661-46fe-9b10-f62cb6a8d327",
+        "name": "Music Bingo Every Monday Night | Hosted by Molly Poorboy",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-02",
+         "time": "20:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-02",
+         "time": "22:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "weeklyOn",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div><span>Know your music? Put it to the test! 🎶 Join us at Industry in downtown San Marcos with Molly Poorboy every Monday at 8pm for free Music Bingo, great music, and fun vibes for everyone.</span></div><br><div><span>Round up your friends, grab some scratch-made food, $5 house margaritas, or draft beer, and make a night of it at our Downtown San Marcos restaurant and bar.</span></div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/c493543a-b0f9-446b-803d-ed5dd40ce4e4/Bingo.jpg",
+         "name": "Bingo.jpg",
+         "size": 452061,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 1736,
+         "height": 1157,
+         "meta": {
+          "width": 1736,
+          "height": 1157
+         },
+         "alt": "Music Bingo Monday Night Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "1ab7a3f2-6b10-4675-b70e-a15f95ec5faf",
+        "name": "Live Music | Stephen Martin & the Railway Revival",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-21",
+         "time": "13:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-21",
+         "time": "15:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "nthDayInMonth",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div><span>Catch Stephen Martin and the Railway Revival live at Industry San Marcos, bringing the perfect mix of Texas country favorites and good-time vibes.</span></div><br><div><span>Grab a $5 Bloody Mary, settle in with your crew, and enjoy an afternoon of live country music, scratch-made food, and craft drinks every third Saturday of the month!</span></div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/31d25dc5-8ae2-4e1b-9302-63eaedf2c454/Live-Music-Stephen-Martin-the-Railway-Revival.jpg",
+         "name": "Live Music | Stephen Martin & the Railway Revival.jpg",
+         "size": 263120,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 926,
+         "height": 617,
+         "meta": {
+          "width": 926,
+          "height": 617
+         },
+         "alt": "Stephan Martin & the Railway Revival Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "42cd7b57-89ac-43af-b1a5-0f4559c174fb",
+        "name": "Friendsgiving Dinner | Free Thanksgiving Buffet, Drink Specials & More!",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-24",
+         "time": "20:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-25",
+         "time": "00:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "noRepeat",
+        "repeatFrequency": "daily",
+        "repeatInterval": 1,
+        "repeatWeeklyOnDays": [],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "sameDay",
+        "exceptions": [],
+        "description": "<div>🦃 <strong>Friendsgiving at Industry San Marcos!</strong> Join us Tuesday, November 24th, from 8 PM–midnight for our Service Industry Friendsgiving Dinner, featuring a FREE Thanksgiving buffet, drink specials, and a live DJ! 🍻 </div><br><div>Whether you're getting off a shift or celebrating with friends, everyone's welcome to join the fun!</div><br><div>🍗 <strong>FREE Traditional Thanksgiving Buffet &amp; Desserts</strong><br>🍹 <strong>Service Industry Drink Specials</strong><br>🎧 <strong>Live DJ Spinning All Night</strong><br>🕗 <strong>Tuesday, November 24 | 8 PM–Midnight</strong></div><br><div>Bring your coworkers, friends, and fellow industry folks for a laid-back Thanksgiving party at our Downtown San Marcos restaurant and sports bar, featuring craft cocktails, draft beers, and chill neighborhood vibes.</div><br><div>Good food, great company, and plenty to be thankful for. 🧡 See you soon!</div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/2aa09e04-f2ce-4611-bef8-40bfe023d8e4/Industry-San-Marcos-Restaurant-Bar-Friendsgiving-Dinner-Thanksgiving-Meal-Buffet-Desserts-DJ-drink-specials.png",
+         "name": "Industry-San-Marcos-Restaurant-Bar-Friendsgiving-Dinner-Thanksgiving-Meal-Buffet-Desserts-DJ-drink-specials.png",
+         "size": 817581,
+         "type": "image/png",
+         "extension": "png",
+         "width": 1200,
+         "height": 800,
+         "meta": {
+          "width": 1200,
+          "height": 800
+         },
+         "alt": "Friendsgiving Dinner flyer for Industry San Marcos on November 24, featuring a free Thanksgiving buffet, drink specials, and live DJ in Downtown San Marcos."
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "e965942d-0787-4975-bfab-ad29f6835a00",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "930ac91f-7f9d-4f82-bf1e-34ae314493ee",
+        "name": "Kelany | Live Music",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-28",
+         "time": "16:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-28",
+         "time": "18:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "custom",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 4,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div>Catch live music with Kelany every fourth Saturday at Industry San Marcos! Enjoy a mix of pop and rock hits from the '80s, '90s, 2000s, and today, plus country favorites, classic rock, and blues.</div><br><div>Grab your friends or bring the family for an afternoon of live music, scratch-made food, and craft cocktails right on the downtown Square, across from Texas State University.</div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/fc3a8acb-5b66-4a09-a769-319690aa0135/Live-Music-Kelany.jpg",
+         "name": "Live Music | Kelany.jpg",
+         "size": 343569,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 926,
+         "height": 617,
+         "meta": {
+          "width": 926,
+          "height": 617
+         },
+         "alt": "Live Music Kelany Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "53a8ddd9-ff83-4211-8ec1-3ba2a3a61964",
+        "name": "Live Music I Drew",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-01",
+         "time": "13:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-01",
+         "time": "15:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "nthDayInMonth",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div><span>Join us for Sunday Funday with live music from Drew at Industry San Marcos! 🥂🎶</span></div><br><div><span>Enjoy $15 bottomless mimosas, scratch-made brunch favorites, and a laid-back afternoon with friends or family on the downtown Square, every first Sunday of the month.</span></div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/090043f8-4b06-4e4e-af07-0bd9f0c25995/Drew.jpg",
+         "name": "Drew.jpg",
+         "size": 237899,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 1394,
+         "height": 929,
+         "meta": {
+          "width": 1394,
+          "height": 929
+         },
+         "alt": "Live Music Drew Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "95259d28-eb96-49e3-b481-9fdd71d452b4",
+        "name": "Live Music | Candace Hastings",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-07",
+         "time": "13:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-07",
+         "time": "15:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "custom",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div><span>Spend your Saturday afternoon with live music from Candace Hastings at Industry in downtown San Marcos! 🎶</span></div><br><div><span>Grab a $5 Bloody Mary, settle in with the whole crew, and enjoy the afternoon vibes. <em>Catch her every 5 Weeks on Saturday!</em></span></div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/af69ebb5-1dc1-46e1-b0fb-c462a9992d5e/Candace-Hastings.jpg",
+         "name": "Candace Hastings.jpg",
+         "size": 371771,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 1388,
+         "height": 926,
+         "meta": {
+          "width": 1388,
+          "height": 926
+         },
+         "alt": "Candace Hasting Live Music Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       },
+       {
+        "id": "0c9501c7-6c77-4813-a262-3a4013260cf8",
+        "name": "Live Music | Two’s a Party",
+        "start": {
+         "type": "datetime",
+         "date": "2026-11-08",
+         "time": "13:00"
+        },
+        "end": {
+         "type": "datetime",
+         "date": "2026-11-08",
+         "time": "15:00"
+        },
+        "timeZone": "America/Chicago",
+        "repeatPeriod": "nthDayInMonth",
+        "repeatFrequency": "weekly",
+        "repeatInterval": 5,
+        "repeatWeeklyOnDays": [
+         "sa"
+        ],
+        "repeatEnds": "never",
+        "repeatEndsDate": null,
+        "repeatEndsOccurrences": 1,
+        "repeatMonthlyOnDay": "lastDay",
+        "exceptions": [],
+        "description": "<div><span>Brunch with a little extra rhythm! 🎶 Two's A Party is bringing the funk, salsa, brass, and Latin-inspired beats to Industry San Marcos for an afternoon of live music and $15 bottomless mimosas!</span></div><br><div></div><br><div><span>Bring the family or grab your friends and join us every second Sunday of the month for scratch-made brunch and good times right on the downtown Square.</span></div>",
+        "images": [],
+        "coverImage": {
+         "url": "https://files.elfsightcdn.com/eafe4a4d-3436-495d-b748-5bdce62d911d/3112e2c8-5efe-428d-8009-e273c943b7b5/Two-s-a-party.jpg",
+         "name": "Two's a party.jpg",
+         "size": 212578,
+         "type": "image/jpeg",
+         "extension": "jpg",
+         "width": 904,
+         "height": 603,
+         "meta": {
+          "width": 904,
+          "height": 603
+         },
+         "alt": "Two's A Party Live Music Poster Industry San Marcos"
+        },
+        "eventType": [],
+        "location": [],
+        "host": [],
+        "tags": [],
+        "color": "transparent",
+        "actions": [
+         {
+          "id": "b3fe430a-fd97-441a-bc08-b2a9ac6e851d",
+          "type": "link",
+          "text": "Reserve Your Table",
+          "link": {
+           "type": "url",
+           "value": "https://smtx.industrytx.com/san-marcos-reservations",
+           "rawValue": "https://smtx.industrytx.com/san-marcos-reservations",
+           "target": "_blank"
+          },
+          "primary": true
+         }
+        ],
+        "actionsCaption": "",
+        "video": null,
+        "file": null,
+        "isAllDay": false
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

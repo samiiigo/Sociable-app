@@ -62,6 +62,7 @@ export function saveSettings(settings) {
     // Ignore quota / private-mode failures.
   }
   applyTheme(next.theme)
+  window.dispatchEvent(new Event('sociable:settings-changed'))
   return next
 }
 

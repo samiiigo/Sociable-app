@@ -1,0 +1,27 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: fetcher-scaler
+spec:
+  scaleTargetRef:
+    name: fetcher
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  triggers:
+    - type: rabbitmq
+      metadata:
+        queueName: fetch.requests
+        mode: QueueLength
+        value: "10"   #scale out ~1 pod per 10 queued jobs
+      authenticationRef:
+        name: fetcher-rabbitmq-auth
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: fetcher-rabbitmq-auth
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: fetcher-secrets
+      key: rabbitmq-host-with-creds

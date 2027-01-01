@@ -1,0 +1,21 @@
+services:
+  backend:
+    build: .
+    container_name: sociable-backend
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      APP_FRONTEND_ORIGIN: ${APP_FRONTEND_ORIGIN}
+      APP_AUTH_CONFIRMATION_URL: ${APP_AUTH_CONFIRMATION_URL}
+      INGEST_API_KEY: ${INGEST_API_KEY}
+      MESSAGING_SERVICE_KEY: ${MESSAGING_SERVICE_KEY:-}
+      MESSAGING_TOKEN_SECRET: ${MESSAGING_TOKEN_SECRET:-}
+    # Lets the container reach the host's local Supabase on Linux hosts too
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

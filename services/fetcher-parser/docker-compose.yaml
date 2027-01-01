@@ -1,0 +1,95 @@
+# Local dev stack for the scraper: RabbitMQ + Azurite + scheduler + fetcher + parser.
+#
+# Run from services/fetcher-parser/:
+#   docker compose up -d --build     start everything in the background
+#   docker compose logs -f fetcher   watch one service (scheduler, fetcher, parser, rabbitmq)
+#   docker compose down              stop everything (add -v to also wipe stored pages and queues)
+#
+# NOTE: the parser service builds from parser/Dockerfile, which comes from the SCRUM-16
+# parser branch. Until that is merged, remove or comment out the parser service to build.
+#
+# Inside this network the services reach each other by service name
+# (rabbitmq, azurite), which is why the URLs below do not say localhost.
+
+x-rabbit-url: &rabbit_url "amqp://guest:guest@rabbitmq:5672/"
+
+# Azurite's well-known PUBLIC development account (same for everyone, not a secret).
+# Host is "azurite" because the services reach it over the compose network.
+x-azurite-conn: &azurite_conn "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # management UI: http://localhost:15672 (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite-blob --blobHost 0.0.0.0
+    ports:
+      - "10000:10000"
+    volumes:
+      - azurite-data:/data
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: scheduler/Dockerfile
+    environment:
+      SCHEDULER_RABBITMQ_URL: *rabbit_url
+    volumes:
+      # Edit sources.yaml on your machine; the scheduler re-reads it every ~30 s, no rebuild needed.
+      - ./scheduler/sources.yaml:/app/scheduler/sources.yaml:ro
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped      # keep this at exactly ONE container; two would duplicate every job
+
+  fetcher:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      FETCHER_RABBITMQ_URL: *rabbit_url
+      FETCHER_AZURE_STORAGE_CONNECTION_STRING: *azurite_conn
+      FETCHER_PREFETCH_COUNT: "3"     # keep <= FETCHER_BROWSER_POOL_SIZE (3) to avoid "browser pool exhausted"
+    shm_size: "1gb"                   # headless Chromium needs shared memory
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      azurite:
+        condition: service_started
+    restart: unless-stopped
+
+  parser:
+    build:
+      context: .
+      dockerfile: parser/Dockerfile
+    environment:
+      PARSER_RABBITMQ_URL: *rabbit_url
+      PARSER_AZURE_STORAGE_CONNECTION_STRING: *azurite_conn
+      PARSER_BACKEND_URL: "http://host.docker.internal:8080"
+      PARSER_BACKEND_TIMEOUT_SECONDS: "15"
+      # Must equal the backend's INGEST_API_KEY. The default matches the backend's dev profile.
+      PARSER_BACKEND_API_KEY: ${INGEST_API_KEY:-local-dev-ingest-key}
+      PARSER_GEOCODING_CACHE_DATABASE_URL: ${PARSER_GEOCODING_CACHE_DATABASE_URL:-}
+      PARSER_GEOCODING_API_KEY: ${PARSER_GEOCODING_API_KEY:-}
+      PARSER_GEOCODING_TIMEOUT_SECONDS: ${PARSER_GEOCODING_TIMEOUT_SECONDS:-5}
+      PARSER_GEOCODING_BATCH_BUDGET_SECONDS: ${PARSER_GEOCODING_BATCH_BUDGET_SECONDS:-60}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      azurite:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  azurite-data:
